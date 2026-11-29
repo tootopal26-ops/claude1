@@ -21,7 +21,6 @@ export type RewardedRequest =
   | { purpose: 'campaign'; campaignId: number }
   /** The redeem endpoint opens this claim itself (it reserves the code first). */
   | { purpose: 'redeem_code'; claim: { token: string; dynamic_user_id: string } }
-  | { purpose: 'spin' }
   | { purpose: 'token_exchange'; exchangeTier: number };
 
 export type RewardedOutcome =

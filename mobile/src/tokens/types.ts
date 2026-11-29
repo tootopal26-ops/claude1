@@ -1,16 +1,3 @@
-/** The spin wheel's 8 physical segments, clockwise from the pointer at the top (0°). Fixed
- *  on the server (SpinService::SEGMENTS) — the app only animates to whatever the server says. */
-export type SpinSegment = { number: number; angle: number };
-
-export type SpinStatus = {
-  enabled: boolean;
-  /** Spin is on AND a rewarded ad is actually available right now. */
-  available: boolean;
-  ads_available: boolean;
-  balance: number;
-  segments: SpinSegment[];
-};
-
 export type TokenBalance = {
   balance: number;
 };

@@ -1,9 +1,5 @@
 import { apiRequest } from '../api/client';
-import type { ExchangeHistoryItem, ExchangeTier, SpinStatus, TokenBalance } from './types';
-
-export function fetchSpinStatus() {
-  return apiRequest<{ data: SpinStatus }>('/spin');
-}
+import type { ExchangeHistoryItem, ExchangeTier, TokenBalance } from './types';
 
 export function fetchTokenBalance() {
   return apiRequest<{ data: TokenBalance }>('/tokens');

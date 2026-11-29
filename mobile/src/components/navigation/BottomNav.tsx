@@ -12,11 +12,10 @@ import { PressableScale } from '../interaction/PressableScale';
 import { NavIcon, type NavIconName } from './NavIcons';
 
 /**
- * The four primary destinations, in order. Nothing else is a primary tab.
+ * The three primary destinations, in order. Nothing else is a primary tab.
  */
 const ITEMS: Record<string, { label: string; icon: NavIconName }> = {
   leaderboard: { label: 'Leaderboard', icon: 'leaderboard' },
-  spin: { label: 'Spin', icon: 'spin' },
   index: { label: 'Home', icon: 'home' },
   profile: { label: 'Profile', icon: 'profile' },
 };
@@ -78,7 +77,7 @@ export function useBottomNavSpace(): number {
 }
 
 /**
- * The bottom navigation bar: Leaderboard · Spin · Home · Profile — a flat, full-width bar on
+ * The bottom navigation bar: Leaderboard · Home · Profile — a flat, full-width bar on
  * the app's dark canvas. Unselected icons are hollow white outlines; the selected icon morphs
  * into a solid white silhouette inside a subtle dark-grey pill, marked above by a thin purple
  * indicator line with a soft purple light falling down toward it. Both the pill and the

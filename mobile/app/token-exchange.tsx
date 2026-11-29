@@ -114,7 +114,7 @@ export default function TokenExchangeScreen() {
           <View style={styles.balanceCard}>
             <Text style={styles.balanceLabel}>Your token balance</Text>
             <TokenAmount value={balance} size={26} textStyle={styles.balanceValue} />
-            <Text style={styles.meta}>Exchange your tokens for coins in your Deposit wallet. Every exchange needs one rewarded ad, just like a spin.</Text>
+            <Text style={styles.meta}>Exchange your tokens for coins in your Deposit wallet. Every exchange needs one rewarded ad.</Text>
           </View>
 
           {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}

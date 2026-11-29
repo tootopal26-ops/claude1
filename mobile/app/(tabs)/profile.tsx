@@ -25,7 +25,7 @@ import { useWallet } from '../../src/wallet/WalletContext';
  * The Profile tab, top to bottom: the player's avatar in its green ring, their name, when
  * they joined, three figures from the server (total earnings, matches played, coins
  * deposited), then the menu in this fixed order — My Profile, Wallet, Notifications,
- * Redeem Code, Settings, Terms and privacy, Customer Support, Ads Earning, Total Matches —
+ * Redeem Code, Settings, Terms and privacy, Customer Support, Total Matches —
  * and Log out last. Every row opens something that exists; Log out asks first.
  */
 export default function ProfileScreen() {
@@ -109,7 +109,6 @@ export default function ProfileScreen() {
             <MenuRow artwork="settings" label="Settings" onPress={() => pushOnce('/settings')} />
             <MenuRow artwork="terms" label="Terms and privacy" onPress={() => pushOnce('/legal')} />
             <MenuRow artwork="support" label="Customer Support" hint="Opens the support page" onPress={onSupport} />
-            <MenuRow artwork="adsEarning" label="Ads Earning" onPress={() => pushOnce('/ads-earning')} />
             <MenuRow artwork="matches" label="Total Matches" detail={stats ? String(stats.matches) : undefined} onPress={() => pushOnce('/matches')} />
           </View>
 
