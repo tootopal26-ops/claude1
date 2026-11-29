@@ -40,10 +40,9 @@ Sources:
 | `icons/mode-squad.png` | `modeSquad` | 182×147 | Photo — Squad | Tournament mode chip |
 | `icons/prize-pool.png` | `prizePool` | 256×226 | Icons — trophy with crown, gems and coins | Tournament card and details: prize pool, with "Prize Pool" and the amount drawn below it |
 | `icons/per-kill.png` | `perKill` | 256×235 | Icons — crowned skull with crossed rifles | Tournament card and details: per-kill reward, with "Per Kill" and the amount |
-| `icons/entry-fee.png` | `entryFee` | 256×228 | Icons — wallet with coins and cash | Tournament card and details: entry fee, with "Entry Fee" and the amount (or Free) |
-| `status/ongoing.png` | `statusOngoing` | 320×206 | Sheets — ONGOING artwork, baked label removed | Home status card (label and count are real text) |
-| `status/upcoming.png` | `statusUpcoming` | 320×237 | Sheets — UPCOMING artwork, baked label removed | Home status card |
-| `status/completed.png` | `statusCompleted` | 320×238 | Sheets — COMPLETED artwork, baked label removed; the circle's hidden lower rim completed from its own pixels | Home status card |
+| `status/ongoing.png` | `statusOngoing` | 294×340 | Gaming Event Status Shield Badges sheet — the orange ONGOING shield (broadcast icon), cropped from the sheet, label ribbon kept | Home status card (the card also writes the word and the count as real text) |
+| `status/upcoming.png` | `statusUpcoming` | 298×340 | Same sheet — the purple UPCOMING shield (calendar and clock), cropped, label ribbon kept | Home status card |
+| `status/completed.png` | `statusCompleted` | 304×340 | Same sheet — the gold COMPLETED shield (flag with check mark and laurels), cropped, label ribbon kept | Home status card |
 | `nav/home.png` | `navHome` | 144×132 | Sheets — home | Bottom navigation |
 | `nav/leaderboard.png` | `navLeaderboard` | 144×138 | Sheets — leaderboard | Bottom navigation |
 | `nav/profile.png` | `navProfile` | 127×144 | Sheets — profile | Bottom navigation |

@@ -1,4 +1,4 @@
-import { useScrollToTop } from 'expo-router';
+import { useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,8 +28,8 @@ import { useRefreshWalletOnFocus, useWallet } from '../../src/wallet/WalletConte
 
 /**
  * Home, top to bottom: the header (avatar, welcome, wallet pill, bell), the Admin-managed
- * 16:9 hero carousel, the Ongoing / Upcoming / Completed shortcuts with the server's counts,
- * and the Esports games grid. Every part loads on its own, so a slow or failed section never
+ * 16:9 hero carousel, the Ongoing / Upcoming / Completed shortcuts with the player's own
+ * (joined-tournament) counts, and the Esports games grid. Every part loads on its own, so a slow or failed section never
  * hides the others (the balance in particular is always visible).
  */
 export default function HomeScreen() {
@@ -69,9 +69,12 @@ export default function HomeScreen() {
     }
   }, []);
 
+  // The three status cards are the player's own matches, so the server is asked for only the
+  // tournaments this signed-in player holds a confirmed entry in (`joined=1` filters the
+  // query itself — the counts are never computed from, or hiding, other players' data).
   const loadCounts = useCallback(async () => {
     try {
-      const response = await fetchTournaments({ status: 'upcoming' });
+      const response = await fetchTournaments({ status: 'upcoming', joined: true });
       setCounts(response.meta.counts);
     } catch {
       setCounts((current) => (current && current !== 'error' ? current : 'error'));
@@ -91,9 +94,17 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!user) return;
     void loadBanners();
-    void loadCounts();
     void loadGames();
-  }, [user, loadBanners, loadCounts, loadGames]);
+  }, [user, loadBanners, loadGames]);
+
+  // Home is a tab, so it stays mounted while a tournament is joined on a screen above it.
+  // Reloading the counts every time Home is shown again (including the first time) makes a
+  // fresh join appear in the right card straight away.
+  useFocusEffect(
+    useCallback(() => {
+      if (user) void loadCounts();
+    }, [user, loadCounts]),
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);

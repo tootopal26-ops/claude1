@@ -6,13 +6,15 @@ import { makeStyles } from '../../theme/ThemeContext';
 import { TYPE } from '../../theme/tokens';
 import { formatCoins } from '../../utils/coins';
 import { CoinAmount } from '../CoinAmount';
+import { CoinAsset } from '../CoinAsset';
 
 export type TournamentMetricKind = 'prizePool' | 'perKill' | 'entryFee';
 
-const METRICS: Record<TournamentMetricKind, { artwork: ArtworkName; label: string }> = {
+/** `artwork: null` means the app's coin (CoinAsset) is the icon — the entry fee is a coin price. */
+const METRICS: Record<TournamentMetricKind, { artwork: ArtworkName | null; label: string }> = {
   prizePool: { artwork: 'prizePool', label: 'Prize Pool' },
   perKill: { artwork: 'perKill', label: 'Per Kill' },
-  entryFee: { artwork: 'entryFee', label: 'Entry Fee' },
+  entryFee: { artwork: null, label: 'Entry Fee' },
 };
 
 /** Average advance of a bold digit or separator, as a share of the font size. */
@@ -33,7 +35,7 @@ type Props = {
 
 /**
  * One of a tournament's three money figures — prize pool, per-kill reward or entry fee —
- * shown as the supplied icon (trophy / skull / wallet, no text baked in) with the label and
+ * shown as an icon (trophy / skull / the coin, no text baked in) with the label and
  * amount drawn by the app underneath. A long amount gets a smaller font sized to the tile's
  * measured width, so it never wraps or runs out of the tile.
  */
@@ -51,7 +53,14 @@ export function TournamentMetric({ kind, value, badgeSize, coinSize = 14, valueS
 
   return (
     <View style={[styles.metric, style]} accessible accessibilityLabel={`${label}: ${spoken}`}>
-      <Artwork name={artwork} size={badgeSize} />
+      {artwork ? (
+        <Artwork name={artwork} size={badgeSize} />
+      ) : (
+        // The same coin used everywhere an amount is shown, in the same square box the other icons use.
+        <View style={{ width: badgeSize, height: badgeSize, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <CoinAsset size={badgeSize} />
+        </View>
+      )}
       <Text style={styles.label} numberOfLines={1}>
         {label}
       </Text>

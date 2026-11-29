@@ -28,7 +28,6 @@ from PIL import Image
 ICONS = {
     'prize-pool': ((20, 40, 758, 705), 'icons/prize-pool.png'),
     'per-kill': ((736, 40, 1435, 705), 'icons/per-kill.png'),
-    'entry-fee': ((1427, 40, 2152, 705), 'icons/entry-fee.png'),
 }
 LONGEST_SIDE = 256
 NEAR_WHITE = 232        # every channel at least this bright ...

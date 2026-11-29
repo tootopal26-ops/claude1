@@ -13,8 +13,9 @@ import { PressableScale } from '../interaction/PressableScale';
 import { Skeleton } from '../states/States';
 
 /**
- * The supplied status artwork (mobile/assets/status). The labels that were baked into the
- * original badges are not part of these files — the card writes the word as real text.
+ * The supplied status badges (mobile/assets/status — the Gaming Event Status Shield Badges
+ * sheet, one shield each for Ongoing, Upcoming and Completed). Each badge carries its own
+ * ribbon; the card still writes the word and the count as real text in the strip below.
  */
 const SHORTCUTS: { tab: TournamentTab; label: string; artwork: ArtworkName }[] = [
   { tab: 'ongoing', label: 'Ongoing', artwork: 'statusOngoing' },
@@ -23,7 +24,7 @@ const SHORTCUTS: { tab: TournamentTab; label: string; artwork: ArtworkName }[] =
 ];
 
 type Props = {
-  /** The server's tab sizes; null while loading, 'error' when they could not be loaded. */
+  /** The player's own tab sizes from the server; null while loading, 'error' when they could not be loaded. */
   counts: Record<TournamentTab, number> | null | 'error';
   /** Width of the row (the content column). */
   width: number;
@@ -35,9 +36,9 @@ const ART_ASPECT = 1.3;
 
 /**
  * Three equal cards under the hero — Ongoing, Upcoming, Completed. Each shows the supplied
- * artwork (whole, at its own aspect ratio), and along its bottom a glass strip with the
- * status name and the server's count for that tab, right-aligned in green. Each opens the
- * tournament list on that tab.
+ * badge (whole, at its own aspect ratio), and along its bottom a glass strip with the
+ * status name and the number of tournaments the player has joined in that state,
+ * right-aligned in green. Each opens the player's joined tournaments on that tab.
  */
 export function ShortcutCards({ counts, width }: Props) {
   const styles = useStyles();
@@ -71,10 +72,11 @@ function Shortcut({ tab, label, artwork, count, width, artBox }: (typeof SHORTCU
 
   return (
     <PressableScale
-      onPress={() => pushOnce(`/tournaments?status=${tab}`)}
+      // The player's joined tournaments on this tab (the server filters with `joined=1`).
+      onPress={() => pushOnce(`/matches?status=${tab}`)}
       accessibilityRole="button"
       accessibilityLabel={countText === null ? label : `${label}, ${countText === '—' ? 'count unavailable' : countText}`}
-      accessibilityHint={`Opens ${label.toLowerCase()} tournaments`}
+      accessibilityHint={`Opens your ${label.toLowerCase()} tournaments`}
       scaleTo={PRESS_SCALE.card}
       layoutStyle={{ width }}
       style={styles.card}

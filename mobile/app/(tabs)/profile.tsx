@@ -97,7 +97,7 @@ export default function ProfileScreen() {
 
           <View style={styles.stats}>
             <StatCard label="Total Earnings" value={stats ? { coins: stats.total_earnings } : null} failed={statsFailed && !stats} />
-            <StatCard label="Matches" value={stats ? { count: stats.matches } : null} failed={statsFailed && !stats} />
+            <StatCard label="Matches" icon="matches" value={stats ? { count: stats.matches } : null} failed={statsFailed && !stats} />
             <StatCard label="Deposits" value={stats ? { coins: stats.deposits_total } : null} failed={statsFailed && !stats} />
           </View>
 
