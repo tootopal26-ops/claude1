@@ -40,11 +40,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const bottomSpace = useBottomNavSpace();
   const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - SPACE.md * 2;
-  // One card per row (full content width) rather than two side by side, so each game's
-  // artwork reads bigger. The aspect ratio (and so the height) stays 16:9 — the admin's
-  // uploaded artwork is already permanently cropped to 16:9 around its chosen focal point,
-  // so changing the ratio here would add a second, uncontrolled crop on top of that framing.
-  const cardWidth = contentWidth;
+  const cardWidth = Math.floor((contentWidth - SPACE.sm) / 2);
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   useRefreshWalletOnFocus();
@@ -170,7 +166,7 @@ export default function HomeScreen() {
             <ErrorState compact title="Couldn't load the games" onRetry={loadGames} />
           ) : games === null ? (
             <View style={styles.grid}>
-              {[0, 1].map((index) => (
+              {[0, 1, 2, 3].map((index) => (
                 <GameCardSkeleton key={index} width={cardWidth} />
               ))}
             </View>
