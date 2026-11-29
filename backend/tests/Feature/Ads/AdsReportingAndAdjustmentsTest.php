@@ -5,7 +5,6 @@ namespace Tests\Feature\Ads;
 use App\Domain\Ads\AdsAnalytics;
 use App\Domain\Ads\AdsEarningService;
 use App\Domain\Ads\AdSettlementService;
-use App\Livewire\Admin\Ads\Settlements;
 use App\Models\AdEvent;
 use App\Models\AdPlacement;
 use App\Models\AdRevenueReport;
@@ -13,8 +12,6 @@ use App\Models\AdsEarningPreference;
 use App\Models\AdSettlementAllocation;
 use App\Models\AdSettlementBatch;
 use App\Models\AdUnit;
-use App\Models\Permission;
-use App\Models\PermissionPreset;
 use App\Models\RewardedClaim;
 use App\Models\StaffUser;
 use App\Models\User;
@@ -22,7 +19,6 @@ use App\Models\WalletLedgerEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdsReportingAndAdjustmentsTest extends TestCase
@@ -121,28 +117,6 @@ class AdsReportingAndAdjustmentsTest extends TestCase
         $batch->update(['status' => 'calculated']);
         $this->expectException(ValidationException::class);
         $settlements->adjust($allocation->fresh(), '1', 'A long enough reason', $this->admin);
-    }
-
-    public function test_read_only_staff_cannot_adjust(): void
-    {
-        [$batch] = $this->completedSettlement();
-        $preset = PermissionPreset::create(['name' => 'viewer']);
-        $preset->permissions()->attach(Permission::firstOrCreate(['key' => 'ads.view'], ['label' => 'v', 'group' => 'Ads']));
-        $viewer = StaffUser::factory()->create(['is_super_admin' => false, 'permission_preset_id' => $preset->id]);
-        $allocation = AdSettlementAllocation::where('ad_settlement_batch_id', $batch->id)->firstOrFail();
-
-        Livewire::actingAs($viewer, 'staff')->test(Settlements::class, ['batch' => $batch->id])
-            ->call('startAdjust', $allocation->id)
-            ->assertForbidden();
-
-        Livewire::actingAs($this->admin, 'staff')->test(Settlements::class, ['batch' => $batch->id])
-            ->call('startAdjust', $allocation->id)
-            ->set('adjustCoins', '1.25')
-            ->set('adjustReason', 'Goodwill top-up after outage')
-            ->call('adjust')
-            ->assertHasNoErrors();
-
-        $this->assertSame(1, $allocation->adjustments()->count());
     }
 
     public function test_app_telemetry_keeps_each_ad_units_last_load_and_error(): void

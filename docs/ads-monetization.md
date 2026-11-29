@@ -3,11 +3,12 @@
 How Mini Max's ads work, what has to be configured outside this repository before any
 real ad or reward runs, and how the weekly Ads Earning settlement is operated.
 
-**Status when this was written:** the code, Admin pages and tests are in place. No real
-ad has been served, no LevelPlay callback has been received, and no ad revenue exists —
-the LevelPlay, AdMob and Unity Ads accounts and keys still have to be created and
-entered (sections 3–5), and the reward callback has to be confirmed with LevelPlay's
-test callback (section 4.3). Everything ships switched **off**.
+**Status when this was written:** the code and tests are in place; the admin pages this
+doc originally described have since been removed entirely (section 5). No real ad has
+been served, no LevelPlay callback has been received, and no ad revenue exists — the
+LevelPlay, AdMob and Unity Ads accounts and keys still have to be created and entered
+(sections 3–5), and the reward callback has to be confirmed with LevelPlay's test
+callback (section 4.3). Everything ships switched **off**.
 
 ---
 
@@ -18,7 +19,7 @@ test callback (section 4.3). Everything ships switched **off**.
 | Mediation SDK | `unity-levelplay-mediation` 9.3.0 (mobile) | Loads rewarded, interstitial, banner and native ads; LevelPlay picks between AdMob and Unity Ads. |
 | Build plugin | `mobile/plugins/withLevelPlay.js` | Adds the Unity Ads and AdMob adapters and the AdMob App ID at EAS build time. |
 | App wrapper | `mobile/src/ads/` | `sdk.native.ts` (LevelPlay), `sdk.ts` (no-SDK fallback: web, Expo Go), `AdsContext.tsx` (consent, config, the one rewarded flow, interstitial caps), `AdSlot.tsx` (labelled banner/native slots), `DailyRewardPopup.tsx`. |
-| Configuration | Admin > Ads & Monetization | Global switches, ad units, placements, revenue, settlements, daily reward, campaigns, tickets. Served to the app by `GET /api/v1/ads/config` (public values only). |
+| Configuration | **No admin UI.** `config/minimax.php` / `.env` for global switches; `AdUnit`, `AdPlacement`, `AdRevenueReport`, `AdSettlementBatch` models directly (tinker or a script) for everything else. | Served to the app by `GET /api/v1/ads/config` (public values only). |
 | Rewarded claims | `app/Domain/Ads/RewardedClaimService.php` | The only way any ad reward is granted (below). |
 | Reward callback | `GET /api/ads/levelplay/callback` | LevelPlay's signed server-to-server (S2S) callback. The **only** thing that completes a claim. |
 | Settlement | `app/Domain/Ads/AdSettlementService.php`, `CreditAdSettlementJob` | The weekly Ads Earning revenue share. |
@@ -46,7 +47,7 @@ test callback (section 4.3). Everything ships switched **off**.
 | Placement | Reward | Model |
 |---|---|---|
 | `tournament_ticket` | One ticket toward a free tournament (`tournament_ad_tickets`, unique per claim). Earning every ticket only unlocks Join. | Fixed (non-coin) |
-| `daily_login` | Today's daily reward, drawn on the server within Admin's range, unique per player per day (Asia/Kolkata). | Fixed |
+| `daily_login` | Today's daily reward, drawn on the server within the configured range, unique per player per day (Asia/Kolkata). | Fixed |
 | `redeem_verification` | The redeem code's coins, after an atomic reservation of the code. | Fixed |
 | `rewarded_general` | A reward campaign's stated coins (daily limit, optional budget). | **Model B** |
 | `ads_earning` | One *unit* toward the weekly revenue share. No coins per ad. | **Model A** |
@@ -93,21 +94,20 @@ Server (`backend/.env` on the server — never in git):
 
 ### 2.1 Bootstrapping ad units from the environment (optional)
 
-Ad unit IDs are normally entered once, by Admin, in **Ads & Monetization > Ad units** —
-that stays the source of truth, and nothing here changes that. For a scripted first
-deploy (before anyone has logged into Admin), setting `LEVELPLAY_REWARDED_AD_UNIT_ID`,
+There is no admin page left to enter ad unit IDs (section 5), so for a rewarded, native
+or interstitial unit, setting `LEVELPLAY_REWARDED_AD_UNIT_ID`,
 `LEVELPLAY_NATIVE_AD_UNIT_ID` and/or `LEVELPLAY_INTERSTITIAL_AD_UNIT_ID` and running
 
 ```
 php artisan ads:sync-env-units
 ```
 
-creates one `production`-environment ad unit of that format from the env value, **only
-if no ad unit of that format exists yet**. It never overwrites or replaces a unit Admin
-already created or edited, and it never enables a placement or switches ads on — picking
-the unit for each placement and turning it on in Admin is still a deliberate, separate
-step (section 5). Safe to run on every deploy: a second run with the same (or no) env
-values changes nothing. There is no banner-format env var — add a banner unit in Admin.
+creates one `production`-environment `AdUnit` of that format from the env value, **only
+if no ad unit of that format exists yet**. It never overwrites or replaces one that
+already exists, and it never enables a placement or switches ads on — see section 5 for
+how those now have to be done directly. Safe to run on every deploy: a second run with
+the same (or no) env values changes nothing. There is no banner-format env var — create
+a banner `AdUnit` row directly (tinker or a migration/seeder).
 
 Mobile build (EAS secrets or the build shell — never in git):
 
@@ -176,73 +176,108 @@ format, but the documentation could not be reached while this was built. Before
 enabling production rewards:
 
 1. Set the URL and key in the dashboard and press **Send test callback**.
-2. Open Admin > Ads & Monetization > **Verification logs**. A matching implementation
-   logs the test with *signature valid* (outcome `unknown_claim`, because a test
-   callback carries no real claim). A mismatch shows `bad_signature` or
-   `missing_parameters` — compare the parameter names in the logged payload with
-   `LevelPlayCallbackVerifier` and adjust it. It fails closed: a mismatch is refused,
-   never accepted.
+2. There is no admin page left to read this from — check the latest `AdCallbackLog` row
+   instead (`AdCallbackLog::latest('id')->first()`, or query by `outcome`/`signature`).
+   A matching implementation logs the test with *signature valid* (outcome
+   `unknown_claim`, because a test callback carries no real claim). A mismatch shows
+   `bad_signature` or `missing_parameters` — compare the parameter names in the logged
+   payload with `LevelPlayCallbackVerifier` and adjust it. It fails closed: a mismatch is
+   refused, never accepted.
 
 ---
 
-## 5. Going live, step by step (Admin > Ads & Monetization)
+## 5. Going live, step by step
 
-1. **Ad units:** add each LevelPlay ad unit ID with its format and environment.
-2. **Placements:** switch on only what you want, each with an ad unit of its format.
-   Feed placements take "after every 3/5/8/10" rows; interstitials take a daily cap and a
-   cooldown.
-3. **Ad Controls:** set the LevelPlay app key, keep **Test mode** on, switch **All ads**
-   on, then **Rewarded Ads** on. Test on a registered test device: each reward type
-   should appear in *Verification logs* as `verified`.
-4. Switch **Test mode** off only for the production release. While it is on, nothing is
+**The entire Ads & Monetization admin section has been removed** — every page listed
+below (Overview, Ad Controls, Ad Units, Placements, Revenue Reports, Weekly Settlements,
+Reward Campaigns, Tournament Tickets, User Ad Activity, Verification Logs, Audit Log) is
+gone, along with its routes and sidebar entries. Nothing underneath was touched: the
+`minimax.ads_*` config keys, the settings catalog and its cross-field validation (e.g.
+revenue shares and spin odds must total 100%), every ads/settlement database table and
+model, `AdSettlementService`, `AdsEarningService`, `AdsAnalytics`, and the player-facing
+`/api/v1/ads*` and `/api/ads/levelplay/callback` endpoints all still exist and still run
+exactly as before. **There is simply no page left to drive any of it from** — every step
+below that used to be a click in Admin now has to be done directly, with `php artisan
+tinker` or a one-off script, by someone with server/database access:
+
+1. **Ad units:** `AdUnit::create([...])` with its format, environment and
+   `levelplay_ad_unit_id` (or `php artisan ads:sync-env-units`, section 2.1).
+2. **Placements:** `AdPlacement::where('key', '...')->update(['is_enabled' => true,
+   'ad_unit_id' => ...])`. Feed placements take `feed_interval`; interstitials take a
+   daily cap and cooldown — see the `ad_placements` migration for every column.
+3. **Global switches:** `config(['minimax.ads_master_enabled' => true, ...])` was how the
+   old Ad Controls page worked, but config set this way doesn't persist — use
+   `PlatformSettingsService::set('ads_master_enabled', true, $actor)` (same for
+   `ads_rewarded_enabled`, `ads_test_mode`, `levelplay_app_key`, and the per-format
+   switches) so it's saved and audit-logged the same way the admin page used to do it.
+   Test on a registered test device: each reward type should produce a `verified`
+   `AdCallbackLog` row (section 4.3).
+4. Set `ads_test_mode` off only for the production release. While it is on, nothing is
    counted as revenue.
-5. Optional: **Reward campaigns**, **Tournament tickets** (default tickets for a new
-   free tournament: 1).
+5. Optional: reward campaigns (`AdRewardCampaign` model) and tournament tickets
+   (settings `tickets_default_free` / `tickets_max_per_tournament`, and each
+   `Tournament`'s own `required_ad_tickets`).
 
 Turning any switch off only stops new opportunities. Earned rewards, tickets, history
 and settlements are never touched.
 
 Spin & Token Rewards, the Ads Earning revenue-share rules (eligibility, shares,
-conversion rate, settlement schedule), and Daily Login Rewards are no longer
-configurable from the admin panel — their admin pages were removed. Spin and Ads
-Earning were removed from the player app first; **Daily Login Rewards was not** —
-the popup is still live in the app, so if `daily_reward_enabled` is on, it keeps
-running exactly as configured, with no admin UI left to turn it off, change its
-coin range or text, or see its claim stats. The underlying settings, services and
-data (token balances, spin and exchange history, Ads Earning preferences,
-settlement batches, daily reward claims) are untouched and still enforced exactly
-as before. **Weekly settlements** still works as before for any Ads Earning revenue
-already earned.
+conversion rate, settlement schedule), and Daily Login Rewards were already not
+configurable from any admin panel before this (their admin pages were removed earlier).
+Spin, Ads Earning and Daily Login Rewards were all also removed from the player app —
+none of the three is player-facing anymore. **General ad serving (banner, native,
+interstitial, rewarded — tournament tickets, redeem-code verification, reward
+campaigns, withdrawal-success) is still live in the app if `ads_master_enabled` is on**,
+and now has no admin UI at all: nobody can see fill rates or SDK errors, add or rotate a
+LevelPlay ad unit ID, enable/disable a placement, review revenue, calculate or credit a
+weekly settlement, apply a settlement correction, look up one player's ad activity, read
+a verification log, or see the ads audit trail, except by server/database access as
+above. If ads should not run without that oversight, set `ads_master_enabled` to `false`
+(`PlatformSettingsService::set('ads_master_enabled', false, $actor)`) before relying on
+this being unattended.
 
 ---
 
 ## 6. Weekly Ads Earning settlement
 
-The week runs from Admin's settlement day and time (default Monday 06:00,
-Asia/Kolkata). `ads:maintain` (every 5 minutes) opens each finished week as a
-**pending** batch. Then, in Admin > **Weekly settlements**:
+The week runs from the `ads_earning_settlement_day`/`ads_earning_settlement_time`
+settings (default Monday 06:00, Asia/Kolkata). `ads:maintain` (every 5 minutes) still
+opens each finished week as a **pending** `AdSettlementBatch` — that scheduled command
+was not touched. **There is no Weekly Settlements page anymore**, so every step below
+needs `php artisan tinker` (or a one-off script) calling `AdSettlementService` directly:
 
-1. In **Revenue reports**, enter the LevelPlay dashboard's revenue for the **Ads Earning**
-   placement for those days (USD), with its source. It starts *estimated*; mark it
-   **finalized** when the provider's figure is final. Two finalized reports can't cover
-   the same days; a wrong one is marked *disputed* (excluded) and re-entered.
-2. **Calculate** the batch with the USD→INR rate and where it comes from. Recorded on
-   the batch: shares, rate and source and time, coin conversion and policy version.
+1. Record that week's LevelPlay-reported revenue for the **Ads Earning** placement
+   (USD), with its source: `AdRevenueReport::create([...'placement_key' =>
+   'ads_earning', 'status' => 'estimated', ...])`, then update `status` to `finalized`
+   once the provider's figure is final. Two finalized reports can't cover the same
+   days; a wrong one should be marked `disputed` (excluded) and re-entered.
+2. `app(AdSettlementService::class)->calculate($batch, $usdToInrRate, $rateSource,
+   $actor)`. Recorded on the batch: shares, rate and source and time, coin conversion
+   and policy version.
    * business = revenue × business % (default 60%); players' pool = revenue − business
    * pool in INR = pool × rate; pool in coins = INR × coins per INR 1
    * a player's coins = pool in coins × their units ÷ all units, truncated to 0.01
    * fixed-point decimal throughout (bcmath); the rounding remainder and allocations
      below the minimum payout are recorded on the batch, not paid.
-3. Review the allocations, then **Credit settlement**. A queued, unique job credits each
-   allocation with the idempotency key `ads_earning:{batch}:{player}`; a failed credit
-   is kept for **Retry**, and running it again never pays twice. The finalized revenue
-   reports the batch used are recorded on it. A completed batch is read-only.
+3. Review the allocations (`AdSettlementAllocation::where('ad_settlement_batch_id',
+   $batch->id)->get()`), then `app(AdSettlementService::class)->credit($batch, $actor)`
+   — a queued, unique job credits each allocation with the idempotency key
+   `ads_earning:{batch}:{player}`; a failed credit can be retried the same way, and
+   running it again never pays twice. The finalized revenue reports the batch used are
+   recorded on it. A completed batch is read-only.
 4. **Corrections** (for example the provider revises a week's revenue): on a completed
-   batch, **Adjust** a player's credited allocation with signed coins and a reason
-   (5–255 characters). Each adjustment is its own row and its own ledger entry through
-   the wallet's audited manual adjustment (risk alert above the configured threshold; a
-   deduction that would take the Deposit balance negative is refused). The player's
-   history then shows the week as *Adjusted* with the reason and the ledger reference.
+   batch, `app(AdSettlementService::class)->adjust($allocation, $signedCoins, $reason,
+   $actor)` — `$reason` must be 5–255 characters. Each adjustment is its own row and its
+   own ledger entry through the wallet's audited manual adjustment (risk alert above the
+   configured threshold; a deduction that would take the Deposit balance negative is
+   refused). The player's history then shows the week as *Adjusted* with the reason and
+   the ledger reference — this part of the player-facing API was not touched.
+
+**This is the part of the admin removal with the clearest real-money impact.** Any
+week's Ads Earning revenue that was still owed to players when this change shipped will
+not be calculated or credited unless someone runs the steps above by hand; `ads:maintain`
+keeps opening pending batches, but nothing finalizes or pays them anymore without
+server/database access.
 
 A **unit** is one rewarded ad on the Ads Earning placement, verified by the S2S callback,
 by a player who had Ads Earning switched on, had successful deposits of at least the
@@ -266,14 +301,17 @@ production whatever the variable says.
 
 ## 8. Permissions
 
-* `ads.view` — read-only: Overview, Revenue reports, Weekly settlements, User ad
-  activity, Verification logs, Audit log.
-* `ads.manage` — everything that changes something: switches, revenue share, conversion,
-  ad units, placements, revenue entry, settlement calculate/credit/retry, daily reward,
-  campaigns, tickets. Re-checked on every action, not only on the page.
+`ads.view` and `ads.manage` still exist as assignable staff permissions (Staff >
+Permission Presets), but with the Ads & Monetization section removed, no route or
+component checks either of them anymore — assigning them to a staff account currently
+has no effect.
 
-Every change is audit-logged with the acting staff member, time, previous and new
-value (Admin > Ads & Monetization > Audit log).
+A change made the old way (through `PlatformSettingsService::set()` or
+`AdSettlementService`) is still audit-logged with the acting staff member, time,
+previous and new value, exactly as before — there is simply no dedicated Ads Audit Log
+page left to browse it on; read the `audit_logs` table directly, or use the general
+**Audit Log** page (Admin > Audit Log), which is not ads-specific and still shows every
+administrative action across the whole app, ads included.
 
 ---
 

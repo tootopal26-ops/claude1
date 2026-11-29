@@ -52,7 +52,7 @@
             </div>
 
             <div class="sm:col-span-2 xl:col-span-4">
-                <x-ui.switch wire:model="requiresAd" label="Requires a rewarded ad" hint="The player watches one complete rewarded ad after entering the code; coins are credited only when the ad network confirms it. Needs the Redeem verification placement switched on under Ads & Monetization." />
+                <x-ui.switch wire:model="requiresAd" label="Requires a rewarded ad" hint="The player watches one complete rewarded ad after entering the code; coins are credited only when the ad network confirms it. Needs the redeem_verification AdPlacement enabled with an ad unit — there is no admin page for this anymore (see docs/ads-monetization.md §5)." />
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm sm:col-span-2 xl:col-span-4">
