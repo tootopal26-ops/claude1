@@ -16,7 +16,7 @@ import { glassPanel } from '../src/theme/glass';
 import { Icon } from '../src/theme/icons';
 import { makeStyles, useTheme } from '../src/theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../src/theme/tokens';
-import { isValidMobile } from '../src/utils/mobileNumber';
+import { isValidMobile, normalizeMobileInput } from '../src/utils/mobileNumber';
 
 type Mode = 'login' | 'register';
 type Errors = Record<string, string>;
@@ -91,9 +91,16 @@ export default function LoginScreen() {
     setSubmitting(true);
     try {
       if (mode === 'login') {
-        // Sent as typed: the server works out whether it is an email, a mobile number or a
-        // username (and tidies a +91 / spaces), so a username made only of digits is never mangled here.
-        await login({ identifier: identifier.trim(), password });
+        // `identifier` is sent as typed: a current server works out whether it is an email, a
+        // mobile number or a username (and tidies a +91 / spaces), so a username made only of
+        // digits is never mangled. `mobile` carries the same value for a server that has not
+        // been updated to read `identifier` yet (it only knows `mobile` and matches the stored
+        // 10 digits exactly), so mobile-number sign-in keeps working against it; a current
+        // server ignores `mobile` when `identifier` is present. Remove once every server in
+        // use accepts `identifier`.
+        const typed = identifier.trim();
+        const looksLikeAPhoneNumber = /^[\d\s+()-]+$/.test(typed);
+        await login({ identifier: typed, mobile: looksLikeAPhoneNumber ? normalizeMobileInput(typed) : typed, password });
       } else {
         await register({
           username: username.trim(),

@@ -6,8 +6,12 @@ import { registerForPushNotificationsAsync, unregisterPushNotificationsAsync } f
 import type { LegalDocument, User } from '../types';
 import { clearToken, getToken, setToken } from './tokenStorage';
 
-/** `identifier` is whatever the player typed: a username, a mobile number or an email. */
-type LoginPayload = { identifier: string; password: string };
+/**
+ * `identifier` is whatever the player typed: a username, a mobile number or an email.
+ * `mobile` is the same value for servers that predate identifier sign-in and only read
+ * `mobile` — see the note where the login screen builds it.
+ */
+type LoginPayload = { identifier: string; mobile?: string; password: string };
 type RegisterPayload = {
   username: string;
   mobile: string;

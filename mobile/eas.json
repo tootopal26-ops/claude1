@@ -12,6 +12,9 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "API_BASE_URL": "https://ai.minimaxwork.site/api/v1"
+      },
       "android": {
         "buildType": "apk"
       }
@@ -21,7 +24,7 @@
       "credentialsSource": "local",
       "autoIncrement": true,
       "env": {
-        "API_BASE_URL": "https://REPLACE_WITH_PRODUCTION_DOMAIN/api/v1"
+        "API_BASE_URL": "https://ai.minimaxwork.site/api/v1"
       },
       "android": {
         "buildType": "apk"
@@ -32,7 +35,7 @@
       "credentialsSource": "local",
       "autoIncrement": true,
       "env": {
-        "API_BASE_URL": "https://REPLACE_WITH_PRODUCTION_DOMAIN/api/v1"
+        "API_BASE_URL": "https://ai.minimaxwork.site/api/v1"
       },
       "android": {
         "buildType": "app-bundle"

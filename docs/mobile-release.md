@@ -144,18 +144,17 @@ The app reads its API base URL from `Constants.expoConfig.extra.apiBaseUrl`
 (`mobile/src/api/client.ts`), which `mobile/app.config.js` now computes
 from the `API_BASE_URL` build-time environment variable (falling back
 to `http://localhost:8000/api/v1` for local dev, unchanged). `eas.json`
-sets a placeholder on the `production`/`production-aab` profiles only:
+sets it on the `preview`, `production` and `production-aab` profiles:
 
 ```json
-"env": { "API_BASE_URL": "https://REPLACE_WITH_PRODUCTION_DOMAIN/api/v1" }
+"env": { "API_BASE_URL": "https://ai.minimaxwork.site/api/v1" }
 ```
 
-**Before the first production build**, edit that placeholder in
-`mobile/eas.json` to the real domain the backend is deployed to (the
-same `APP_URL` from the server's `.env` — see `deployment.md`), with
-the `/api/v1` suffix kept. `development`/`preview` are untouched and
-keep talking to `localhost` for local testing against a backend
-running on the same machine/emulator host.
+That is the deployed backend (the same domain as `APP_URL` in the server's `.env` — see
+`deployment.md`), with the `/api/v1` suffix kept. If the backend ever moves, change it in those
+three places. The `development` profile is deliberately left without it, so a development
+client keeps talking to `localhost` for local testing against a backend running on the same
+machine/emulator host.
 
 ## Android permissions
 
