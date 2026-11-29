@@ -191,16 +191,28 @@ enabling production rewards:
 2. **Placements:** switch on only what you want, each with an ad unit of its format.
    Feed placements take "after every 3/5/8/10" rows; interstitials take a daily cap and a
    cooldown.
-3. **Ads Earning:** set the LevelPlay app key, keep **Test mode** on, switch **All ads**
+3. **Ad Controls:** set the LevelPlay app key, keep **Test mode** on, switch **All ads**
    on, then **Rewarded Ads** on. Test on a registered test device: each reward type
    should appear in *Verification logs* as `verified`.
 4. Switch **Test mode** off only for the production release. While it is on, nothing is
    counted as revenue.
-5. Optional: **Daily login rewards**, **Reward campaigns**, **Tournament tickets**
-   (default tickets for a new free tournament: 1).
+5. Optional: **Reward campaigns**, **Tournament tickets** (default tickets for a new
+   free tournament: 1).
 
 Turning any switch off only stops new opportunities. Earned rewards, tickets, history
 and settlements are never touched.
+
+Spin & Token Rewards, the Ads Earning revenue-share rules (eligibility, shares,
+conversion rate, settlement schedule), and Daily Login Rewards are no longer
+configurable from the admin panel — their admin pages were removed. Spin and Ads
+Earning were removed from the player app first; **Daily Login Rewards was not** —
+the popup is still live in the app, so if `daily_reward_enabled` is on, it keeps
+running exactly as configured, with no admin UI left to turn it off, change its
+coin range or text, or see its claim stats. The underlying settings, services and
+data (token balances, spin and exchange history, Ads Earning preferences,
+settlement batches, daily reward claims) are untouched and still enforced exactly
+as before. **Weekly settlements** still works as before for any Ads Earning revenue
+already earned.
 
 ---
 

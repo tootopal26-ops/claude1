@@ -6,7 +6,7 @@
     @include('livewire.admin.ads._nav')
 
     @if (! $masterEnabled)
-        <x-ui.alert variant="warning" class="mb-4">"All ads" is off on the Ads Earning page, so no placement runs, whatever its switch says.</x-ui.alert>
+        <x-ui.alert variant="warning" class="mb-4">"All ads" is off on the Ad Controls page, so no placement runs, whatever its switch says.</x-ui.alert>
     @elseif (! $rewardedEnabled)
         <x-ui.alert variant="warning" class="mb-4">Rewarded Ads is disabled, so rewarded placements don't run even when switched on here.</x-ui.alert>
     @endif

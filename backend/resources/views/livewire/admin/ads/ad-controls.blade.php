@@ -1,7 +1,7 @@
 <div>
     <x-ui.flash />
 
-    <x-ui.page-header title="Ads Earning" description="Rewarded ads, the global ad switches and the Ads Earning revenue-share rules." />
+    <x-ui.page-header title="Ad Controls" description="Rewarded Ads switch, global ad switches and format controls." />
 
     @include('livewire.admin.ads._nav')
 
@@ -63,46 +63,8 @@
             @include('livewire.admin.ads._setting', ['key' => 'ads_app_open_enabled', 'hint' => 'Not currently offered — the mediation SDK has no app-open format — kept here so it switches on safely the day one is added, with nothing else to change.'])
         </x-ui.form-section>
 
-        <x-ui.form-section title="Ads Earning" description="The weekly revenue share. One unit = one rewarded ad on the Ads Earning placement, verified by the network, by an eligible player who switched it on, within the daily limit.">
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_enabled'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_paused', 'hint' => 'Maintenance: no new earning ads; settlements and history unaffected.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_user_toggle_allowed', 'wide' => true])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_min_deposit', 'hint' => 'From provider-confirmed deposit orders only. Default 50.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_daily_view_limit'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_business_share', 'hint' => 'Business + players must total exactly 100% (checked on the server).'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_user_share', 'hint' => 'A policy split of finalized revenue, not a guaranteed amount.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_coins_per_inr', 'hint' => 'Conversion policy: coins credited per INR 1 of the players\' pool. Recorded on each settlement batch.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_min_payout_coins', 'hint' => 'Allocations below this aren\'t credited; they are recorded on the batch.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_settlement_day'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_settlement_time', 'hint' => 'The week runs from this cutoff to the next.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_timezone', 'hint' => 'Default Asia/Kolkata.'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_explanation'])
-            @include('livewire.admin.ads._setting', ['key' => 'ads_earning_admin_notes'])
-        </x-ui.form-section>
-
-        <x-ui.form-section title="Reward calculation status" description="Where the weekly revenue share stands right now.">
-            <dl class="grid grid-cols-1 gap-3 text-sm sm:col-span-2 sm:grid-cols-2">
-                <x-ui.kv label="Latest settlement">
-                    @if ($latestBatch)
-                        <x-ui.badge :status="$latestBatch->status === 'calculated' ? 'approved' : $latestBatch->status">{{ ucfirst($latestBatch->status) }}</x-ui.badge>
-                        <span class="text-fg-3">#{{ $latestBatch->id }} · {{ $latestBatch->period_start->setTimezone(config('minimax.ads_earning_timezone'))->format('d M') }} – {{ $latestBatch->period_end->setTimezone(config('minimax.ads_earning_timezone'))->format('d M Y') }}</span>
-                        <a href="{{ portal_route('ads.settlements', ['batch' => $latestBatch->id]) }}" class="text-brand-text hover:underline">Open</a>
-                    @else
-                        <span class="text-fg-3">None yet — each finished week is opened automatically.</span>
-                    @endif
-                </x-ui.kv>
-                <x-ui.kv label="Verified units awaiting calculation">{{ number_format($unitsAwaiting) }}</x-ui.kv>
-            </dl>
-        </x-ui.form-section>
-
-        <x-ui.form-section title="Eligible placements and reward types" description="Fixed by design so one ad can never earn twice.">
-            <div class="text-sm text-fg-2 sm:col-span-2">
-                <p>Ads Earning counts only the <strong>Ads Earning</strong> rewarded placement (Model A — revenue share). Tickets, the daily login reward, redeem codes and reward campaigns use their own placements and accounting, and never add Ads Earning units. Banner, native and interstitial impressions never earn players anything: paying for ad views is allowed only through rewarded inventory.</p>
-            </div>
-        </x-ui.form-section>
-
         <div class="mm-glass-bar sticky bottom-0 z-10 -mx-4 mt-2 flex items-center justify-end gap-2 border-t border-line px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-            <x-ui.button type="submit" loading="save" icon="check" confirm="Save these Ads Earning settings? They apply from now on; settlements already calculated keep the values they recorded." confirm-title="Save Ads Earning settings" confirm-label="Save">Save settings</x-ui.button>
+            <x-ui.button type="submit" loading="save" icon="check" confirm="Save these ad settings? They apply from now on." confirm-title="Save ad settings" confirm-label="Save">Save settings</x-ui.button>
         </div>
     </form>
 

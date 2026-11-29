@@ -2,16 +2,14 @@
 
 use App\Http\Controllers\Admin\StorageAssetDownloadController;
 use App\Http\Controllers\Admin\UpdateThemeModeController;
+use App\Livewire\Admin\Ads\AdControls;
 use App\Livewire\Admin\Ads\AdsAuditLog;
 use App\Livewire\Admin\Ads\AdUnits;
-use App\Livewire\Admin\Ads\DailyRewards;
-use App\Livewire\Admin\Ads\EarningSettings;
 use App\Livewire\Admin\Ads\Overview as AdsOverview;
 use App\Livewire\Admin\Ads\Placements;
 use App\Livewire\Admin\Ads\RevenueReports;
 use App\Livewire\Admin\Ads\RewardCampaigns;
 use App\Livewire\Admin\Ads\Settlements;
-use App\Livewire\Admin\Ads\SpinRewards;
 use App\Livewire\Admin\Ads\TicketSettings;
 use App\Livewire\Admin\Ads\UserAdActivity;
 use App\Livewire\Admin\Ads\VerificationLogs;
@@ -335,15 +333,14 @@ foreach ($portals as $portal => $config) {
 
             // Ads & Monetization. Read-only pages need ads.view; configuration pages need
             // ads.manage, and every change re-checks ads.manage inside the component.
-            Route::prefix('ads')->name('ads.')->group(function () {
+            Route::prefix('ads')->name('ads.')->group(function () use ($portal) {
                 Route::get('/', AdsOverview::class)->name('overview')->middleware('permission:ads.view');
-                Route::get('/earning', EarningSettings::class)->name('earning')->middleware('permission:ads.manage');
+                Route::get('/controls', AdControls::class)->name('controls')->middleware('permission:ads.manage');
+                Route::redirect('/earning', '/'.$portal.'/ads/controls');
                 Route::get('/units', AdUnits::class)->name('units')->middleware('permission:ads.manage');
                 Route::get('/placements', Placements::class)->name('placements')->middleware('permission:ads.manage');
                 Route::get('/revenue', RevenueReports::class)->name('revenue')->middleware('permission:ads.view');
                 Route::get('/settlements', Settlements::class)->name('settlements')->middleware('permission:ads.view');
-                Route::get('/daily-rewards', DailyRewards::class)->name('daily-rewards')->middleware('permission:ads.manage');
-                Route::get('/spin', SpinRewards::class)->name('spin')->middleware('permission:ads.manage');
                 Route::get('/campaigns', RewardCampaigns::class)->name('campaigns')->middleware('permission:ads.manage');
                 Route::get('/tickets', TicketSettings::class)->name('tickets')->middleware('permission:ads.manage');
                 Route::get('/users', UserAdActivity::class)->name('users')->middleware('permission:ads.view');

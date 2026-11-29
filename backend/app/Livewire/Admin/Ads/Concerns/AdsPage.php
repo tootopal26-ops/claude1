@@ -40,13 +40,11 @@ trait AdsPage
     {
         return [
             ['label' => 'Overview', 'route' => 'ads.overview', 'permission' => 'ads.view'],
-            ['label' => 'Ads Earning', 'route' => 'ads.earning', 'permission' => 'ads.manage'],
+            ['label' => 'Ad Controls', 'route' => 'ads.controls', 'permission' => 'ads.manage'],
             ['label' => 'Ad units', 'route' => 'ads.units', 'permission' => 'ads.manage'],
             ['label' => 'Placements', 'route' => 'ads.placements', 'permission' => 'ads.manage'],
             ['label' => 'Revenue reports', 'route' => 'ads.revenue', 'permission' => 'ads.view'],
             ['label' => 'Weekly settlements', 'route' => 'ads.settlements', 'permission' => 'ads.view'],
-            ['label' => 'Daily login rewards', 'route' => 'ads.daily-rewards', 'permission' => 'ads.manage'],
-            ['label' => 'Spin & token rewards', 'route' => 'ads.spin', 'permission' => 'ads.manage'],
             ['label' => 'Reward campaigns', 'route' => 'ads.campaigns', 'permission' => 'ads.manage'],
             ['label' => 'Tournament tickets', 'route' => 'ads.tickets', 'permission' => 'ads.manage'],
             ['label' => 'User ad activity', 'route' => 'ads.users', 'permission' => 'ads.view'],

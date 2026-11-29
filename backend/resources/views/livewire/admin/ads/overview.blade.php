@@ -10,7 +10,7 @@
     @include('livewire.admin.ads._nav')
 
     @if (! $masterEnabled)
-        <x-ui.alert variant="warning" title="Ads are switched off" class="mb-4">No ad requests or rewarded opportunities are offered while "All ads" is off (Ads Earning page). Past records stay as they are.</x-ui.alert>
+        <x-ui.alert variant="warning" title="Ads are switched off" class="mb-4">No ad requests or rewarded opportunities are offered while "All ads" is off (Ad Controls page). Past records stay as they are.</x-ui.alert>
     @endif
     @if ($testMode)
         <x-ui.alert variant="info" title="Test mode is on" class="mb-4">Events received now are recorded as test-only and excluded from every figure below (they are counted separately). Turn test mode off for production.</x-ui.alert>

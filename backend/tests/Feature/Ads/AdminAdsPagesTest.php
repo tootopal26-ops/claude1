@@ -5,8 +5,9 @@ namespace Tests\Feature\Ads;
 use App\Domain\Ads\AdsAnalytics;
 use App\Domain\Ads\AdsConfig;
 use App\Domain\Ads\AdsEarningService;
+use App\Domain\Settings\PlatformSettingsService;
+use App\Livewire\Admin\Ads\AdControls;
 use App\Livewire\Admin\Ads\AdUnits;
-use App\Livewire\Admin\Ads\EarningSettings;
 use App\Livewire\Admin\Ads\Placements;
 use App\Livewire\Admin\Ads\RevenueReports;
 use App\Livewire\Admin\Ads\Settlements;
@@ -27,6 +28,7 @@ use App\Models\User;
 use App\Models\WalletLedgerEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -37,7 +39,7 @@ class AdminAdsPagesTest extends TestCase
 
     private const array READ_ONLY_PAGES = ['', '/revenue', '/settlements', '/users', '/verification', '/audit'];
 
-    private const array MANAGE_PAGES = ['/earning', '/units', '/placements', '/daily-rewards', '/spin', '/campaigns', '/tickets'];
+    private const array MANAGE_PAGES = ['/controls', '/units', '/placements', '/campaigns', '/tickets'];
 
     private function staffWith(array $permissions): StaffUser
     {
@@ -88,7 +90,7 @@ class AdminAdsPagesTest extends TestCase
     {
         $admin = $this->admin();
 
-        Livewire::actingAs($admin, 'staff')->test(EarningSettings::class)
+        Livewire::actingAs($admin, 'staff')->test(AdControls::class)
             ->assertSet('rewardedEnabled', false)
             ->call('setRewarded', true)
             ->assertSet('rewardedEnabled', true)
@@ -98,29 +100,34 @@ class AdminAdsPagesTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'platform_settings.updated', 'actor_id' => $admin->id]);
 
         // A fresh page load reads the saved state.
-        Livewire::actingAs($admin, 'staff')->test(EarningSettings::class)->assertSet('rewardedEnabled', true);
+        Livewire::actingAs($admin, 'staff')->test(AdControls::class)->assertSet('rewardedEnabled', true);
 
-        Livewire::actingAs($admin, 'staff')->test(EarningSettings::class)
+        Livewire::actingAs($admin, 'staff')->test(AdControls::class)
             ->call('setRewarded', false)
             ->assertSet('rewardedEnabled', false);
         $this->assertFalse((bool) config('minimax.ads_rewarded_enabled'));
     }
 
+    /**
+     * The Ads Earning admin form that used to drive this is gone, but
+     * PlatformSettingsService must still enforce it — the deposit-bonus
+     * and ads-earning settlement services still read these values.
+     */
     public function test_revenue_shares_must_total_100_on_the_server(): void
     {
-        Livewire::actingAs($this->admin(), 'staff')->test(EarningSettings::class)
-            ->set('values.ads_earning_business_share', '70')
-            ->set('values.ads_earning_user_share', '40')
-            ->call('save')
-            ->assertHasErrors('values.ads_earning_user_share');
+        $admin = $this->admin();
+        $settings = app(PlatformSettingsService::class);
+
+        try {
+            $settings->setMany(['ads_earning_business_share' => '70', 'ads_earning_user_share' => '40'], $admin);
+            $this->fail('Expected a ValidationException.');
+        } catch (ValidationException) {
+            // expected
+        }
 
         $this->assertSame('60.00', number_format((float) config('minimax.ads_earning_business_share'), 2));
 
-        Livewire::actingAs($this->admin(), 'staff')->test(EarningSettings::class)
-            ->set('values.ads_earning_business_share', '55')
-            ->set('values.ads_earning_user_share', '45')
-            ->call('save')
-            ->assertHasNoErrors();
+        $settings->setMany(['ads_earning_business_share' => '55', 'ads_earning_user_share' => '45'], $admin);
 
         $this->assertSame('45.00', (string) config('minimax.ads_earning_user_share'));
     }
