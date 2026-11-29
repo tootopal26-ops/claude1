@@ -81,22 +81,6 @@ export type AdEvent = {
   occurred_at?: string;
 };
 
-export type DailyRewardStatus = {
-  day: string;
-  enabled: boolean;
-  eligibility: Eligibility;
-  requires_ad: boolean;
-  ads_available: boolean;
-  claimed_today: boolean;
-  claimed_amount: string | null;
-  dismissed_today: boolean;
-  available: boolean;
-  show_popup: boolean;
-  range: { min: string; max: string };
-  title: string;
-  description: string;
-};
-
 export type Eligibility = { total: string; required: string; remaining: string; eligible: boolean };
 
 export type AdsEarningStatus = {

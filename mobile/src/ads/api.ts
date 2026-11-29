@@ -1,5 +1,5 @@
 import { apiRequest } from '../api/client';
-import type { AdEvent, AdRewardCampaign, AdsClientConfig, AdsEarningHistoryItem, AdsEarningStatus, DailyRewardStatus, RewardedClaim } from './types';
+import type { AdEvent, AdRewardCampaign, AdsClientConfig, AdsEarningHistoryItem, AdsEarningStatus, RewardedClaim } from './types';
 
 export function fetchAdsConfig() {
   return apiRequest<{ data: AdsClientConfig }>('/ads/config');
@@ -33,18 +33,6 @@ export function simulateRewardedClaim(token: string) {
 
 export function attemptWithdrawalPlacement(withdrawalId: number) {
   return apiRequest<{ data: { show: boolean } }>(`/ads/withdrawals/${withdrawalId}/post-success`, { method: 'POST' });
-}
-
-export function fetchDailyReward() {
-  return apiRequest<{ data: DailyRewardStatus }>('/daily-reward');
-}
-
-export function dismissDailyReward() {
-  return apiRequest<{ data: DailyRewardStatus }>('/daily-reward/dismiss', { method: 'POST' });
-}
-
-export function claimDailyRewardWithoutAd() {
-  return apiRequest<{ data: { amount: string; status: DailyRewardStatus } }>('/daily-reward/claim', { method: 'POST' });
 }
 
 export function fetchAdsEarning() {

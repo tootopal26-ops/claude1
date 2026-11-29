@@ -16,7 +16,6 @@ import type { AdEvent, AdPlacementKey, AdsClientConfig, RewardedClaim, RewardedS
 
 export type RewardedRequest =
   | { purpose: 'tournament_ticket'; tournamentId: number }
-  | { purpose: 'daily_reward' }
   | { purpose: 'ads_earning' }
   | { purpose: 'campaign'; campaignId: number }
   /** The redeem endpoint opens this claim itself (it reserves the code first). */
