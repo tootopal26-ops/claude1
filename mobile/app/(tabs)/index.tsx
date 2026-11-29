@@ -39,8 +39,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const bottomSpace = useBottomNavSpace();
-  const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - SPACE.md * 2;
-  const cardWidth = Math.floor((contentWidth - SPACE.sm) / 2);
+  const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - SPACE.sm * 2;
+  // The gap between the two Esports Games cards. Tightened from SPACE.sm so each 16:9 card
+  // gets as much of the row's width as it can while the gap still reads as deliberate spacing,
+  // not cards touching — see the comment on GameCard sizing in the games grid below.
+  const cardWidth = Math.floor((contentWidth - SPACE.xs) / 2);
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   useRefreshWalletOnFocus();
@@ -193,5 +196,7 @@ const useStyles = makeStyles(({ colors: c }) => ({
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: -SPACE.xs },
   sectionTitle: { ...TYPE.section, color: c.fg },
   sectionMeta: { ...TYPE.meta, color: c.fg3 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.sm, rowGap: SPACE.sm },
+  // columnGap matches the SPACE.xs used in cardWidth's math above — rowGap (between rows,
+  // which doesn't eat into a card's own width) is untouched.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.xs, rowGap: SPACE.sm },
 }));
