@@ -30,9 +30,10 @@ class ReconcilePendingDepositsCommandTest extends TestCase
         ]);
         $order->forceFill(['created_at' => now()->subMinutes(15)])->save();
 
-        Http::fake(['alphaupi.site/api/check-status' => Http::response([
-            'status' => 'success',
-            'data' => ['order_id' => $order->our_order_id, 'payment_status' => 'success', 'amount' => 50.00, 'utr' => 'UTR-RECON'],
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => true,
+            'message' => 'Transaction Successfully',
+            'result' => ['txnStatus' => 'COMPLETED', 'orderId' => $order->our_order_id, 'status' => 'SUCCESS', 'amount' => '50', 'date' => '2026-06-05 11:16:45', 'utr' => 'UTR-RECON'],
         ], 200)]);
 
         $this->artisan('payments:reconcile-pending-deposits')->assertSuccessful();
@@ -73,9 +74,10 @@ class ReconcilePendingDepositsCommandTest extends TestCase
         ]);
         $order->forceFill(['created_at' => now()->subMinutes(15)])->save();
 
-        Http::fake(['alphaupi.site/api/check-status' => Http::response([
-            'status' => 'success',
-            'data' => ['order_id' => $order->our_order_id, 'payment_status' => 'success', 'amount' => 50.00, 'utr' => 'UTR-TWICE'],
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => true,
+            'message' => 'Transaction Successfully',
+            'result' => ['txnStatus' => 'COMPLETED', 'orderId' => $order->our_order_id, 'status' => 'SUCCESS', 'amount' => '50', 'date' => '2026-06-05 11:16:45', 'utr' => 'UTR-TWICE'],
         ], 200)]);
 
         $this->artisan('payments:reconcile-pending-deposits')->assertSuccessful();

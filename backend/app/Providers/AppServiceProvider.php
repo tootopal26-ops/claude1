@@ -31,8 +31,8 @@ class AppServiceProvider extends ServiceProvider
 
             return new AlphaUpiAdapter(
                 (string) config('services.alpha_upi.base_url'),
-                (string) config('services.alpha_upi.key'),
-                (string) config('services.alpha_upi.secret'),
+                (string) config('services.alpha_upi.user_token'),
+                (string) (config('services.alpha_upi.redirect_url') ?: route('payments.return')),
                 (string) config('services.alpha_upi.webhook_secret'),
                 $config?->webhook_signature_header ?? 'X-PayIndia-Signature',
             );

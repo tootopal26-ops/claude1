@@ -5,31 +5,41 @@ namespace App\Domain\Payments;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
- * Adapter for the Alpha UPI / Lola Pay gateway, built against its own
- * documented REST API (base URL https://alphaupi.site/api): POST
- * /create-order, POST /check-status, and HMAC-SHA256 webhook signatures.
+ * Adapter for the Alpha UPI gateway, built against its documented REST API (base URL
+ * https://alphaupi.site/api): POST /create-order and POST /check-order-status. Both are
+ * authenticated by the merchant's `user_token`, sent in the JSON body — it is a secret and
+ * lives only in the server's environment (services.alpha_upi.user_token), never in the
+ * repository or the mobile app.
  *
- * This gateway has no sandbox — "every created checkout can accept a real
- * payment" per its own docs — so this adapter is complete to spec but has
- * never been exercised against the live endpoint; do that deliberately,
- * with a small real amount, before relying on it.
+ * Create order answers {"status": true, "result": {"orderId", "payment_url"}}, or
+ * {"status": false, "message": "Order ID already exists"} when it refuses. Check order status
+ * answers with a `result` carrying `txnStatus` and `status` (SUCCESS, or FAILURE once a
+ * transaction has failed). Alpha UPI fails any order still pending after 30 minutes on its own.
  *
- * The provider's docs are internally inconsistent about the webhook
- * signature header name (prose says "X-Lola Pay-Signature", which isn't
- * even a legal HTTP header name since it contains a space; the executable
- * PHP sample reads "X-PayIndia-Signature" instead). $webhookSignatureHeader
- * is therefore admin-configurable (see PaymentProviderConfig) rather than
- * hardcoded, so it can be corrected from a real webhook delivery without a
- * deploy.
+ * This gateway has no sandbox, so this adapter has not been exercised against the live
+ * endpoint; do that deliberately, with a small real amount, before relying on it.
+ *
+ * The webhook half is unchanged: the documentation for this API describes no webhook, so
+ * crediting is driven by the status check (DepositService::reconcile, run when a player polls
+ * their deposit and by payments:reconcile-pending-deposits). The webhook route and its HMAC
+ * signature check are kept for as long as the provider keeps sending them; the signature header
+ * name is admin-configurable (see PaymentProviderConfig) because the provider's docs have been
+ * inconsistent about it.
  */
 class AlphaUpiAdapter implements PaymentGatewayInterface
 {
+    /** Alpha UPI marks an order FAILURE if it is still pending after this long. */
+    public const int ORDER_TIMEOUT_MINUTES = 30;
+
+    private const string DEFAULT_REMARK = 'Mini Max coin deposit';
+
     public function __construct(
         private readonly string $baseUrl,
-        private readonly string $apiKey,
-        private readonly string $apiSecret,
+        private readonly string $userToken,
+        private readonly string $redirectUrl,
         private readonly string $webhookSecret,
         private readonly string $webhookSignatureHeader,
     ) {}
@@ -47,45 +57,72 @@ class AlphaUpiAdapter implements PaymentGatewayInterface
         ?string $description = null,
     ): array {
         $response = $this->post('/create-order', array_filter([
-            'amount' => number_format((float) $amount, 2, '.', ''),
-            'order_id' => $orderId,
-            'customer_name' => $customerName,
             'customer_mobile' => $customerMobile,
-            'description' => $description,
-        ], fn ($value) => $value !== null), 'create-order');
+            'user_token' => $this->requireUserToken(),
+            'amount' => $this->formatAmount($amount),
+            'order_id' => $orderId,
+            'redirect_url' => $this->redirectUrl,
+            'remark1' => $description ?? self::DEFAULT_REMARK,
+            'remark2' => $customerName,
+        ], fn ($value) => $value !== null && $value !== ''), 'create-order');
 
         $body = $this->decodeOrFail($response, 'create-order');
-        $data = $body['data'] ?? [];
+        $result = is_array($body['result'] ?? null) ? $body['result'] : [];
 
-        if (! isset($data['payment_url'], $data['token'])) {
-            throw new PaymentGatewayException('Alpha UPI create-order response is missing payment_url/token.');
+        if (empty($result['payment_url'])) {
+            throw new PaymentGatewayException('Alpha UPI create-order response is missing payment_url.');
+        }
+
+        if (isset($result['orderId']) && (string) $result['orderId'] !== $orderId) {
+            throw new PaymentGatewayException('Alpha UPI create-order answered for a different order.');
         }
 
         return [
-            'payment_url' => $data['payment_url'],
-            'token' => $data['token'],
-            'expires_at' => $data['expires_at'] ?? null,
+            'payment_url' => (string) $result['payment_url'],
+            // This API returns no separate token (it is embedded in the payment URL) and no expiry:
+            // the expiry is the documented 30-minute pending timeout.
+            'token' => null,
+            'expires_at' => now()->addMinutes(self::ORDER_TIMEOUT_MINUTES)->toDateTimeString(),
             'raw' => $body,
         ];
     }
 
     public function checkStatus(string $orderId): array
     {
-        $response = $this->post('/check-status', ['order_id' => $orderId], 'check-status');
+        $response = $this->post('/check-order-status', [
+            'user_token' => $this->requireUserToken(),
+            'order_id' => $orderId,
+        ], 'check-order-status');
 
-        $body = $this->decodeOrFail($response, 'check-status');
-        $data = $body['data'] ?? [];
+        $body = $response->json();
 
-        if (! isset($data['payment_status'])) {
-            throw new PaymentGatewayException('Alpha UPI check-status response is missing payment_status.');
+        if (! is_array($body)) {
+            throw new PaymentGatewayException(
+                "Alpha UPI check-order-status request failed with status {$response->status()}: {$response->body()}",
+            );
+        }
+
+        // A failed transaction still comes back with a `result` (status false, txnStatus FAILURE), so
+        // the top-level flag alone can't be used to decide whether to throw.
+        $result = is_array($body['result'] ?? null) ? $body['result'] : null;
+
+        if ($result === null) {
+            $reason = is_string($body['message'] ?? null) ? $body['message'] : $response->body();
+
+            throw new PaymentGatewayException("Alpha UPI check-order-status returned no transaction: {$reason}");
+        }
+
+        if (isset($result['orderId']) && (string) $result['orderId'] !== $orderId) {
+            throw new PaymentGatewayException('Alpha UPI check-order-status answered for a different order.');
         }
 
         return [
-            'payment_status' => $data['payment_status'],
-            'amount' => isset($data['amount']) ? number_format((float) $data['amount'], 2, '.', '') : null,
-            'utr' => $data['utr'] ?? null,
-            'gateway_txn_id' => $data['gateway_txn_id'] ?? null,
-            'paid_at' => $data['paid_at'] ?? null,
+            'payment_status' => $this->normaliseStatus($body['status'] ?? null, $result),
+            'amount' => isset($result['amount']) ? number_format((float) $result['amount'], 2, '.', '') : null,
+            'utr' => isset($result['utr']) ? (string) $result['utr'] : null,
+            // This API reports no gateway transaction id.
+            'gateway_txn_id' => null,
+            'paid_at' => isset($result['date']) ? (string) $result['date'] : null,
             'raw' => $body,
         ];
     }
@@ -106,13 +143,67 @@ class AlphaUpiAdapter implements PaymentGatewayInterface
         return hash_equals($expected, $signature);
     }
 
+    /**
+     * Maps the gateway's own words onto the three states DepositService acts on. An order is
+     * only ever "success" when the top-level flag AND the transaction status both say so, so a
+     * contradictory or unrecognised answer can never credit a wallet — it is an exception, which
+     * leaves the order pending for the next check.
+     *
+     * @param  array<string, mixed>  $result
+     *
+     * @throws PaymentGatewayException
+     */
+    private function normaliseStatus(mixed $flag, array $result): string
+    {
+        $status = strtoupper((string) ($result['status'] ?? ''));
+        $txnStatus = strtoupper((string) ($result['txnStatus'] ?? ''));
+
+        if ($flag === true && $status === 'SUCCESS') {
+            return 'success';
+        }
+
+        if ($status === 'FAILURE' || $txnStatus === 'FAILURE') {
+            return 'failed';
+        }
+
+        if ($status === 'PENDING' || $txnStatus === 'PENDING') {
+            return 'pending';
+        }
+
+        throw new PaymentGatewayException('Alpha UPI check-order-status returned an unrecognised transaction status.');
+    }
+
+    /**
+     * The gateway's own example sends a whole amount as "149", so a whole amount is sent without
+     * decimals and anything else with two ("149.50").
+     */
+    private function formatAmount(string $amount): string
+    {
+        $formatted = number_format((float) $amount, 2, '.', '');
+
+        return str_ends_with($formatted, '.00') ? substr($formatted, 0, -3) : $formatted;
+    }
+
+    /**
+     * The player sees a failed deposit's message, so the detail of what is misconfigured goes to
+     * the log, not into the exception.
+     *
+     * @throws PaymentGatewayException
+     */
+    private function requireUserToken(): string
+    {
+        if ($this->userToken === '') {
+            Log::error('Alpha UPI is not configured: ALPHA_UPI_USER_TOKEN is empty.');
+
+            throw new PaymentGatewayException('The payment gateway is not configured.');
+        }
+
+        return $this->userToken;
+    }
+
     private function client()
     {
         return Http::baseUrl($this->baseUrl)
-            ->withHeaders([
-                'X-API-Key' => $this->apiKey,
-                'X-API-Secret' => $this->apiSecret,
-            ])
             ->acceptJson()
             ->timeout(15);
     }
@@ -124,6 +215,8 @@ class AlphaUpiAdapter implements PaymentGatewayInterface
      * that came back but was an error. Both are "the gateway didn't
      * work", so both become the one exception type every caller of
      * this adapter already knows to catch.
+     *
+     * @param  array<string, mixed>  $data
      */
     private function post(string $endpoint, array $data, string $label): Response
     {
@@ -134,22 +227,27 @@ class AlphaUpiAdapter implements PaymentGatewayInterface
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws PaymentGatewayException
+     */
     private function decodeOrFail(Response $response, string $endpoint): array
     {
-        if ($response->failed()) {
-            throw new PaymentGatewayException(
-                "Alpha UPI {$endpoint} request failed with status {$response->status()}: {$response->body()}",
-            );
-        }
-
         $body = $response->json();
 
-        if (! is_array($body) || ($body['status'] ?? null) !== 'success') {
-            throw new PaymentGatewayException(
-                "Alpha UPI {$endpoint} returned an unexpected response: {$response->body()}",
-            );
+        if (is_array($body) && ($body['status'] ?? null) === true) {
+            return $body;
         }
 
-        return $body;
+        // A refusal ({"status": false, "message": "Order ID already exists"}) can arrive with a
+        // 2xx or a 4xx HTTP status; the gateway's own message is the useful part either way.
+        if (is_array($body) && is_string($body['message'] ?? null) && $body['message'] !== '') {
+            throw new PaymentGatewayException("Alpha UPI {$endpoint} was refused: {$body['message']}");
+        }
+
+        throw new PaymentGatewayException(
+            "Alpha UPI {$endpoint} request failed with status {$response->status()}: {$response->body()}",
+        );
     }
 }

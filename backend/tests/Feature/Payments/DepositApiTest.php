@@ -5,6 +5,7 @@ namespace Tests\Feature\Payments;
 use App\Models\DepositOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -20,10 +21,11 @@ class DepositApiTest extends TestCase
 
     public function test_a_player_can_start_a_deposit(): void
     {
-        Http::fake(['alphaupi.site/api/create-order' => Http::response([
-            'status' => 'success',
-            'data' => ['payment_url' => 'https://alphaupi.site/pay/tok', 'token' => 'tok', 'amount' => 50.00],
-        ], 201)]);
+        Http::fake(['alphaupi.site/api/create-order' => fn (Request $request) => Http::response([
+            'status' => true,
+            'message' => 'Order Created Successfully',
+            'result' => ['orderId' => $request['order_id'], 'payment_url' => 'https://alphaupi.site/pay/tok'],
+        ], 200)]);
         $user = User::factory()->create();
 
         $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/deposits', ['amount' => '50.00']);
@@ -71,9 +73,10 @@ class DepositApiTest extends TestCase
         $user = User::factory()->create();
         $deposit = DepositOrder::create(['user_id' => $user->id, 'amount' => '20.00', 'our_order_id' => 'ORD-RECON', 'provider' => 'alpha_upi', 'status' => 'pending']);
 
-        Http::fake(['alphaupi.site/api/check-status' => Http::response([
-            'status' => 'success',
-            'data' => ['order_id' => 'ORD-RECON', 'payment_status' => 'success', 'amount' => 20.00, 'utr' => 'UTRXYZ'],
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => true,
+            'message' => 'Transaction Successfully',
+            'result' => ['txnStatus' => 'COMPLETED', 'orderId' => 'ORD-RECON', 'status' => 'SUCCESS', 'amount' => '20', 'date' => '2026-06-05 11:16:45', 'utr' => 'UTRXYZ'],
         ], 200)]);
 
         $response = $this->actingAs($user, 'sanctum')->getJson("/api/v1/deposits/{$deposit->id}");

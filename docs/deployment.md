@@ -184,6 +184,12 @@ Starting from `backend/.env.production.example` (not the plain
   payments-addendum note in the project's own history: example keys that
   were pasted into the original spec were never hardcoded anywhere and
   must not be reused — generate fresh ones with the provider).
+  `ALPHA_UPI_USER_TOKEN` is the merchant token the gateway's create-order and
+  check-order-status calls need (it replaced the old `ALPHA_UPI_API_KEY` /
+  `ALPHA_UPI_API_SECRET`, which are no longer read); deposits fail with "payment
+  gateway is not configured" until it is set. After changing `.env`, run
+  `php artisan config:clear`. `ALPHA_UPI_REDIRECT_URL` is optional: by default
+  players return to `APP_URL/payment/return` after paying.
 - `FIREBASE_CREDENTIALS` set, or the default
   `storage/app/firebase/service-account.json` path populated — see
   `firebase-setup.md`.

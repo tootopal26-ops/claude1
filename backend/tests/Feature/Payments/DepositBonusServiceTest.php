@@ -8,6 +8,7 @@ use App\Models\DepositBonusAward;
 use App\Models\DepositOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -24,16 +25,11 @@ class DepositBonusServiceTest extends TestCase
 
     private function fakeCreateOrderSuccess(): void
     {
-        Http::fake(['alphaupi.site/api/create-order' => Http::response([
-            'status' => 'success',
-            'data' => [
-                'payment_url' => 'https://alphaupi.site/pay/token123',
-                'order_id' => 'whatever',
-                'token' => 'token123',
-                'amount' => 100.00,
-                'expires_at' => '2026-06-06 11:15:30',
-            ],
-        ], 201)]);
+        Http::fake(['alphaupi.site/api/create-order' => fn (Request $request) => Http::response([
+            'status' => true,
+            'message' => 'Order Created Successfully',
+            'result' => ['orderId' => $request['order_id'], 'payment_url' => 'https://alphaupi.site/pay/token123'],
+        ], 200)]);
     }
 
     private function deliverWebhook(DepositOrder $order, string $amount): void

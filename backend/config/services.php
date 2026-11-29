@@ -37,8 +37,11 @@ return [
 
     'alpha_upi' => [
         'base_url' => env('ALPHA_UPI_BASE_URL', 'https://alphaupi.site/api'),
-        'key' => env('ALPHA_UPI_API_KEY'),
-        'secret' => env('ALPHA_UPI_API_SECRET'),
+        // The merchant token sent with every create-order / check-order-status call. A secret:
+        // set it only in the deployed server's real .env.
+        'user_token' => env('ALPHA_UPI_USER_TOKEN'),
+        // Where the gateway sends the player after paying. Empty = this app's own /payment/return page.
+        'redirect_url' => env('ALPHA_UPI_REDIRECT_URL'),
         'webhook_secret' => env('ALPHA_UPI_WEBHOOK_SECRET'),
     ],
 

@@ -10,6 +10,7 @@ use App\Models\PaymentProviderConfig;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -33,16 +34,11 @@ class DepositServiceTest extends TestCase
 
     private function fakeCreateOrderSuccess(?string $orderId = null): void
     {
-        Http::fake(['alphaupi.site/api/create-order' => Http::response([
-            'status' => 'success',
-            'data' => [
-                'payment_url' => 'https://alphaupi.site/pay/token123',
-                'order_id' => $orderId ?? 'whatever',
-                'token' => 'token123',
-                'amount' => 50.00,
-                'expires_at' => '2026-06-06 11:15:30',
-            ],
-        ], 201)]);
+        Http::fake(['alphaupi.site/api/create-order' => fn (Request $request) => Http::response([
+            'status' => true,
+            'message' => 'Order Created Successfully',
+            'result' => ['orderId' => $request['order_id'], 'payment_url' => 'https://alphaupi.site/pay/token123'],
+        ], 200)]);
     }
 
     public function test_initiating_a_deposit_creates_a_pending_order_with_the_payment_url(): void
@@ -208,9 +204,10 @@ class DepositServiceTest extends TestCase
         $user = User::factory()->create();
         $order = app(DepositService::class)->initiate($user, '50.00');
 
-        Http::fake(['alphaupi.site/api/check-status' => Http::response([
-            'status' => 'success',
-            'data' => ['order_id' => $order->our_order_id, 'payment_status' => 'success', 'amount' => 50.00, 'utr' => 'UTR999'],
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => true,
+            'message' => 'Transaction Successfully',
+            'result' => ['txnStatus' => 'COMPLETED', 'orderId' => $order->our_order_id, 'status' => 'SUCCESS', 'amount' => '50', 'date' => '2026-06-05 11:16:45', 'utr' => 'UTR999'],
         ], 200)]);
 
         $reconciled = app(DepositService::class)->reconcile($order);
@@ -225,15 +222,69 @@ class DepositServiceTest extends TestCase
         $user = User::factory()->create();
         $order = app(DepositService::class)->initiate($user, '50.00');
 
-        Http::fake(['alphaupi.site/api/check-status' => Http::response([
-            'status' => 'success',
-            'data' => ['order_id' => $order->our_order_id, 'payment_status' => 'failed', 'amount' => 50.00],
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => false,
+            'message' => 'Transaction Failed',
+            'result' => ['txnStatus' => 'FAILURE', 'orderId' => $order->our_order_id, 'status' => 'FAILURE', 'amount' => '50', 'date' => '2026-06-05 11:16:45'],
         ], 200)]);
 
         $reconciled = app(DepositService::class)->reconcile($order);
 
         $this->assertSame('failed', $reconciled->status);
         $this->assertSame('0.00', $user->fresh()->wallet->deposit_balance);
+    }
+
+    public function test_reconcile_leaves_the_order_pending_while_the_gateway_still_reports_it_pending(): void
+    {
+        $this->fakeCreateOrderSuccess();
+        $user = User::factory()->create();
+        $order = app(DepositService::class)->initiate($user, '50.00');
+
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => false,
+            'message' => 'Transaction Pending',
+            'result' => ['txnStatus' => 'PENDING', 'orderId' => $order->our_order_id, 'status' => 'PENDING', 'amount' => '50'],
+        ], 200)]);
+
+        $reconciled = app(DepositService::class)->reconcile($order);
+
+        $this->assertSame('pending', $reconciled->status);
+        $this->assertSame('0.00', $user->fresh()->wallet->deposit_balance);
+    }
+
+    public function test_reconcile_credits_only_the_recorded_amount_and_raises_an_alert_when_the_gateway_reports_another(): void
+    {
+        $this->fakeCreateOrderSuccess();
+        $user = User::factory()->create();
+        $order = app(DepositService::class)->initiate($user, '50.00');
+
+        Http::fake(['alphaupi.site/api/check-order-status' => Http::response([
+            'status' => true,
+            'message' => 'Transaction Successfully',
+            'result' => ['txnStatus' => 'COMPLETED', 'orderId' => $order->our_order_id, 'status' => 'SUCCESS', 'amount' => '5000', 'date' => '2026-06-05 11:16:45', 'utr' => 'UTRBIG'],
+        ], 200)]);
+
+        app(DepositService::class)->reconcile($order);
+
+        $this->assertSame('50.00', $user->fresh()->wallet->deposit_balance);
+        $this->assertDatabaseHas('risk_alerts', ['type' => 'deposit_amount_mismatch']);
+    }
+
+    public function test_initiating_a_deposit_fails_cleanly_without_calling_the_gateway_when_it_is_not_configured(): void
+    {
+        config(['services.alpha_upi.user_token' => '']);
+        Http::fake();
+        $user = User::factory()->create();
+
+        try {
+            app(DepositService::class)->initiate($user, '50.00');
+            $this->fail('Expected a ValidationException.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('payment gateway is not configured', $exception->errors()['amount'][0]);
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame('failed', DepositOrder::where('user_id', $user->id)->first()->status);
     }
 
     public function test_reconcile_does_not_call_the_gateway_for_an_already_resolved_order(): void

@@ -40,4 +40,77 @@ class JoinedTournamentsFilterTest extends TestCase
         // Without the filter nothing changes.
         $this->getJson('/api/v1/tournaments')->assertOk()->assertJsonPath('meta.counts.upcoming', 3);
     }
+
+    /**
+     * The Home status cards ask for `joined=1`: a player must only ever get their own joins,
+     * never a tournament that only somebody else joined.
+     */
+    public function test_a_player_never_sees_tournaments_that_only_someone_else_joined(): void
+    {
+        $joiner = User::factory()->create();
+        $bystander = User::factory()->create();
+        $tournaments = [
+            'upcoming' => Tournament::factory()->create(['status' => 'upcoming']),
+            'ongoing' => Tournament::factory()->create(['status' => 'ongoing']),
+            'completed' => Tournament::factory()->create(['status' => 'completed']),
+        ];
+
+        foreach ($tournaments as $tournament) {
+            TournamentEntry::factory()->create(['tournament_id' => $tournament->id, 'user_id' => $joiner->id]);
+        }
+
+        $this->actingAs($bystander, 'sanctum')
+            ->getJson('/api/v1/tournaments?joined=1')
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.counts', ['upcoming' => 0, 'ongoing' => 0, 'completed' => 0]);
+
+        foreach (array_keys($tournaments) as $status) {
+            $this->actingAs($bystander, 'sanctum')
+                ->getJson("/api/v1/tournaments?joined=1&status={$status}")
+                ->assertOk()
+                ->assertJsonCount(0, 'data');
+        }
+
+        foreach ($tournaments as $status => $tournament) {
+            $this->actingAs($joiner, 'sanctum')
+                ->getJson("/api/v1/tournaments?joined=1&status={$status}")
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id', $tournament->id)
+                ->assertJsonPath('meta.counts', ['upcoming' => 1, 'ongoing' => 1, 'completed' => 1]);
+        }
+    }
+
+    /**
+     * A tournament shows up in the joined list the moment a join succeeds, and a join that
+     * is refused leaves it out.
+     */
+    public function test_a_tournament_appears_in_the_joined_list_only_after_a_successful_join(): void
+    {
+        $player = User::factory()->create();
+        $free = Tournament::factory()->create(['status' => 'upcoming']);
+        $unaffordable = Tournament::factory()->paid(50)->create(['status' => 'upcoming']);
+
+        $this->actingAs($player, 'sanctum')
+            ->getJson('/api/v1/tournaments?joined=1&status=upcoming')
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.counts.upcoming', 0);
+
+        $this->actingAs($player, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$free->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->assertCreated();
+
+        $this->actingAs($player, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$unaffordable->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->assertStatus(422);
+
+        $this->actingAs($player, 'sanctum')
+            ->getJson('/api/v1/tournaments?joined=1&status=upcoming')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $free->id)
+            ->assertJsonPath('meta.counts.upcoming', 1);
+    }
 }

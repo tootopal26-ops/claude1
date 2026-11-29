@@ -12,7 +12,9 @@ interface PaymentGatewayInterface
     public function providerName(): string;
 
     /**
-     * @return array{payment_url: string, token: string, expires_at: ?string, raw: array<string, mixed>}
+     * `token` is null for a gateway that has no separate token (it is part of the payment URL).
+     *
+     * @return array{payment_url: string, token: ?string, expires_at: ?string, raw: array<string, mixed>}
      *
      * @throws PaymentGatewayException
      */
@@ -25,6 +27,9 @@ interface PaymentGatewayInterface
     ): array;
 
     /**
+     * `payment_status` is one of 'success', 'failed', 'expired' or 'pending' — the gateway's own
+     * wording is mapped onto these, and only 'success' ever credits a wallet.
+     *
      * @return array{payment_status: string, amount: ?string, utr: ?string, gateway_txn_id: ?string, paid_at: ?string, raw: array<string, mixed>}
      *
      * @throws PaymentGatewayException
