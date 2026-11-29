@@ -53,7 +53,7 @@ class TournamentEntries extends Component
         $entries = $this->tournament->entries()
             ->with(['user', 'players'])
             ->where('status', 'confirmed')
-            ->orderBy('created_at')
+            ->orderByRaw('slot_number is null, slot_number')
             ->get();
 
         return view('livewire.admin.tournament-entries', compact('entries'));

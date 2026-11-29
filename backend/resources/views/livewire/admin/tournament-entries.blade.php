@@ -90,16 +90,16 @@
     <x-ui.table>
         <x-slot:head>
             <tr>
-                <th class="w-12">#</th>
+                <th class="w-12">Slot</th>
                 <th>Account</th>
                 <th>Players (IGN / UID)</th>
                 <th>Joined at</th>
             </tr>
         </x-slot:head>
 
-        @forelse ($entries as $index => $entry)
+        @forelse ($entries as $entry)
             <tr wire:key="entry-{{ $entry->id }}">
-                <td class="tabular-nums text-fg-3">{{ $index + 1 }}</td>
+                <td class="tabular-nums text-fg-3">{{ $entry->slot_number ?? '—' }}</td>
                 <td class="mm-cell-primary">
                     @if (auth('staff')->user()->hasPermission('users.view'))
                         <a href="{{ portal_route('users.show', $entry->user) }}" class="hover:text-brand-text">{{ $entry->user->username }}</a>

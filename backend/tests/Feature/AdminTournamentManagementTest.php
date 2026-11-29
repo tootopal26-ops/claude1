@@ -59,6 +59,26 @@ class AdminTournamentManagementTest extends TestCase
             ->assertSee('ProPlayer');
     }
 
+    public function test_the_entries_page_lists_teams_by_slot_number_with_legacy_entries_last(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['total_slots' => 10]);
+
+        $late = TournamentEntry::factory()->create(['tournament_id' => $tournament->id, 'slot_number' => 9]);
+        $late->players()->create(['slot_number' => 1, 'in_game_name' => 'SlotNine']);
+
+        $early = TournamentEntry::factory()->create(['tournament_id' => $tournament->id, 'slot_number' => 2]);
+        $early->players()->create(['slot_number' => 1, 'in_game_name' => 'SlotTwo']);
+
+        // Booked before slot selection existed — no slot_number at all.
+        $legacy = TournamentEntry::factory()->create(['tournament_id' => $tournament->id, 'slot_number' => null]);
+        $legacy->players()->create(['slot_number' => 1, 'in_game_name' => 'NoSlot']);
+
+        $response = $this->actingAs($staff, 'staff')->get(route('admin.tournaments.entries', $tournament));
+
+        $response->assertOk()->assertSeeInOrder(['SlotTwo', 'SlotNine', 'NoSlot']);
+    }
+
     /**
      * A Livewire action is a separate AJAX endpoint from the page's
      * initial GET, so route middleware alone doesn't gate it — the
