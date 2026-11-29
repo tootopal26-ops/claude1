@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAds } from '../../src/ads/AdsContext';
 import { useSound } from '../../src/sound/SoundContext';
 import { AdSlot } from '../../src/ads/AdSlot';
-import { DailyRewardPopup } from '../../src/ads/DailyRewardPopup';
 import { fetchHomeBanners } from '../../src/api/banners';
 import { fetchGames, fetchTournaments } from '../../src/api/games';
 import { useAuth } from '../../src/auth/AuthContext';
@@ -182,7 +181,6 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
-      <DailyRewardPopup />
       <ReferralWelcomePopup />
     </View>
   );
