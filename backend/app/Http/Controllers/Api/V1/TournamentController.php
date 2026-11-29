@@ -8,6 +8,7 @@ use App\Http\Requests\Api\JoinTournamentRequest;
 use App\Http\Resources\TournamentEntryResource;
 use App\Http\Resources\TournamentResource;
 use App\Models\Tournament;
+use App\Models\TournamentEntry;
 use App\Models\TournamentResult;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,11 +79,37 @@ class TournamentController extends Controller
             ->map(fn (array $player) => ['in_game_name' => $player['in_game_name'], 'uid' => $player['uid'] ?? null])
             ->all();
 
-        $entry = $action->execute($tournament, $request->user(), $players);
+        $entry = $action->execute($tournament, $request->user(), $players, (int) $request->validated('slot_number'));
 
         return response()->json([
             'data' => new TournamentEntryResource($entry),
         ], 201);
+    }
+
+    /**
+     * Every confirmed, slot-booked entry in this tournament, ordered by slot — who has
+     * joined and which slot they hold, for the "joined players" view and for computing
+     * which slots are still free before a new booking.
+     */
+    public function entries(Tournament $tournament): JsonResponse
+    {
+        $entries = $tournament->entries()
+            ->where('status', 'confirmed')
+            ->whereNotNull('slot_number')
+            ->with(['user', 'players'])
+            ->orderBy('slot_number')
+            ->get();
+
+        return response()->json([
+            'data' => $entries->map(fn (TournamentEntry $entry) => [
+                'slot_number' => $entry->slot_number,
+                'username' => $entry->user->username,
+                'players' => $entry->players->sortBy('slot_number')->map(fn ($player) => [
+                    'slot_number' => $player->slot_number,
+                    'in_game_name' => $player->in_game_name,
+                ])->values()->all(),
+            ])->all(),
+        ]);
     }
 
     /**

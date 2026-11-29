@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '../../theme/Text';
 
 import { ApiError } from '../../api/client';
-import { joinTournament } from '../../api/games';
+import { fetchTournamentEntries, joinTournament } from '../../api/games';
 import { Icon } from '../../theme/icons';
 import { makeStyles, useTheme } from '../../theme/ThemeContext';
 import { RADIUS, SPACE, TYPE } from '../../theme/tokens';
@@ -20,11 +20,14 @@ import { Notice } from '../Notice';
 import { Sheet } from '../sheet/Sheet';
 import { TextField } from '../TextField';
 import { isFree, MODE_LABELS } from './tournamentState';
+import { SlotPicker } from './SlotPicker';
 
 type Player = { inGameName: string; uid: string };
 type FieldErrors = Record<string, string>;
+type SlotsState = 'loading' | 'ready' | 'error';
 
 type Step =
+  | { name: 'slot' }
   | { name: 'players' }
   | { name: 'review'; error: string | null; insufficient: boolean }
   | { name: 'submitting' }
@@ -57,16 +60,35 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
   const tournament = useRetained(requested);
   const [players, setPlayers] = useState<Player[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [step, setStep] = useState<Step>({ name: 'players' });
+  const [step, setStep] = useState<Step>({ name: 'slot' });
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
+  const [takenSlots, setTakenSlots] = useState<ReadonlySet<number>>(new Set());
+  const [slotsState, setSlotsState] = useState<SlotsState>('loading');
+  const [slotError, setSlotError] = useState<string | null>(null);
   const sending = useRef(false);
 
-  // Each open starts clean, sized for the mode, with a fresh balance for the review.
+  const loadSlots = async (id: number) => {
+    setSlotsState('loading');
+    try {
+      const response = await fetchTournamentEntries(id);
+      setTakenSlots(new Set(response.data.map((entry) => entry.slot_number)));
+      setSlotsState('ready');
+    } catch {
+      setSlotsState('error');
+    }
+  };
+
+  // Each open starts clean, sized for the mode, with a fresh balance for the review and a
+  // fresh read of which slots are already taken.
   useEffect(() => {
     if (!requested) return;
     setPlayers(Array.from({ length: requested.required_player_count }, () => ({ inGameName: '', uid: '' })));
     setFieldErrors({});
-    setStep({ name: 'players' });
+    setSelectedSlot(null);
+    setSlotError(null);
+    setStep({ name: 'slot' });
     void refreshWallet({ force: true });
+    void loadSlots(requested.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requested?.id]);
 
@@ -99,11 +121,15 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
   };
 
   const submit = async () => {
-    if (sending.current) return;
+    if (sending.current || selectedSlot === null) return;
     sending.current = true;
     setStep({ name: 'submitting' });
     try {
-      const response = await joinTournament(tournament.id, players.map((player) => ({ in_game_name: player.inGameName.trim(), uid: player.uid || null })));
+      const response = await joinTournament(
+        tournament.id,
+        selectedSlot,
+        players.map((player) => ({ in_game_name: player.inGameName.trim(), uid: player.uid || null })),
+      );
       setStep({ name: 'done', entry: response.data });
       sound.playSuccess();
       void refreshWallet({ force: true });
@@ -111,11 +137,19 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
     } catch (error) {
       sound.playError();
       if (error instanceof ApiError) {
+        const slotMessage = error.errors?.slot_number?.[0];
         const perField: FieldErrors = {};
         Object.entries(error.errors ?? {}).forEach(([key, messages]) => {
           if (key.startsWith('players.')) perField[key] = messages[0];
         });
-        if (Object.keys(perField).length > 0) {
+        if (slotMessage) {
+          // Someone else likely just took this slot — send the player back to pick a free
+          // one, with a fresh read of what is now taken.
+          setSelectedSlot(null);
+          setSlotError(slotMessage);
+          setStep({ name: 'slot' });
+          void loadSlots(tournament.id);
+        } else if (Object.keys(perField).length > 0) {
           setFieldErrors(perField);
           setStep({ name: 'players' });
         } else {
@@ -130,11 +164,36 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
     }
   };
 
-  const title = step.name === 'done' ? "You're in" : step.name === 'players' ? 'Join tournament' : 'Review and confirm';
+  const title = step.name === 'done' ? "You're in" : step.name === 'slot' ? 'Pick your slot' : step.name === 'players' ? 'Join tournament' : 'Review and confirm';
   const subtitle = step.name === 'done' ? tournament.title : `${tournament.title} · ${MODE_LABELS[tournament.mode]}`;
 
   return (
     <Sheet visible={requested !== null} onClose={onClose} title={title} subtitle={subtitle} variant="bottom" dismissible={!submitting}>
+      {step.name === 'slot' && (
+        <>
+          <Text style={styles.help}>Pick a free slot for your {tournament.required_player_count === 1 ? 'entry' : MODE_LABELS[tournament.mode].toLowerCase()}.</Text>
+          {slotError ? <Notice tone="danger">{slotError}</Notice> : null}
+          {slotsState === 'error' ? (
+            <Notice tone="danger">Couldn&apos;t load the available slots.</Notice>
+          ) : (
+            <SlotPicker
+              totalSlots={tournament.total_slots}
+              takenSlots={takenSlots}
+              selected={selectedSlot}
+              onSelect={(slot) => {
+                setSelectedSlot(slot);
+                setSlotError(null);
+              }}
+            />
+          )}
+          {slotsState === 'error' ? (
+            <Button label="Try again" variant="secondary" onPress={() => void loadSlots(tournament.id)} />
+          ) : (
+            <Button label="Continue" onPress={() => setStep({ name: 'players' })} disabled={selectedSlot === null || slotsState === 'loading'} loading={slotsState === 'loading'} />
+          )}
+        </>
+      )}
+
       {step.name === 'players' && (
         <>
           <Text style={styles.help}>
@@ -168,12 +227,14 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
             </View>
           ))}
           <Button label="Continue" onPress={toReview} />
+          <Button label="Back" variant="secondary" onPress={() => setStep({ name: 'slot' })} />
         </>
       )}
 
       {(step.name === 'review' || step.name === 'submitting') && (
         <>
           <View style={styles.summary}>
+            <Row label="Slot" value={`#${selectedSlot}`} />
             <Row label="Starts" value={formatDateTime(tournament.scheduled_start_at)} />
             <Row label="Mode" value={`${MODE_LABELS[tournament.mode]} · ${tournament.required_player_count} ${tournament.required_player_count === 1 ? 'player' : 'players'}`} />
             <Row label={tournament.required_player_count === 1 ? 'In-game name' : 'Players'} value={players.map((player) => player.inGameName.trim()).join(', ')} />
@@ -231,6 +292,12 @@ export function JoinSheet({ tournament: requested, onClose, onJoined, onDetailsS
           <View style={styles.success} accessibilityLiveRegion="polite">
             <Icon name="check-circle" size={52} />
             <Text style={styles.successText}>Your entry is confirmed.</Text>
+            {step.entry.slot_number !== null ? (
+              <View style={styles.charged}>
+                <Text style={styles.rowLabel}>Your slot</Text>
+                <Text style={styles.rowValue}>{`#${step.entry.slot_number}`}</Text>
+              </View>
+            ) : null}
             {Number(step.entry.entry_fee_paid) > 0 ? (
               <View style={styles.charged}>
                 <Text style={styles.rowLabel}>Entry fee paid</Text>

@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * (a single in-process PHPUnit run can't exercise that, since it only
  * ever holds one DB connection).
  */
-#[Signature('app:attempt-tournament-join {tournament} {user} {inGameName}')]
+#[Signature('app:attempt-tournament-join {tournament} {user} {inGameName} {slot=1}')]
 #[Description('Attempt to join a tournament as a given user; prints JOINED or REJECTED')]
 class AttemptTournamentJoin extends Command
 {
@@ -30,7 +30,7 @@ class AttemptTournamentJoin extends Command
         try {
             $action->execute($tournament, $user, [
                 ['in_game_name' => $this->argument('inGameName'), 'uid' => null],
-            ]);
+            ], (int) $this->argument('slot'));
             $this->line('JOINED');
 
             return self::SUCCESS;

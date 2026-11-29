@@ -21,10 +21,11 @@ class TournamentJoinTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')
             ->postJson("/api/v1/tournaments/{$tournament->id}/join", [
+                'slot_number' => 7,
                 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => '123456789012']],
             ]);
 
-        $response->assertCreated()->assertJsonPath('data.players.0.in_game_name', 'ShadowStrike');
+        $response->assertCreated()->assertJsonPath('data.slot_number', 7)->assertJsonPath('data.players.0.in_game_name', 'ShadowStrike');
 
         $this->assertDatabaseHas('tournament_entries', [
             'tournament_id' => $tournament->id,
@@ -39,11 +40,11 @@ class TournamentJoinTest extends TestCase
         $tournament = Tournament::factory()->create(['total_slots' => 48]);
 
         $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
             ->assertCreated();
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 2, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('tournament');
     }
@@ -55,14 +56,82 @@ class TournamentJoinTest extends TestCase
         $secondUser = User::factory()->create();
 
         $this->actingAs($firstUser, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'First', 'uid' => null]]])
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'First', 'uid' => null]]])
             ->assertCreated();
 
         $response = $this->actingAs($secondUser, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'Second', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'Second', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('tournament');
         $this->assertSame(1, $tournament->fresh()->confirmedEntriesCount());
+    }
+
+    public function test_a_taken_slot_cannot_be_booked_again(): void
+    {
+        $tournament = Tournament::factory()->create(['total_slots' => 10]);
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+
+        $this->actingAs($first, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 5, 'players' => [['in_game_name' => 'First', 'uid' => null]]])
+            ->assertCreated();
+
+        $response = $this->actingAs($second, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 5, 'players' => [['in_game_name' => 'Second', 'uid' => null]]]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('slot_number');
+        $this->assertSame(1, $tournament->fresh()->confirmedEntriesCount());
+
+        // A different slot still works.
+        $this->actingAs($second, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 6, 'players' => [['in_game_name' => 'Second', 'uid' => null]]])
+            ->assertCreated();
+    }
+
+    public function test_a_slot_number_outside_the_tournament_is_rejected(): void
+    {
+        $tournament = Tournament::factory()->create(['total_slots' => 10]);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 11, 'players' => [['in_game_name' => 'Ace', 'uid' => null]]]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('slot_number');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 0, 'players' => [['in_game_name' => 'Ace', 'uid' => null]]]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('slot_number');
+    }
+
+    public function test_joined_players_are_listed_by_slot_with_usernames_and_in_game_names(): void
+    {
+        $tournament = Tournament::factory()->create(['total_slots' => 10, 'mode' => 'duo']);
+        $alpha = User::factory()->create(['username' => 'alpha_gamer']);
+        $bravo = User::factory()->create(['username' => 'bravo_gamer']);
+
+        $this->actingAs($alpha, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", [
+                'slot_number' => 9,
+                'players' => [['in_game_name' => 'AlphaOne', 'uid' => null], ['in_game_name' => 'AlphaTwo', 'uid' => null]],
+            ])->assertCreated();
+
+        $this->actingAs($bravo, 'sanctum')
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", [
+                'slot_number' => 2,
+                'players' => [['in_game_name' => 'BravoOne', 'uid' => null], ['in_game_name' => 'BravoTwo', 'uid' => null]],
+            ])->assertCreated();
+
+        $response = $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson("/api/v1/tournaments/{$tournament->id}/entries");
+
+        // Ordered by slot number, not join order.
+        $response->assertOk()
+            ->assertJsonPath('data.0.slot_number', 2)
+            ->assertJsonPath('data.0.username', 'bravo_gamer')
+            ->assertJsonPath('data.0.players.0.in_game_name', 'BravoOne')
+            ->assertJsonPath('data.1.slot_number', 9)
+            ->assertJsonPath('data.1.username', 'alpha_gamer');
     }
 
     public function test_joining_a_paid_tournament_debits_the_wallet_and_records_the_fee_paid(): void
@@ -72,7 +141,7 @@ class TournamentJoinTest extends TestCase
         $tournament = Tournament::factory()->paid(50)->create();
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
 
         $response->assertCreated()->assertJsonPath('data.entry_fee_paid', '50.00');
         $this->assertSame('50.00', $user->fresh()->wallet->deposit_balance);
@@ -84,7 +153,7 @@ class TournamentJoinTest extends TestCase
         $tournament = Tournament::factory()->paid(50)->create();
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('tournament');
         $this->assertDatabaseMissing('tournament_entries', ['tournament_id' => $tournament->id]);
@@ -96,7 +165,7 @@ class TournamentJoinTest extends TestCase
         $tournament = Tournament::factory()->create(['mode' => 'duo']);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'Solo', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'Solo', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('players');
     }
@@ -108,6 +177,7 @@ class TournamentJoinTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')
             ->postJson("/api/v1/tournaments/{$tournament->id}/join", [
+                'slot_number' => 1,
                 'players' => [
                     ['in_game_name' => 'P1', 'uid' => null],
                     ['in_game_name' => 'P2', 'uid' => null],
@@ -128,7 +198,7 @@ class TournamentJoinTest extends TestCase
         ]);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'Late', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'Late', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('tournament');
     }
@@ -142,7 +212,7 @@ class TournamentJoinTest extends TestCase
         ]);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'Late', 'uid' => null]]]);
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'Late', 'uid' => null]]]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('tournament');
     }
@@ -153,7 +223,7 @@ class TournamentJoinTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
             ->assertCreated();
 
         $response = $this->actingAs(User::factory()->create(), 'sanctum')->getJson('/api/v1/tournaments');

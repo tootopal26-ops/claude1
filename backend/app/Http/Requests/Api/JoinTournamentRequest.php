@@ -23,6 +23,7 @@ class JoinTournamentRequest extends FormRequest
         $requiredCount = $tournament->requiredPlayerCount();
 
         return [
+            'slot_number' => ['required', 'integer', 'min:1', "max:{$tournament->total_slots}"],
             'players' => ['required', 'array', "size:{$requiredCount}"],
             'players.*.in_game_name' => ['required', 'string', 'max:20'],
             'players.*.uid' => ['nullable', 'string', 'max:12'],

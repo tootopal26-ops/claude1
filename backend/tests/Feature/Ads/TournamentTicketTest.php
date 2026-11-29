@@ -23,9 +23,9 @@ class TournamentTicketTest extends TestCase
             ->json('data.token');
     }
 
-    private function join(Tournament $tournament)
+    private function join(Tournament $tournament, int $slot = 1)
     {
-        return $this->postJson("/api/v1/tournaments/{$tournament->id}/join", ['players' => [['in_game_name' => 'Ace', 'uid' => null]]]);
+        return $this->postJson("/api/v1/tournaments/{$tournament->id}/join", ['slot_number' => $slot, 'players' => [['in_game_name' => 'Ace', 'uid' => null]]]);
     }
 
     public function test_a_three_ticket_tournament_unlocks_only_after_three_verified_ads(): void

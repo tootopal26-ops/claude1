@@ -73,6 +73,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/tournaments', [TournamentController::class, 'index']);
         Route::get('/tournaments/{tournament}', [TournamentController::class, 'show']);
         Route::post('/tournaments/{tournament}/join', [TournamentController::class, 'join']);
+        Route::get('/tournaments/{tournament}/entries', [TournamentController::class, 'entries']);
         Route::get('/tournaments/{tournament}/credentials', [TournamentController::class, 'credentials']);
         Route::get('/tournaments/{tournament}/results', [TournamentController::class, 'results']);
 

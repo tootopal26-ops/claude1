@@ -13,6 +13,7 @@ import { Notice } from '../../../src/components/Notice';
 import { EmptyState, ErrorState, Skeleton } from '../../../src/components/states/States';
 import { StatusChip } from '../../../src/components/StatusChip';
 import { JoinSheet } from '../../../src/components/tournament/JoinSheet';
+import { ParticipantsSheet } from '../../../src/components/tournament/ParticipantsSheet';
 import { RoomCredentials } from '../../../src/components/tournament/RoomCredentials';
 import { TicketProgress } from '../../../src/components/tournament/TicketProgress';
 import { TournamentMetric } from '../../../src/components/tournament/TournamentMetric';
@@ -47,6 +48,7 @@ export default function TournamentDetailScreen() {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error' | 'missing'>('loading');
   const [credentials, setCredentials] = useState<Credentials>({ state: 'none' });
   const [joining, setJoining] = useState<Tournament | null>(null);
+  const [viewingPlayers, setViewingPlayers] = useState<Tournament | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const loaded = useRef(false);
@@ -193,6 +195,7 @@ export default function TournamentDetailScreen() {
             {tournament.status === 'upcoming' && tournament.join_closes_at ? (
               <Text style={styles.metaText}>Joining closes {formatDateTime(tournament.join_closes_at)}</Text>
             ) : null}
+            <Button label="View joined players" variant="secondary" size="sm" icon="users" onPress={() => setViewingPlayers(tournament)} />
           </View>
 
           {credentials.state === 'released' ? <RoomCredentials state="released" credentials={credentials.credentials} /> : null}
@@ -257,6 +260,7 @@ export default function TournamentDetailScreen() {
         </View>
       </ScrollView>
       <JoinSheet tournament={joining} onClose={() => setJoining(null)} onJoined={() => void load()} onDetailsScreen />
+      <ParticipantsSheet tournament={viewingPlayers} onClose={() => setViewingPlayers(null)} />
     </View>
   );
 }

@@ -34,9 +34,9 @@ class ConfirmSlotBookingAction
      * @throws ValidationException
      * @throws InsufficientWalletBalanceException
      */
-    public function execute(Tournament $tournament, User $user, array $players): TournamentEntry
+    public function execute(Tournament $tournament, User $user, array $players, int $slotNumber): TournamentEntry
     {
-        $entry = DB::transaction(function () use ($tournament, $user, $players) {
+        $entry = DB::transaction(function () use ($tournament, $user, $players, $slotNumber) {
             /** @var Tournament $locked */
             $locked = Tournament::query()->lockForUpdate()->findOrFail($tournament->id);
 
@@ -83,9 +83,22 @@ class ConfirmSlotBookingAction
                 ]);
             }
 
+            if ($slotNumber < 1 || $slotNumber > $locked->total_slots) {
+                throw ValidationException::withMessages([
+                    'slot_number' => 'That slot does not exist in this tournament.',
+                ]);
+            }
+
+            if ($locked->entries()->where('status', 'confirmed')->where('slot_number', $slotNumber)->exists()) {
+                throw ValidationException::withMessages([
+                    'slot_number' => 'That slot has already been taken. Pick another one.',
+                ]);
+            }
+
             $entry = TournamentEntry::create([
                 'tournament_id' => $locked->id,
                 'user_id' => $user->id,
+                'slot_number' => $slotNumber,
                 'entry_fee_paid' => $locked->entry_fee,
                 'status' => 'confirmed',
             ]);
@@ -115,6 +128,7 @@ class ConfirmSlotBookingAction
 
             AuditLog::record('tournament.joined', $user, $entry, [
                 'tournament_id' => $locked->id,
+                'slot_number' => $slotNumber,
                 'entry_fee_paid' => (string) $locked->entry_fee,
                 'players' => array_column($players, 'in_game_name'),
             ]);

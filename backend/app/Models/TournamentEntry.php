@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['tournament_id', 'user_id', 'entry_fee_paid', 'status'])]
+#[Fillable(['tournament_id', 'user_id', 'slot_number', 'entry_fee_paid', 'status'])]
 class TournamentEntry extends Model
 {
     /** @use HasFactory<TournamentEntryFactory> */

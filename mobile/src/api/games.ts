@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { Game, Tournament, TournamentCredentials, TournamentEntry, TournamentResults, TournamentTab } from '../types';
+import type { Game, Tournament, TournamentCredentials, TournamentEntry, TournamentParticipant, TournamentResults, TournamentTab } from '../types';
 
 export function fetchGames() {
   return apiRequest<{ data: Game[] }>('/games');
@@ -29,8 +29,13 @@ export function fetchTournamentResults(id: number | string) {
   return apiRequest<{ data: TournamentResults }>(`/tournaments/${id}/results`);
 }
 
-export function joinTournament(id: number, players: { in_game_name: string; uid: string | null }[]) {
-  return apiRequest<{ data: TournamentEntry }>(`/tournaments/${id}/join`, { method: 'POST', body: { players } });
+export function joinTournament(id: number, slotNumber: number, players: { in_game_name: string; uid: string | null }[]) {
+  return apiRequest<{ data: TournamentEntry }>(`/tournaments/${id}/join`, { method: 'POST', body: { slot_number: slotNumber, players } });
+}
+
+/** Every confirmed, slot-booked entry, by slot — who has joined, and which slots are free. */
+export function fetchTournamentEntries(id: number | string) {
+  return apiRequest<{ data: TournamentParticipant[] }>(`/tournaments/${id}/entries`);
 }
 
 /** Room ID and password: only for players with a confirmed entry, once staff have released them. */

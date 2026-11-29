@@ -17,6 +17,7 @@ class TournamentEntryResource extends JsonResource
         return [
             'id' => $this->id,
             'tournament_id' => $this->tournament_id,
+            'slot_number' => $this->slot_number,
             'entry_fee_paid' => (string) $this->entry_fee_paid,
             'players' => $this->players->sortBy('slot_number')->values()->map(fn ($player) => [
                 'slot_number' => $player->slot_number,

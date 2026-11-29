@@ -58,8 +58,17 @@ export type TournamentEntryPlayer = {
 export type TournamentEntry = {
   id: number;
   tournament_id: number;
+  /** Null only for an entry booked before slot selection existed. */
+  slot_number: number | null;
   entry_fee_paid: string;
   players: TournamentEntryPlayer[];
+};
+
+/** One joined team/player, as listed on the tournament's "Joined players" view. */
+export type TournamentParticipant = {
+  slot_number: number;
+  username: string;
+  players: { slot_number: number; in_game_name: string }[];
 };
 
 export type TournamentCredentials = {

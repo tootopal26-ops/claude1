@@ -99,11 +99,11 @@ class JoinedTournamentsFilterTest extends TestCase
             ->assertJsonPath('meta.counts.upcoming', 0);
 
         $this->actingAs($player, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$free->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->postJson("/api/v1/tournaments/{$free->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
             ->assertCreated();
 
         $this->actingAs($player, 'sanctum')
-            ->postJson("/api/v1/tournaments/{$unaffordable->id}/join", ['players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
+            ->postJson("/api/v1/tournaments/{$unaffordable->id}/join", ['slot_number' => 1, 'players' => [['in_game_name' => 'ShadowStrike', 'uid' => null]]])
             ->assertStatus(422);
 
         $this->actingAs($player, 'sanctum')
