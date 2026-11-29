@@ -38,8 +38,8 @@ Sources:
 | `icons/mode-solo.png` | `modeSolo` | 148×133 | Photo — Solo | Tournament mode chip |
 | `icons/mode-duo.png` | `modeDuo` | 171×141 | Photo — Duo | Tournament mode chip |
 | `icons/mode-squad.png` | `modeSquad` | 182×147 | Photo — Squad | Tournament mode chip |
-| `icons/prize-pool.png` | `prizePool` | 256×226 | Icons — trophy with crown, gems and coins | Tournament card and details: prize pool, with "Prize Pool" and the amount drawn below it |
-| `icons/per-kill.png` | `perKill` | 256×235 | Icons — crowned skull with crossed rifles | Tournament card and details: per-kill reward, with "Per Kill" and the amount |
+| `icons/prize-pool.png` | `prizePool` | 256×242 | Supplied two-icon image — gold trophy and crown over a chest of diamonds and coins | Tournament card and details: prize pool, with "Prize Pool" and the amount drawn below it |
+| `icons/per-kill.png` | `perKill` | 226×256 | Same image — the red-eyed cracked skull badge | Tournament card and details: per-kill reward, with "Per Kill" and the amount |
 | `status/ongoing.png` | `statusOngoing` | 332×340 | Pennant Status Banners sheet — the red ONGOING banner (phone icon), cropped from the sheet | Home status card (the card also writes the word and the count as real text) |
 | `status/upcoming.png` | `statusUpcoming` | 324×340 | Same sheet — the blue UPCOMING banner (calendar and clock) | Home status card |
 | `status/completed.png` | `statusCompleted` | 336×340 | Same sheet — the gold COMPLETED banner (trophy with laurels) | Home status card |
@@ -52,6 +52,13 @@ All files are RGBA PNGs with real transparency. To regenerate them from the orig
 ```
 python3 -I mobile/scripts/extract-alpha-icons.py <folder with 11.png 12.png 13.png> <photo .jpg> mobile/assets
 python3 -I mobile/scripts/extract-metric-icons.py "<Trophy, Skull, and Wallet Icons.png>" mobile/assets
+python3 -I mobile/scripts/extract-metric-icons-v2.py <the supplied two-icon image> mobile/assets
 ```
 
-The contact sheets themselves are never shipped or shown in the app.
+The last one replaced `prize-pool.png` and `per-kill.png` (the `extract-metric-icons.py` pair
+above is kept only for history — its source sheet is no longer what these two files come from).
+Its source already carries real alpha transparency, so the script only splits the two icons at
+the transparent gap between them and trims each to its own content, with no background to
+remove.
+
+The contact sheets and source images themselves are never shipped or shown in the app.

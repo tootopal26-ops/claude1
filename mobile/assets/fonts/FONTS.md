@@ -23,10 +23,10 @@ required at runtime.
 
 | Family | Weights shipped | Italic? | Default use |
 |---|---|---|---|
-| **Anton** | Regular (400) only | No | **App default** — every screen, unless the player picks a different Font Theme |
+| Anton | Regular (400) only | No | Font Theme option |
 | Bangers | Regular (400) only | No | Font Theme option |
 | Bebas Neue | Regular (400) only | No | Font Theme option |
-| Lilita One | Regular (400) only | No | Font Theme option |
+| **Lilita One** | Regular (400) only | No | **App default** — every screen, unless the player picks a different Font Theme |
 | Cormorant Garamond | Light, Regular, Medium, SemiBold, Bold (300–700) | Yes, all 5 weights | Font Theme option |
 | JetBrains Mono | Thin, ExtraLight, Light, Regular, Medium, SemiBold, Bold, ExtraBold (100–800) | Yes, all 8 weights | Font Theme option |
 | Lora | Regular, Medium, SemiBold, Bold (400–700) | Yes, all 4 weights | Font Theme option |

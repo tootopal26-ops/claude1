@@ -17,8 +17,8 @@
  */
 export type FontFamilyKey = 'anton' | 'bangers' | 'bebas-neue' | 'cormorant-garamond' | 'jetbrains-mono' | 'lilita-one' | 'lora' | 'nunito' | 'space-grotesk';
 
-/** Anton is the app's default font (requirement: "ANTON must be the default application font"). */
-export const DEFAULT_FONT_FAMILY: FontFamilyKey = 'anton';
+/** Lilita One is the app's default font. */
+export const DEFAULT_FONT_FAMILY: FontFamilyKey = 'lilita-one';
 
 /** The weights TYPE tokens use today, plus every other weight the ZIP actually provides. */
 export type FontWeightKey = '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
