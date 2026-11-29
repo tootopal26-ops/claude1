@@ -30,6 +30,7 @@ use App\Livewire\Admin\RedeemCodes;
 use App\Livewire\Admin\RedeemHistory;
 use App\Livewire\Admin\Referrals\History as ReferralHistory;
 use App\Livewire\Admin\Referrals\Settings as ReferralSettings;
+use App\Livewire\Admin\Reports\ProfitAndLoss;
 use App\Livewire\Admin\RiskAlertList;
 use App\Livewire\Admin\SectionUnlockPricing;
 use App\Livewire\Admin\StaffForm;
@@ -212,6 +213,10 @@ foreach ($portals as $portal => $config) {
             Route::get('/deposits', DepositList::class)
                 ->name('deposits.index')
                 ->middleware('permission:payments.view');
+
+            Route::get('/reports/profit-loss', ProfitAndLoss::class)
+                ->name('reports.profit-loss')
+                ->middleware('permission:reports.view');
 
             Route::get('/redeem-codes', RedeemCodes::class)
                 ->name('redeem-codes.index')

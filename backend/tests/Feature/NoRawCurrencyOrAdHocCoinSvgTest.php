@@ -45,6 +45,9 @@ class NoRawCurrencyOrAdHocCoinSvgTest extends TestCase
             // Laravel's default framework stub, decorative only, unrelated
             // to the product's coin/currency UI.
             resource_path('views/welcome.blade.php'),
+            // A data-visualization line chart (deposits/withdrawals/tournament
+            // figures over time) — plots lines, not a coin or currency graphic.
+            resource_path('views/livewire/admin/reports/profit-and-loss.blade.php'),
         ];
 
         $this->assertNoMatches(

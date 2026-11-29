@@ -44,6 +44,7 @@ class AdminNavigation
                 'items' => [
                     ['label' => 'Players', 'route' => 'admin.users.index', 'icon' => 'users', 'permission' => 'users.view', 'active' => ['admin.users.*'], 'description' => 'Look up players, wallets and account status.'],
                     ['label' => 'Deposits', 'route' => 'admin.deposits.index', 'icon' => 'deposit', 'permission' => 'payments.view', 'active' => ['admin.deposits.*'], 'description' => 'Review incoming payment orders.'],
+                    ['label' => 'Profit & Loss', 'route' => 'admin.reports.profit-loss', 'icon' => 'leaderboard', 'permission' => 'reports.view', 'active' => ['admin.reports.profit-loss'], 'description' => 'Deposit, withdrawal and tournament financials in one place.'],
                     ['label' => 'Redeem Codes', 'route' => 'admin.redeem-codes.index', 'icon' => 'ticket', 'permission' => 'redeem_codes.manage', 'active' => ['admin.redeem-codes.*'], 'description' => 'Reward codes players can redeem for coins.'],
                     ['label' => 'Referral Management', 'route' => 'admin.referrals.index', 'icon' => 'users', 'permission' => 'referrals.manage', 'active' => ['admin.referrals.*'], 'description' => 'Referral rewards, eligibility rules and history.'],
                     ['label' => 'Section Unlock Pricing', 'route' => 'admin.section-unlock-pricing.index', 'icon' => 'unlock', 'permission' => 'section_unlocks.manage', 'active' => ['admin.section-unlock-pricing.*'], 'description' => 'Coin prices for locked app sections.'],
