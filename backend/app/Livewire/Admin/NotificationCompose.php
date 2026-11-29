@@ -130,7 +130,7 @@ class NotificationCompose extends Component
             )->get(),
         };
 
-        app(NotificationService::class)->notify(
+        $batch = app(NotificationService::class)->notify(
             recipients: $recipients,
             type: 'admin_broadcast',
             title: $this->title,
@@ -147,7 +147,15 @@ class NotificationCompose extends Component
         $this->sending = false;
         $this->sent = true;
 
-        session()->flash('status', 'Notification sent to '.$recipients->count().' player(s).');
+        // devices_targeted_count is already known at this point (set synchronously in
+        // notify(), before any push job has run) — a recipient count with zero devices
+        // targeted is told to the admin right away, not reported as an unqualified success.
+        session()->flash(
+            'status',
+            $batch->devices_targeted_count === 0 && $batch->recipient_count > 0
+                ? "Saved to {$batch->recipient_count} player(s)' in-app notifications. None of them have a registered device, so no push notification was sent to any phone — see Notifications for delivery details once this is more broadly configured."
+                : "Notification saved for {$batch->recipient_count} player(s); push queued for {$batch->devices_targeted_count} device(s). See Notifications for delivery results.",
+        );
 
         $this->redirectRoute(Portal::routeName('notifications.index'), navigate: false);
     }

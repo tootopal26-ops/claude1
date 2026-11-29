@@ -81,6 +81,24 @@ see `backend/tests/Feature/Notifications/`). The first real EAS build should be 
 hand: log in, confirm `device_push_tokens` gets a row, join a tournament, confirm a push arrives
 and tapping it opens the right tournament screen.
 
+**Android notification channel (fixed 2026-11-29):** the app now creates an explicit channel
+(`mobile/src/notifications/pushRegistration.ts`, id `default`, `AndroidImportance.MAX`) *before*
+requesting permission or reading a token. Per Expo's own SDK 58 docs this ordering is required —
+"the permissions prompt... will not appear until at least one notification channel is created"
+and `setNotificationChannelAsync` "must be called before `getDevicePushTokenAsync`... to obtain a
+push token." Before this fix the app relied on Android's undocumented auto-created "Miscellaneous"
+fallback channel, whose importance (and so whether it shows as a heads-up banner at all) Expo does
+not document. Channel importance can never be changed after creation (an Android OS limitation,
+not an Expo one) — if this channel's behaviour ever needs to change, ship a new channel id rather
+than editing this one in place; old installs keep working under the old id until updated.
+
+**Cold-start notification taps (fixed 2026-11-29):** tapping a push when the app is fully closed —
+not just backgrounded — is handled in `mobile/app/_layout.tsx` via `getLastNotificationResponseAsync()`
+on launch, alongside the existing live `addNotificationResponseReceivedListener` (which only ever
+covered background → foreground taps, never a cold start). Both paths route through one shared
+`navigateForNotification()` so "open the tournament this push was about" behaves identically either
+way.
+
 ## 5. Queue worker (required — pushes are sent via a queued job)
 
 `App\Jobs\SendPushNotificationJob` is queued, not sent inline, so **nothing is pushed unless a
@@ -127,4 +145,12 @@ the new code (they otherwise keep running the old code in memory).
 4. Join the seeded free tournament from the app.
 5. A push notification should arrive ("You're in!"); confirm `notification_batches.push_sent_count`
    incremented and `push_delivery_logs` has a `sent` row for that device.
+6. Admin > Notifications (`/admin/notifications` or `/staff/notifications`, `notifications.send`
+   permission) now shows, per broadcast you send: Recipients, Devices (how many of those
+   recipients had a registered device at send time — 0 with recipients > 0 means none of them
+   have ever completed push setup, the single most common reason a sent notification reaches
+   nobody's phone), Accepted (Firebase Cloud Messaging accepted it for delivery — **not** a
+   confirmation a phone displayed it; no provider reports that back), Invalid token (device no
+   longer registered — removed automatically) and Failed (anything else). Check this page first
+   whenever "I sent a notification and nothing arrived" comes up.
 6. Tap the push (or the bell icon in-app) — it should open that tournament's screen.

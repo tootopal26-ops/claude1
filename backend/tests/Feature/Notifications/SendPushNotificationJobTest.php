@@ -27,9 +27,32 @@ class SendPushNotificationJobTest extends TestCase
         DevicePushToken::factory()->for($user)->create();
         DevicePushToken::factory()->for($user)->create();
 
-        app(NotificationService::class)->notify([$user], 'test.event', 'Hello', 'Body', idempotencyKey: 'batch-1');
+        $batch = app(NotificationService::class)->notify([$user], 'test.event', 'Hello', 'Body', idempotencyKey: 'batch-1');
 
         Bus::assertDispatchedTimes(SendPushNotificationJob::class, 2);
+        // Known the instant the batch is created — not something that only fills in once
+        // the (faked, here never-run) queue drains.
+        $this->assertSame(2, $batch->fresh()->devices_targeted_count);
+    }
+
+    /**
+     * The single most common reason "I sent a notification and nothing arrived on anyone's
+     * phone" happens: nobody targeted has ever registered a device. recipient_count stays
+     * accurate (the in-app notification is still created for each of them); zero jobs are
+     * dispatched because there is nothing to push to.
+     */
+    public function test_a_recipient_with_no_registered_device_gets_the_in_app_notification_but_no_push_job(): void
+    {
+        Bus::fake();
+
+        $user = User::factory()->create();
+
+        $batch = app(NotificationService::class)->notify([$user], 'test.event', 'Hello', 'Body', idempotencyKey: 'batch-1');
+
+        Bus::assertNotDispatched(SendPushNotificationJob::class);
+        $this->assertSame(1, $batch->fresh()->recipient_count);
+        $this->assertSame(0, $batch->fresh()->devices_targeted_count);
+        $this->assertSame(1, Notification::where('notification_batch_id', $batch->id)->count());
     }
 
     public function test_a_successful_send_is_logged_and_increments_the_batch_sent_count(): void

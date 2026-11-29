@@ -14,6 +14,31 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/**
+ * The one channel every push this app sends is posted to. Required on Android 8+ (every
+ * notification needs a channel) and must exist BEFORE the permission prompt or a token
+ * request: per Expo's own SDK 58 docs, "This prompt will not appear until at least one
+ * notification channel is created" and "setNotificationChannelAsync must be called before
+ * getDevicePushTokenAsync ... to obtain a push token." Without this, Android either falls
+ * back to an undocumented, unnamed "Miscellaneous" channel (importance unspecified — may not
+ * show as a heads-up banner) or, on 13+, may never show the permission prompt at all.
+ * Importance/name/description can never be changed once created (an Android OS limitation),
+ * only the id can be reused — so if this ever needs different behaviour, ship a new id.
+ */
+const CHANNEL_ID = 'default';
+
+async function ensureAndroidChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'Mini Max alerts',
+    description: 'Tournament reminders, wallet and account updates, and messages from Mini Max.',
+    importance: Notifications.AndroidImportance.MAX,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: '#8B35F6',
+  });
+}
+
 let lastRegisteredToken: string | null = null;
 
 /**
@@ -27,6 +52,8 @@ export async function registerForPushNotificationsAsync(): Promise<void> {
   if (!Device.isDevice) {
     return;
   }
+
+  await ensureAndroidChannel();
 
   const existing = await Notifications.getPermissionsAsync();
   let status = existing.status;

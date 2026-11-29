@@ -21,16 +21,35 @@ import { WalletProvider } from '../src/wallet/WalletContext';
 // notification) still has Home to go back to.
 export const unstable_settings = { anchor: '(tabs)' };
 
+function navigateForNotification(response: Notifications.NotificationResponse): void {
+  const tournamentId = response.notification.request.content.data?.tournament_id;
+  if (typeof tournamentId === 'string' && tournamentId.length > 0) {
+    router.push(`/tournament/${tournamentId}`);
+  } else {
+    router.push('/notifications');
+  }
+}
+
+/**
+ * Opens the right screen for a tapped push, in every state the app can be in when that
+ * happens:
+ *  - already open or backgrounded: `addNotificationResponseReceivedListener` fires live;
+ *  - fully closed, so the tap is what launches the app (a "cold start"): there is no live
+ *    event for that first tap — `getLastNotificationResponseAsync` is how Expo's own SDK 58
+ *    docs say to read it once on mount. Cleared right after so a later re-mount (Fast
+ *    Refresh, or this effect ever running again) can't re-open the same screen a second time.
+ */
 function useNotificationTapNavigation() {
   useEffect(() => {
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const tournamentId = response.notification.request.content.data?.tournament_id;
-      if (typeof tournamentId === 'string' && tournamentId.length > 0) {
-        router.push(`/tournament/${tournamentId}`);
-      } else {
-        router.push('/notifications');
+    void (async () => {
+      const launchedBy = await Notifications.getLastNotificationResponseAsync();
+      if (launchedBy) {
+        navigateForNotification(launchedBy);
+        await Notifications.clearLastNotificationResponseAsync();
       }
-    });
+    })();
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(navigateForNotification);
 
     return () => subscription.remove();
   }, []);

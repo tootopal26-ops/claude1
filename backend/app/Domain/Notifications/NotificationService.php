@@ -66,6 +66,8 @@ class NotificationService
             $batch->recipient_count = $recipients->count();
             $batch->save();
 
+            $devicesTargeted = 0;
+
             foreach ($recipients as $user) {
                 $notification = Notification::create([
                     'notification_batch_id' => $batch->id,
@@ -75,12 +77,19 @@ class NotificationService
                     'data' => $sanitizedData,
                 ]);
 
-                foreach ($user->devicePushTokens()->get() as $deviceToken) {
+                $deviceTokens = $user->devicePushTokens()->get();
+                $devicesTargeted += $deviceTokens->count();
+
+                foreach ($deviceTokens as $deviceToken) {
                     SendPushNotificationJob::dispatch($notification->id, $deviceToken->id)
                         ->afterCommit();
                 }
             }
 
+            // Known the instant the batch is created, unlike push_sent_count/push_failed_count
+            // (which only fill in once the queue drains) — so staff can tell right away whether
+            // any device was even targeted, before a single job has run.
+            $batch->devices_targeted_count = $devicesTargeted;
             $batch->status = 'sent';
             $batch->sent_at = now();
             $batch->save();
