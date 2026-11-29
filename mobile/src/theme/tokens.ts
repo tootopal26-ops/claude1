@@ -1,7 +1,11 @@
-import { Platform } from 'react-native';
+import { DEFAULT_FONT_FAMILY, FONT_FAMILY_KEYS, fontFamilyLabel, type FontFamilyKey } from './fonts';
+
+export type { FontFamilyKey } from './fonts';
+export { DEFAULT_FONT_FAMILY, FONT_ASSETS, FONT_FAMILY_KEYS, fontFamilyLabel, resolveFontFamily } from './fonts';
 
 /**
- * The 7 color themes and 7 font themes. The color tokens use the SAME names
+ * The 7 color themes and font themes (one "Default" entry plus every registered font family).
+ * The color tokens use the SAME names
  * and values as the web Admin/Staff UI (backend/resources/css/themes.css,
  * documented in docs/design-system.md): a neutral-dark surface hierarchy
  * with the brand color reserved for actions, selection, focus and links.
@@ -28,14 +32,14 @@ export type ColorThemeKey =
   | 'royal-indigo'
   | 'monochrome-steel';
 
-export type FontThemeKey =
-  | 'default-sans'
-  | 'modern-grotesk'
-  | 'rounded-friendly'
-  | 'classic-serif'
-  | 'technical-mono'
-  | 'condensed-impact'
-  | 'elegant-display';
+/**
+ * 'default' always means "the app's default font" (Anton today) rather than pinning to Anton
+ * by name — picking "Default" in Settings and picking "Anton" directly currently look
+ * identical, but 'default' is the one that would follow if the app's default ever changed,
+ * matching the "Add a Default option that resets the font to Anton" requirement as its own
+ * distinct choice rather than a second way to spell "Anton".
+ */
+export type FontThemeKey = 'default' | FontFamilyKey;
 
 export type ColorTheme = {
   label: string;
@@ -294,20 +298,21 @@ export const COLOR_THEMES: Record<ColorThemeKey, ColorTheme> = {
 export const DEFAULT_COLOR_THEME: ColorThemeKey = 'purple-glass';
 
 /**
- * RN font family names differ per platform (there's no cross-platform
- * "Georgia" etc.), so each font theme is a Platform.select() rather than
- * a single string. No custom font files are loaded — these are all
- * built-in system fonts, so a theme switch takes effect immediately with
- * nothing to pre-load.
+ * The selectable rows in Settings → Font Theme: "Default" (resolves to Anton — see
+ * effectiveFontFamilyKey) followed by every font family actually registered (src/theme/fonts.ts,
+ * loaded from the fonts supplied for this app — see mobile/assets/fonts/FONTS.md). Real custom
+ * font files, unlike the system-font placeholders this replaced: every entry needs
+ * useFonts(FONT_ASSETS) to have finished loading before it can render correctly (handled once,
+ * in app/_layout.tsx) rather than being available immediately.
  */
-export const FONT_THEMES: Record<FontThemeKey, { label: string; fontFamily?: string }> = {
-  'default-sans': { label: 'Default Sans', fontFamily: Platform.select({ ios: 'System', android: 'sans-serif', default: undefined }) },
-  'modern-grotesk': { label: 'Modern Grotesk', fontFamily: Platform.select({ ios: 'Helvetica Neue', android: 'sans-serif-medium', default: undefined }) },
-  'rounded-friendly': { label: 'Rounded Friendly', fontFamily: Platform.select({ ios: 'System', android: 'sans-serif-light', default: undefined }) },
-  'classic-serif': { label: 'Classic Serif', fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: undefined }) },
-  'technical-mono': { label: 'Technical Mono', fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: undefined }) },
-  'condensed-impact': { label: 'Condensed Impact', fontFamily: Platform.select({ ios: 'System', android: 'sans-serif-condensed', default: undefined }) },
-  'elegant-display': { label: 'Elegant Display', fontFamily: Platform.select({ ios: 'Didot', android: 'serif', default: undefined }) },
+export const FONT_THEMES: Record<FontThemeKey, { label: string }> = {
+  default: { label: `Default (${fontFamilyLabel(DEFAULT_FONT_FAMILY)})` },
+  ...(Object.fromEntries(FONT_FAMILY_KEYS.map((key) => [key, { label: fontFamilyLabel(key) }])) as Record<FontFamilyKey, { label: string }>),
 };
 
-export const DEFAULT_FONT_THEME: FontThemeKey = 'default-sans';
+export const DEFAULT_FONT_THEME: FontThemeKey = 'default';
+
+/** The real font family a theme choice resolves to — 'default' always means today's default. */
+export function effectiveFontFamilyKey(theme: FontThemeKey): FontFamilyKey {
+  return theme === 'default' ? DEFAULT_FONT_FAMILY : theme;
+}

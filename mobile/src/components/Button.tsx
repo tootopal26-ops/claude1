@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 
 import type { HapticKind } from '../sound/engine';
 import type { SoundName } from '../sound/sounds';

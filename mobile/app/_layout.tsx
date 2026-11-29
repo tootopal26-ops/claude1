@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { useEffect, type ReactNode } from 'react';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
@@ -12,6 +13,7 @@ import { LegalAcceptanceGate } from '../src/components/LegalAcceptanceGate';
 import { BootScreen } from '../src/components/layout/BootScreen';
 import { addPushTokenRefreshListener } from '../src/notifications/pushRegistration';
 import { SectionsProvider } from '../src/sections/SectionsContext';
+import { FONT_ASSETS } from '../src/theme/fonts';
 import { DURATION, useReducedMotion } from '../src/theme/motion';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { TokenProvider } from '../src/tokens/TokenContext';
@@ -70,12 +72,15 @@ function usePushTokenRefresh() {
  */
 function AppGate() {
   const { user, isLoading, bootError, retryBoot, needsLegalAcceptance } = useAuth();
+  // A font failing to load (fontError) isn't treated as fatal — the custom fonts are bundled
+  // and already verified, so this is only a safety net against getting stuck on BootScreen.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
 
   if (bootError) {
     return <BootScreen error={bootError} onRetry={retryBoot} />;
   }
 
-  if (isLoading && !user) {
+  if ((isLoading && !user) || (!fontsLoaded && !fontError)) {
     return <BootScreen />;
   }
 
@@ -108,7 +113,7 @@ function ThemedRoot({ children }: { children: ReactNode }) {
  * players can reach only sign-in and the legal texts — the guard, not each screen, enforces it.
  */
 function ThemedStack({ signedIn }: { signedIn: boolean }) {
-  const { colors } = useTheme();
+  const { colors, resolveFont } = useTheme();
   const reduced = useReducedMotion();
 
   return (
@@ -117,7 +122,11 @@ function ThemedStack({ signedIn }: { signedIn: boolean }) {
         headerShown: true,
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.fg,
-        headerTitleStyle: { color: colors.fg, fontWeight: '700', fontSize: 17 },
+        // React Navigation's native header renders its own internal Text, outside the
+        // src/theme/Text.tsx wrapper's reach, so it needs the active Font Theme applied here
+        // directly. fontWeight resets to 'normal' once baked into the resolved font file, same
+        // as the Text wrapper, so Android doesn't also synthesise a fake bold on top of it.
+        headerTitleStyle: { color: colors.fg, fontWeight: 'normal', fontSize: 17, fontFamily: resolveFont('700') },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.bg },

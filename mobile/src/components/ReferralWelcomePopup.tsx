@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { useAuth } from '../auth/AuthContext';
 import { Button } from './Button';

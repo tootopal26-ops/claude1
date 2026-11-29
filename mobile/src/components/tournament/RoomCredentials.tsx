@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { glassPanel } from '../../theme/glass';
 import { useSoundOptional } from '../../sound/SoundContext';

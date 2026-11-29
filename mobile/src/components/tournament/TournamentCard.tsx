@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { Artwork, ARTWORK_SIZE, type ArtworkName } from '../../theme/artwork';
 import { glassPanel } from '../../theme/glass';

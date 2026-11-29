@@ -1,6 +1,7 @@
 import { useIsFocused, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, FlatList, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '../../src/api/client';

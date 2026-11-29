@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { glassPanel } from '../../theme/glass';
 import { makeStyles } from '../../theme/ThemeContext';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { useAds } from '../ads/AdsContext';
 import { useSound } from '../sound/SoundContext';

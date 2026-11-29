@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, FlatList, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchAppConfig, type DepositBonusConfig } from '../src/api/appConfig';

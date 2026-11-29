@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAds, type AdConsent } from '../src/ads/AdsContext';
@@ -10,7 +11,19 @@ import { useSound } from '../src/sound/SoundContext';
 import { glassPanel } from '../src/theme/glass';
 import { Icon } from '../src/theme/icons';
 import { makeStyles, useTheme } from '../src/theme/ThemeContext';
-import { COLOR_THEMES, FONT_THEMES, MAX_CONTENT_WIDTH, RADIUS, SIZE, SPACE, TYPE, type ColorThemeKey, type FontThemeKey } from '../src/theme/tokens';
+import {
+  COLOR_THEMES,
+  effectiveFontFamilyKey,
+  FONT_THEMES,
+  MAX_CONTENT_WIDTH,
+  RADIUS,
+  resolveFontFamily,
+  SIZE,
+  SPACE,
+  TYPE,
+  type ColorThemeKey,
+  type FontThemeKey,
+} from '../src/theme/tokens';
 
 type VolumeLevel = 'low' | 'medium' | 'high';
 const VOLUME_VALUE: Record<VolumeLevel, number> = { low: 0.4, medium: 0.7, high: 1 };
@@ -117,11 +130,14 @@ export default function SettingsScreen() {
           </View>
 
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            Font theme
+            Font Theme
           </Text>
           <View style={styles.group} accessibilityRole="radiogroup">
             {(Object.keys(FONT_THEMES) as FontThemeKey[]).map((key, index, all) => {
               const selected = fontThemeKey === key;
+              // Each row previews its OWN font regardless of the one currently applied app-wide —
+              // resolved at a weight on the bolder side so every family's preview reads clearly.
+              const previewFontFamily = resolveFontFamily(effectiveFontFamilyKey(key), '600');
               return (
                 <Pressable
                   key={key}
@@ -129,11 +145,13 @@ export default function SettingsScreen() {
                     sound.playSelection();
                     setFontTheme(key);
                   }}
-                  style={({ pressed }) => [styles.option, index < all.length - 1 && styles.divider, selected && styles.optionSelected, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.option, styles.fontOption, index < all.length - 1 && styles.divider, selected && styles.optionSelected, pressed && styles.pressed]}
                   accessibilityRole="radio"
                   aria-checked={selected}
                 >
-                  <Text style={[styles.optionLabel, { fontFamily: FONT_THEMES[key].fontFamily }]}>{FONT_THEMES[key].label}</Text>
+                  <Text style={[styles.fontPreviewLabel, { fontFamily: previewFontFamily }]} numberOfLines={1}>
+                    {FONT_THEMES[key].label}
+                  </Text>
                   {selected ? <Icon name="check" size={18} color={colors.brandText} /> : null}
                 </Pressable>
               );
@@ -182,6 +200,10 @@ const useStyles = makeStyles(({ colors: c }) => ({
   pressed: { backgroundColor: c.surface2 },
   swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   optionLabel: { ...TYPE.bodyStrong, fontSize: 15, flex: 1, color: c.fg },
+  // Taller than a plain option row and a bigger label — each font needs room to read clearly
+  // in its own typeface, which is the whole point of this list.
+  fontOption: { minHeight: SIZE.button + 16 },
+  fontPreviewLabel: { fontSize: 19, flex: 1, color: c.fg },
   rowText: { flex: 1, gap: 2 },
   rowHint: { ...TYPE.meta, color: c.fg3 },
   dimmed: { opacity: 0.5 },

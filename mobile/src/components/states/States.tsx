@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Text, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { DURATION, EASE, useReducedMotion } from '../../theme/motion';
 import { Icon, type IconName } from '../../theme/icons';

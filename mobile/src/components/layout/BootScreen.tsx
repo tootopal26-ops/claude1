@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { DURATION, EASE } from '../../theme/motion';
 import { makeStyles, useTheme } from '../../theme/ThemeContext';

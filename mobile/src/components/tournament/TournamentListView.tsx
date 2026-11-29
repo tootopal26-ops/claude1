@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchTournaments } from '../../api/games';

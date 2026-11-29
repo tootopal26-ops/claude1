@@ -6,7 +6,9 @@ import {
   COLOR_THEMES,
   DEFAULT_COLOR_THEME,
   DEFAULT_FONT_THEME,
+  effectiveFontFamilyKey,
   FONT_THEMES,
+  resolveFontFamily,
   SEMANTIC_COLORS,
   type ColorTheme,
   type ColorThemeKey,
@@ -30,7 +32,13 @@ type ThemeContextValue = {
   fontThemeKey: FontThemeKey;
   colors: ColorTheme;
   semanticColors: SemanticColors;
-  fontFamily?: string;
+  /**
+   * The exact registered font-family name for the currently selected Font Theme, at a given
+   * weight/style — e.g. resolveFont('700') for bold text, resolveFont() for the default 400.
+   * This is what src/theme/Text.tsx calls for every <Text>, which is how a Font Theme change
+   * reaches every screen without each one tracking the selection itself.
+   */
+  resolveFont: (fontWeight?: string | number, fontStyle?: 'normal' | 'italic') => string;
   setColorTheme: (key: ColorThemeKey) => void;
   setFontTheme: (key: FontThemeKey) => void;
 };
@@ -58,7 +66,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       fontThemeKey,
       colors: COLOR_THEMES[colorThemeKey],
       semanticColors: SEMANTIC_COLORS,
-      fontFamily: FONT_THEMES[fontThemeKey].fontFamily,
+      resolveFont: (fontWeight, fontStyle) => resolveFontFamily(effectiveFontFamilyKey(fontThemeKey), fontWeight, fontStyle),
       setColorTheme(key) {
         setColorThemeKey(key);
         void SecureStore.setItemAsync(COLOR_THEME_KEY, key);

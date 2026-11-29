@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAds } from '../src/ads/AdsContext';

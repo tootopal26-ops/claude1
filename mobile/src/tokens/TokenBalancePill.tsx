@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { TokenAmount } from '../components/TokenAmount';
 import { glassFloat } from '../theme/glass';

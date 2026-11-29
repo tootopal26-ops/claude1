@@ -1,4 +1,5 @@
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useId } from 'react';
 

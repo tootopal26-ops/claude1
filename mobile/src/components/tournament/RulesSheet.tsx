@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { makeStyles } from '../../theme/ThemeContext';
 import { TYPE } from '../../theme/tokens';

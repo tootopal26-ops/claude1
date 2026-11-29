@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '../src/api/client';

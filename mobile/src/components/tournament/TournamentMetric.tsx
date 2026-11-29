@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { Artwork, type ArtworkName } from '../../theme/artwork';
 import { makeStyles } from '../../theme/ThemeContext';

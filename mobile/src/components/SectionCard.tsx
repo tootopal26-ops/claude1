@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { iconForSection, routeForSection } from '../sections/registry';
 import { glassPanel, withOpacity } from '../theme/glass';

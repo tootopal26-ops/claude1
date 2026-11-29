@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, Share, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, RefreshControl, Share, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchReferralHistory, fetchReferralMe } from '../src/api/referrals';

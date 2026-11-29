@@ -1,5 +1,6 @@
 import { useState, type Ref } from 'react';
-import { Pressable, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { Icon } from '../theme/icons';
 import { makeStyles, useTheme } from '../theme/ThemeContext';

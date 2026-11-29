@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { withOpacity } from '../../theme/glass';
 import { PRESS_SCALE } from '../../theme/motion';

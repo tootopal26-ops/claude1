@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { useSoundOptional } from '../../sound/SoundContext';
 import { DURATION, EASE } from '../../theme/motion';

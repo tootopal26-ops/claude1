@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { glassPanel } from '../theme/glass';
 import { makeStyles } from '../theme/ThemeContext';

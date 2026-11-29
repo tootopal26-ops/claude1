@@ -1,10 +1,11 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useSoundOptional } from '../../sound/SoundContext';
+import { AnimatedText } from '../../theme/Text';
 import { DURATION, EASE, SPRING, useReducedMotion } from '../../theme/motion';
 import { makeStyles } from '../../theme/ThemeContext';
 import { MAX_CONTENT_WIDTH, RADIUS, SIZE, SPACE } from '../../theme/tokens';
@@ -271,12 +272,12 @@ function NavItem({
           <NavIcon name={icon} filled size={24} />
         </Animated.View>
       </Animated.View>
-      <Animated.Text
+      <AnimatedText
         style={[styles.label, { opacity: active.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }), fontWeight: focused ? '700' : '600' }]}
         numberOfLines={1}
       >
         {label}
-      </Animated.Text>
+      </AnimatedText>
     </PressableScale>
   );
 }

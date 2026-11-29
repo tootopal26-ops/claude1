@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { acceptCurrentLegalDocuments } from '../api/legal';
 import { useAuth } from '../auth/AuthContext';

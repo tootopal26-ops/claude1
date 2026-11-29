@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { Artwork, ARTWORK_SIZE, type ArtworkName } from '../../theme/artwork';
 import { withOpacity } from '../../theme/glass';

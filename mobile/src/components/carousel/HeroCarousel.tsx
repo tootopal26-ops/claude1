@@ -1,6 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, AppState, PanResponder, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, PanResponder, Pressable, View } from 'react-native';
+import { Text } from '../../theme/Text';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { DURATION, EASE, useReducedMotion } from '../../theme/motion';

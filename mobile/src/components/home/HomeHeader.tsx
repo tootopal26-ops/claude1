@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../theme/Text';
 
 import { useUnreadCount } from '../../notifications/useUnreadCount';
 import { Artwork, ARTWORK_SIZE } from '../../theme/artwork';

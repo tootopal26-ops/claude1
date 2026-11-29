@@ -1,6 +1,7 @@
 import { useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Text } from '../../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchProfileStats } from '../../src/api/profile';

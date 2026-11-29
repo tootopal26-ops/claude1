@@ -1,4 +1,5 @@
-import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { makeStyles } from '../theme/ThemeContext';
 import { TokenAsset } from './TokenAsset';

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../theme/Text';
 
 import { ApiError } from '../api/client';
 import { unlockSection } from '../api/sections';
