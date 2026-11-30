@@ -21,7 +21,6 @@
     },
     "production": {
       "distribution": "internal",
-      "credentialsSource": "local",
       "autoIncrement": true,
       "env": {
         "API_BASE_URL": "https://ai.minimaxwork.site/api/v1"
@@ -32,7 +31,6 @@
     },
     "production-aab": {
       "distribution": "internal",
-      "credentialsSource": "local",
       "autoIncrement": true,
       "env": {
         "API_BASE_URL": "https://ai.minimaxwork.site/api/v1"
