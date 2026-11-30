@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Payments\AlphaUpiAdapter;
+use App\Domain\Payments\PaymentGatewayCredentialService;
 use App\Domain\Payments\PaymentGatewayInterface;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\EnsureStaffSecurityVersionIsCurrent;
@@ -28,12 +29,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PaymentGatewayInterface::class, function () {
             $config = PaymentProviderConfig::where('provider', 'alpha_upi')->first();
+            // Falls back to config('services.alpha_upi.*') for any field not saved through
+            // Admin > Payment Gateway yet — see PaymentGatewayCredentialService::get().
+            $values = app(PaymentGatewayCredentialService::class)->get('alpha_upi');
 
             return new AlphaUpiAdapter(
-                (string) config('services.alpha_upi.base_url'),
-                (string) config('services.alpha_upi.user_token'),
-                (string) (config('services.alpha_upi.redirect_url') ?: route('payments.return')),
-                (string) config('services.alpha_upi.webhook_secret'),
+                $values['base_url'],
+                $values['user_token'],
+                $values['redirect_url'] !== '' ? $values['redirect_url'] : route('payments.return'),
+                $values['webhook_secret'],
                 $config?->webhook_signature_header ?? 'X-PayIndia-Signature',
             );
         });

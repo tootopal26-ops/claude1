@@ -25,7 +25,7 @@ use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/webhooks/alpha-upi', AlphaUpiWebhookController::class)->middleware('throttle:60,1');
+Route::post('/webhooks/alpha-upi', AlphaUpiWebhookController::class)->name('webhooks.alpha-upi')->middleware('throttle:60,1');
 
 // LevelPlay rewarded server-to-server callback (configured in the LevelPlay dashboard).
 Route::get('/ads/levelplay/callback', LevelPlayCallbackController::class)->middleware('throttle:240,1');
