@@ -78,10 +78,9 @@ ICONS = {
     'ads-earning': ('12', 2020, 1112, 2552, 1560, None, 'icons/ads-earning.png', 192),
     'support': ('12', 908, 1608, 1368, 2104, None, 'icons/support.png', 192),
     'matches': ('12', 1816, 1636, 2256, 2092, None, 'icons/matches.png', 192),
-    # Sheet 12, bottom row: status artwork without its baked label pill.
-    'ongoing': ('12', 544, 2280, 1420, 3060, ('y', 0, 2830), 'status/ongoing.png', 320),
-    'upcoming': ('12', 1368, 2300, 2152, 3060, ('y', 0, 2830), 'status/upcoming.png', 320),
-    'completed': ('12', 2168, 2350, 2964, 3060, ('y', 0, 2826), 'status/completed.png', 320),
+    # status/ongoing.png, status/upcoming.png and status/completed.png no longer come from
+    # sheet 12 — they were replaced with a separately supplied three-icon image, cropped
+    # directly at each icon's own alpha gap (no baked-in label text either way).
     # Sheet 13: the bottom navigation icons, now with real transparency.
     'nav-leaderboard': ('13', 732, 1432, 1348, 2016, None, 'nav/leaderboard.png', 144),
     'nav-home': ('13', 1436, 1476, 2008, 1996, None, 'nav/home.png', 144),
