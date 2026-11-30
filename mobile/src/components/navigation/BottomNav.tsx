@@ -2,12 +2,12 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useSoundOptional } from '../../sound/SoundContext';
 import { AnimatedText } from '../../theme/Text';
 import { DURATION, EASE, SPRING, useReducedMotion } from '../../theme/motion';
-import { makeStyles } from '../../theme/ThemeContext';
+import { makeStyles, useTheme } from '../../theme/ThemeContext';
 import { MAX_CONTENT_WIDTH, RADIUS, SIZE, SPACE } from '../../theme/tokens';
 import { PressableScale } from '../interaction/PressableScale';
 import { NavIcon, type NavIconName } from './NavIcons';
@@ -29,43 +29,37 @@ const LABEL_LINE_HEIGHT = 14;
 const CONTENT_BLOCK_HEIGHT = ICON_SIZE + ITEM_GAP + LABEL_LINE_HEIGHT;
 
 /**
- * Extra breathing room at the top of the bar, reserved for the indicator line and its light —
+ * Extra breathing room at the bottom of the bar, reserved for the underline and its glow —
  * added to the row's own height (not just padding), so the icon/label block — which `.item`
- * centers in whatever height the row has — sits lower, with real space above it. Because
- * centering splits the added height between top and bottom, the icon only moves down by half
+ * centers in whatever height the row has — sits higher, with real space below it. Because
+ * centering splits the added height between top and bottom, the content only moves up by half
  * of this; the formulas below account for that rather than assuming the full amount.
  */
 const INDICATOR_ZONE = 16;
 const BAR_ROW_HEIGHT = SIZE.navBar + INDICATOR_ZONE;
 /** Where the icon itself actually lands once centered in the (taller) row — the one number
- *  everything else here (the pill, the line, the light) is positioned relative to. */
+ *  everything else here (the underline and its glow) is positioned relative to. */
 const ICON_TOP = (BAR_ROW_HEIGHT - CONTENT_BLOCK_HEIGHT) / 2;
 
-/** The dark-grey pill behind the selected icon — fixed size, not proportional to the item,
- *  centred on the icon's own vertical centre so it fully surrounds it. */
-const PILL_WIDTH = 52;
-const PILL_HEIGHT = 32;
-const PILL_TOP = ICON_TOP - (PILL_HEIGHT - ICON_SIZE) / 2;
-/** The purple indicator line above the selected icon — a share of the item's own width. */
-const LINE_WIDTH_SHARE = 0.4;
-const LINE_HEIGHT = 3;
-const LINE_TOP = 4;
-/** Kept clear of both the line above and the pill below, so the gap is never accidentally
- *  closed by a future tweak to either one. */
-const LIGHT_GAP_BEFORE_PILL = 3;
+/** The glowing underline beneath the active tab's icon and label — a share of the item's own
+ *  width, thin and fully rounded, replacing the old background pill. */
+const UNDERLINE_WIDTH_SHARE = 0.46;
+const UNDERLINE_HEIGHT = 3;
+/** Clear space between the label's own bottom edge and the underline, so it never crowds the text. */
+const UNDERLINE_GAP = 6;
+const UNDERLINE_TOP = ICON_TOP + CONTENT_BLOCK_HEIGHT + UNDERLINE_GAP;
+
 /**
- * The soft downward light. Its own box is deliberately much bigger than the glow it draws —
- * the same trick AmbientGlow uses — so the radial gradient's `rx`/`ry` (never a single `r`,
- * which distorts into a hard-edged ellipse on a box this shape) can fade all the way to
- * fully transparent well inside the box, with margin to spare. That margin is what keeps the
- * glow looking like soft falling light instead of a visible rounded-rectangle tile. It stops
- * well short of the pill (and so of the icon inside it), leaving a clear, visible gap — the
- * light illuminates the space above the icon, it doesn't wash over it.
+ * The soft glow behind the underline. Its own box is deliberately bigger than the glow it
+ * draws — the same trick AmbientGlow uses — so the radial gradient's `rx`/`ry` (never a
+ * single `r`, which distorts into a hard-edged ellipse on a box this shape) can fade all the
+ * way to fully transparent well inside the box, with margin to spare. That margin is what
+ * keeps it looking like a soft light instead of a visible rounded-rectangle tile. Sized to
+ * stay clear of the label's own glyphs rather than washing over them.
  */
-const LIGHT_WIDTH_SHARE = 1.6;
-const LIGHT_TOP = LINE_TOP;
-const LIGHT_HEIGHT = PILL_TOP - LINE_TOP - LIGHT_GAP_BEFORE_PILL;
-const PURPLE = '#A855F7';
+const GLOW_WIDTH_SHARE = 1.3;
+const GLOW_HEIGHT = 16;
+const GLOW_TOP = UNDERLINE_TOP - (GLOW_HEIGHT - UNDERLINE_HEIGHT) / 2;
 /** Smooth, spring-based, never bouncy. */
 const ICON_MORPH_MS = 300;
 const POP_OUT_MS = 130;
@@ -78,12 +72,13 @@ export function useBottomNavSpace(): number {
 }
 
 /**
- * The bottom navigation bar: Leaderboard · Home · Profile — a flat, full-width bar on
- * the app's dark canvas. Unselected icons are hollow white outlines; the selected icon morphs
- * into a solid white silhouette inside a subtle dark-grey pill, marked above by a thin purple
- * indicator line with a soft purple light falling down toward it. Both the pill and the
- * indicator travel together to the newly selected item on one spring. Re-tapping the current
- * tab never pushes a duplicate screen (the screen scrolls to top).
+ * The bottom navigation bar: Leaderboard · Home · Profile — a flat, full-width bar on the
+ * app's dark canvas (that canvas colour is fixed, unlike the underline below). Unselected
+ * icons are hollow grey outlines with muted labels; the selected icon morphs into a solid
+ * white silhouette with a white label and a thin glowing underline beneath it, tinted with
+ * the active accent colour. The underline slides to the newly selected item on one spring —
+ * it never disappears and reappears. Re-tapping the current tab never pushes a duplicate
+ * screen (the screen scrolls to top).
  */
 export function BottomNav({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const styles = useStyles();
@@ -140,17 +135,20 @@ export function BottomNav({ state, descriptors, emitter, navigateToTab }: Bottom
 }
 
 /**
- * The travelling selection mark behind/above the selected item: the dark-grey pill, the
- * purple line above the icon, and the soft purple light falling from that line toward the
- * icon. All three share one spring-animated horizontal position (native driver), so they
- * arrive together — no glow around the icon itself, no circle, just light falling from the
- * line down toward it.
+ * The travelling selection mark beneath the selected item: a soft glow and, in front of it,
+ * the underline itself — a thin rounded bar with a subtle brand-coloured sheen along its
+ * length. Both share one spring-animated horizontal position (native driver), so they slide
+ * together to the newly selected tab rather than disappearing and reappearing. Both re-read
+ * `colors.brand` on every render, so changing the accent colour in Settings updates them
+ * immediately, with no restart.
  */
 function SelectionIndicator({ index, count, reduced }: { index: number; count: number; reduced: boolean }) {
   const styles = useStyles();
+  const { colors } = useTheme();
+  const brand = colors.brand;
+  const brandHover = colors.brandHover;
   const [barWidth, setBarWidth] = useState(0);
   const position = useRef(new Animated.Value(index)).current;
-  const scale = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
 
   useEffect(() => {
@@ -166,15 +164,12 @@ function SelectionIndicator({ index, count, reduced }: { index: number; count: n
     }
 
     Animated.spring(position, { ...SPRING, toValue: index }).start();
-    // A small pop while everything settles into place — never a visible bounce past 1.
-    scale.setValue(0.9);
-    Animated.spring(scale, { ...SPRING, toValue: 1 }).start();
-  }, [index, reduced, position, scale]);
+  }, [index, reduced, position]);
 
   const onLayout = (event: LayoutChangeEvent) => setBarWidth(event.nativeEvent.layout.width);
   const itemWidth = barWidth > 0 ? barWidth / Math.max(count, 1) : 0;
-  const lineWidth = itemWidth * LINE_WIDTH_SHARE;
-  const lightWidth = itemWidth * LIGHT_WIDTH_SHARE;
+  const underlineWidth = itemWidth * UNDERLINE_WIDTH_SHARE;
+  const glowWidth = itemWidth * GLOW_WIDTH_SHARE;
 
   // Each shape has its own width, so each gets its own centred travel path over the same item slots.
   const centerX = (width: number) =>
@@ -189,25 +184,38 @@ function SelectionIndicator({ index, count, reduced }: { index: number; count: n
 
   return (
     <View style={styles.indicatorLayer} onLayout={onLayout} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[styles.pill, { width: PILL_WIDTH, transform: [{ translateX: centerX(PILL_WIDTH) }, { scale }] }]} />
-      <Animated.View style={[styles.light, { width: lightWidth, transform: [{ translateX: centerX(lightWidth) }] }]}>
+      <Animated.View style={[styles.glow, { width: glowWidth, transform: [{ translateX: centerX(glowWidth) }] }]}>
         <Svg width="100%" height="100%">
           <Defs>
-            {/* Anchored at the top edge only (cy 0%), with separate x/y radii well short of
-                the box's own edges (never a single `r`, which stretches into a hard-edged
-                ellipse here) — same recipe as AmbientGlow. The box is generously bigger than
-                the visible glow, so the fade to fully transparent happens with room to spare
-                and never reads as a rectangle. */}
-            <RadialGradient id="mm-nav-light" cx="50%" cy="0%" rx="32%" ry="92%" fx="50%" fy="0%">
-              <Stop offset="0" stopColor={PURPLE} stopOpacity={0.3} />
-              <Stop offset="0.5" stopColor={PURPLE} stopOpacity={0.12} />
-              <Stop offset="1" stopColor={PURPLE} stopOpacity={0} />
+            {/* Anchored at the centre, with separate x/y radii well short of the box's own
+                edges (never a single `r`, which distorts into a hard-edged ellipse here) —
+                the same recipe as AmbientGlow. The box is generously bigger than the visible
+                glow, so the fade to fully transparent happens with room to spare and never
+                reads as a rectangle. */}
+            <RadialGradient id="mm-nav-glow" cx="50%" cy="50%" rx="40%" ry="85%">
+              <Stop offset="0" stopColor={brand} stopOpacity={0.4} />
+              <Stop offset="0.6" stopColor={brand} stopOpacity={0.14} />
+              <Stop offset="1" stopColor={brand} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#mm-nav-light)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#mm-nav-glow)" />
         </Svg>
       </Animated.View>
-      <Animated.View style={[styles.line, { width: lineWidth, borderRadius: LINE_HEIGHT / 2, transform: [{ translateX: centerX(lineWidth) }] }]} />
+      <Animated.View style={[styles.underline, { width: underlineWidth, transform: [{ translateX: centerX(underlineWidth) }] }]}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            {/* A faint shimmer along the bar's own length, brightest in the middle — not a
+                flat fill, but still a crisp, fully opaque line (the glow above is what's
+                soft; this stays sleek and minimal). */}
+            <LinearGradient id="mm-nav-underline" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={brand} />
+              <Stop offset="0.5" stopColor={brandHover} />
+              <Stop offset="1" stopColor={brand} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" rx={UNDERLINE_HEIGHT / 2} ry={UNDERLINE_HEIGHT / 2} fill="url(#mm-nav-underline)" />
+        </Svg>
+      </Animated.View>
     </View>
   );
 }
@@ -292,14 +300,13 @@ const useStyles = makeStyles(() => ({
     backgroundColor: '#17111F',
     borderTopLeftRadius: RADIUS.lg,
     borderTopRightRadius: RADIUS.lg,
-    // Clips the travelling pill/light/line to the bar's shape.
+    // Clips the travelling glow/underline to the bar's shape.
     overflow: 'hidden',
   },
   row: { height: BAR_ROW_HEIGHT, flexDirection: 'row', alignItems: 'stretch' },
   indicatorLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  pill: { position: 'absolute', top: PILL_TOP, left: 0, height: PILL_HEIGHT, borderRadius: RADIUS.pill, backgroundColor: 'rgba(255,255,255,0.14)' },
-  light: { position: 'absolute', top: LIGHT_TOP, left: 0, height: LIGHT_HEIGHT },
-  line: { position: 'absolute', top: LINE_TOP, left: 0, height: LINE_HEIGHT, backgroundColor: PURPLE },
+  glow: { position: 'absolute', top: GLOW_TOP, left: 0, height: GLOW_HEIGHT },
+  underline: { position: 'absolute', top: UNDERLINE_TOP, left: 0, height: UNDERLINE_HEIGHT },
   itemLayout: { flex: 1 },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: ITEM_GAP, minHeight: SIZE.touch },
   iconSlot: { width: ICON_SIZE, height: ICON_SIZE, alignItems: 'center', justifyContent: 'center' },
