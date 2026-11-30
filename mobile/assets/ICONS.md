@@ -29,8 +29,8 @@ Sources:
 | `icons/ads-earning.png` | `adsEarning` | 192×161 | Sheets — video, coins and megaphone | Profile › Ads Earning |
 | `icons/matches.png` | `matches` | 187×192 | Sheets — crossed swords | Profile › Total Matches |
 | `icons/logout.png` | `logout` | 192×187 | Sheets — red logout | Profile › Log out |
-| `icons/deposit.png` | `deposit` | 228×256 | Sheets — wallet with green down arrow | Deposit (green) buttons |
-| `icons/withdraw.png` | `withdraw` | 254×256 | Sheets — cash with up arrow | Withdraw (red) buttons |
+| `icons/deposit.png` | `deposit` | 256×255 | Supplied two-icon image — purple money-chest with a coin and a looping green down-arrow | Deposit (green) buttons |
+| `icons/withdraw.png` | `withdraw` | 256×249 | Same image — the same chest with a coin and a red up-arrow | Withdraw (red) buttons |
 | `icons/calendar.png` | `calendar` | 165×144 | Photo — calendar without a clock | Tournament start time (cards and details) |
 | `icons/medal-1.png` | `medal1` | 256×232 | Sheets — gold medal | Leaderboard and results rank 1 |
 | `icons/medal-2.png` | `medal2` | 256×232 | Sheets — silver medal | Rank 2 |
@@ -53,12 +53,15 @@ All files are RGBA PNGs with real transparency. To regenerate them from the orig
 python3 -I mobile/scripts/extract-alpha-icons.py <folder with 11.png 12.png 13.png> <photo .jpg> mobile/assets
 python3 -I mobile/scripts/extract-metric-icons.py "<Trophy, Skull, and Wallet Icons.png>" mobile/assets
 python3 -I mobile/scripts/extract-metric-icons-v2.py <the supplied two-icon image> mobile/assets
+python3 -I mobile/scripts/extract-metric-icons-v2.py <the supplied two-icon image> mobile/assets icons/deposit.png icons/withdraw.png
 ```
 
-The last one replaced `prize-pool.png` and `per-kill.png` (the `extract-metric-icons.py` pair
-above is kept only for history — its source sheet is no longer what these two files come from).
-Its source already carries real alpha transparency, so the script only splits the two icons at
-the transparent gap between them and trims each to its own content, with no background to
-remove.
+`extract-metric-icons-v2.py` is a general two-icon splitter (left output, right output as
+optional 3rd/4th arguments, defaulting to the `per-kill`/`prize-pool` pair): it replaced
+`prize-pool.png` and `per-kill.png` first (the `extract-metric-icons.py` pair above is kept
+only for history — its source sheet is no longer what those two files come from), then
+`deposit.png` and `withdraw.png` the same way. Both sources already carry real alpha
+transparency, so the script only splits the two icons at the transparent gap between them and
+trims each to its own content, with no background to remove.
 
 The contact sheets and source images themselves are never shipped or shown in the app.

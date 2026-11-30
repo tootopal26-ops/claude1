@@ -4,12 +4,11 @@ import { Text } from '../../theme/Text';
 
 import { DURATION, EASE, PRESS_SCALE } from '../../theme/motion';
 import { Icon } from '../../theme/icons';
-import { makeStyles, useTheme } from '../../theme/ThemeContext';
+import { makeStyles } from '../../theme/ThemeContext';
 import { ASPECT, RADIUS, SPACE, TYPE } from '../../theme/tokens';
 import type { Game } from '../../types';
 import { PressableScale } from '../interaction/PressableScale';
 import { Skeleton } from '../states/States';
-import { BottomFade } from '../visual/BottomFade';
 
 type GameCardProps = {
   game: Game;
@@ -22,12 +21,10 @@ type GameCardProps = {
  * caption just above its bottom edge — the game's title on the left (up to two lines) and,
  * on the right, a green dot with the number of this game's upcoming tournaments (a grey
  * dot and 0 when there are none), both sitting on the same bottom line so a long title
- * wraps upward instead of colliding with the count. A soft full-width fade keeps the
- * caption readable on any artwork. A missing or failing picture falls back to a neutral
- * frame so the grid stays aligned and tappable.
+ * wraps upward instead of colliding with the count. A missing or failing picture falls back
+ * to a neutral frame so the grid stays aligned and tappable.
  */
 export function GameCard({ game, width, onPress }: GameCardProps) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>(game.thumbnail_url ? 'loading' : 'failed');
   const fade = useRef(new Animated.Value(0)).current;
@@ -63,7 +60,6 @@ export function GameCard({ game, width, onPress }: GameCardProps) {
       )}
       {status === 'loading' && <Skeleton width="100%" height={height} radius={0} style={StyleSheet.absoluteFill} />}
 
-      <BottomFade color={colors.bg} />
       <View style={styles.caption}>
         <Text style={styles.title} numberOfLines={2}>
           {game.title}

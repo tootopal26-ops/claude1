@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Image, View } from 'react-native';
 import { Text } from '../../theme/Text';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { DURATION, EASE, useReducedMotion } from '../../theme/motion';
 import { makeStyles, useTheme } from '../../theme/ThemeContext';
@@ -26,16 +26,23 @@ type Props = {
 const RING_WIDTH = 2;
 const GAP = 2;
 const GLOW = 5;
+/** How far the glow spreads to each side of the ring's own radius. */
+const GLOW_BAND = 6;
+/** Opacity of the glow at its brightest point, right at the ring. */
+const GLOW_PEAK_OPACITY = 0.45;
 
 /**
  * A circular player picture inside a thin coloured ring with a soft glow around its
- * circumference. The glow is drawn as two faint wider strokes of the same colour — there is
- * no shadow anywhere. Without a picture (players cannot upload one yet) it shows the
+ * circumference. The glow is one continuous radial gradient — transparent, rising smoothly to
+ * its peak exactly at the ring's own radius, fading back to transparent on both sides — not
+ * a stack of separate translucent strokes, which banded and looked uneven at this size.
+ * There is no shadow anywhere. Without a picture (players cannot upload one yet) it shows the
  * player's initials, the default avatar used across the app.
  */
 export function Avatar({ username, uri, size, ring = 'none', pulse = false }: Props) {
   const styles = useStyles();
   const { colors, semanticColors } = useTheme();
+  const glowId = `mm-avatar-glow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
   const glow = useRef(new Animated.Value(1)).current;
@@ -79,6 +86,12 @@ export function Avatar({ username, uri, size, ring = 'none', pulse = false }: Pr
   const offset = (box - outer) / 2;
   const center = outer / 2;
   const ringRadius = size / 2 + GAP + RING_WIDTH / 2;
+  // The gradient's own stops are fractions of its radius (`center`): a transparent centre,
+  // rising smoothly to its peak exactly at the ring, fading back to transparent beyond it.
+  const ringFraction = center > 0 ? ringRadius / center : 0;
+  const bandFraction = center > 0 ? GLOW_BAND / center : 0;
+  const bandStart = Math.max(0, ringFraction - bandFraction);
+  const bandEnd = Math.min(1, ringFraction + bandFraction);
   const initials = username.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
 
   return (
@@ -87,8 +100,16 @@ export function Avatar({ username, uri, size, ring = 'none', pulse = false }: Pr
         <>
           <Animated.View style={[styles.layer, { top: offset, left: offset, opacity: glow }]} pointerEvents="none">
             <Svg width={outer} height={outer}>
-              <Circle cx={center} cy={center} r={ringRadius + 2} stroke={color} strokeOpacity={0.16} strokeWidth={6} fill="none" />
-              <Circle cx={center} cy={center} r={ringRadius + 1} stroke={color} strokeOpacity={0.28} strokeWidth={3} fill="none" />
+              <Defs>
+                <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
+                  <Stop offset={0} stopColor={color} stopOpacity={0} />
+                  <Stop offset={bandStart} stopColor={color} stopOpacity={0} />
+                  <Stop offset={ringFraction} stopColor={color} stopOpacity={GLOW_PEAK_OPACITY} />
+                  <Stop offset={bandEnd} stopColor={color} stopOpacity={0} />
+                  <Stop offset={1} stopColor={color} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={center} cy={center} r={center} fill={`url(#${glowId})`} />
             </Svg>
           </Animated.View>
           <Svg width={outer} height={outer} style={[styles.layer, { top: offset, left: offset }]} pointerEvents="none">

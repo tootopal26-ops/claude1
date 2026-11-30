@@ -2,7 +2,6 @@ import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../src/theme/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAds, type AdConsent } from '../src/ads/AdsContext';
 import { AmbientGlow } from '../src/components/AmbientGlow';
 import { Button } from '../src/components/Button';
 import { SegmentedControl } from '../src/components/controls/SegmentedControl';
@@ -11,19 +10,7 @@ import { useSound } from '../src/sound/SoundContext';
 import { glassPanel } from '../src/theme/glass';
 import { Icon } from '../src/theme/icons';
 import { makeStyles, useTheme } from '../src/theme/ThemeContext';
-import {
-  COLOR_THEMES,
-  effectiveFontFamilyKey,
-  FONT_THEMES,
-  MAX_CONTENT_WIDTH,
-  RADIUS,
-  resolveFontFamily,
-  SIZE,
-  SPACE,
-  TYPE,
-  type ColorThemeKey,
-  type FontThemeKey,
-} from '../src/theme/tokens';
+import { COLOR_THEMES, MAX_CONTENT_WIDTH, RADIUS, SIZE, SPACE, TYPE, type ColorThemeKey } from '../src/theme/tokens';
 
 type VolumeLevel = 'low' | 'medium' | 'high';
 const VOLUME_VALUE: Record<VolumeLevel, number> = { low: 0.4, medium: 0.7, high: 1 };
@@ -34,21 +21,16 @@ function levelFromVolume(volume: number): VolumeLevel {
 }
 
 /**
- * Appearance, sound and ads. The tick / highlighted row / switch always reflects the saved
+ * Accent color and sound. The tick / highlighted row / switch always reflects the saved
  * setting; choosing one applies it at once and remembers it for next time.
  */
 export default function SettingsScreen() {
-  const { colorThemeKey, fontThemeKey, colors, setColorTheme, setFontTheme } = useTheme();
+  const { colorThemeKey, colors, setColorTheme } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - SPACE.md * 2;
-  const { consent, setConsent } = useAds();
   const sound = useSound();
-  const adChoices: { key: AdConsent; label: string }[] = [
-    { key: 'personalised', label: 'Personalised ads' },
-    { key: 'non_personalised', label: 'Non-personalised ads' },
-  ];
 
   return (
     <View style={styles.screen}>
@@ -128,60 +110,6 @@ export default function SettingsScreen() {
               );
             })}
           </View>
-
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Font Theme
-          </Text>
-          <View style={styles.group} accessibilityRole="radiogroup">
-            {(Object.keys(FONT_THEMES) as FontThemeKey[]).map((key, index, all) => {
-              const selected = fontThemeKey === key;
-              // Each row previews its OWN font regardless of the one currently applied app-wide —
-              // resolved at a weight on the bolder side so every family's preview reads clearly.
-              const previewFontFamily = resolveFontFamily(effectiveFontFamilyKey(key), '600');
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => {
-                    sound.playSelection();
-                    setFontTheme(key);
-                  }}
-                  style={({ pressed }) => [styles.option, styles.fontOption, index < all.length - 1 && styles.divider, selected && styles.optionSelected, pressed && styles.pressed]}
-                  accessibilityRole="radio"
-                  aria-checked={selected}
-                >
-                  <Text style={[styles.fontPreviewLabel, { fontFamily: previewFontFamily }]} numberOfLines={1}>
-                    {FONT_THEMES[key].label}
-                  </Text>
-                  {selected ? <Icon name="check" size={18} color={colors.brandText} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Ads
-          </Text>
-          <View style={styles.group} accessibilityRole="radiogroup">
-            {adChoices.map(({ key, label }, index, all) => {
-              const selected = consent === key;
-              return (
-                <Pressable
-                  key={key}
-                  onPress={() => {
-                    sound.playSelection();
-                    setConsent(key);
-                  }}
-                  style={({ pressed }) => [styles.option, index < all.length - 1 && styles.divider, selected && styles.optionSelected, pressed && styles.pressed]}
-                  accessibilityRole="radio"
-                  aria-checked={selected}
-                >
-                  <Text style={styles.optionLabel}>{label}</Text>
-                  {selected ? <Icon name="check" size={18} color={colors.brandText} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={styles.note}>Personalised ads use your device&apos;s advertising ID so our ad partners can match ads to your interests. Either way, ads stay labelled and rewards work the same.</Text>
         </View>
       </ScrollView>
     </View>
@@ -200,10 +128,6 @@ const useStyles = makeStyles(({ colors: c }) => ({
   pressed: { backgroundColor: c.surface2 },
   swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   optionLabel: { ...TYPE.bodyStrong, fontSize: 15, flex: 1, color: c.fg },
-  // Taller than a plain option row and a bigger label — each font needs room to read clearly
-  // in its own typeface, which is the whole point of this list.
-  fontOption: { minHeight: SIZE.button + 16 },
-  fontPreviewLabel: { fontSize: 19, flex: 1, color: c.fg },
   rowText: { flex: 1, gap: 2 },
   rowHint: { ...TYPE.meta, color: c.fg3 },
   dimmed: { opacity: 0.5 },

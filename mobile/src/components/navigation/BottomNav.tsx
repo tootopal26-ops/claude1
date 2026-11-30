@@ -35,7 +35,7 @@ const CONTENT_BLOCK_HEIGHT = ICON_SIZE + ITEM_GAP + LABEL_LINE_HEIGHT;
  * centering splits the added height between top and bottom, the icon only moves down by half
  * of this; the formulas below account for that rather than assuming the full amount.
  */
-const INDICATOR_ZONE = 24;
+const INDICATOR_ZONE = 16;
 const BAR_ROW_HEIGHT = SIZE.navBar + INDICATOR_ZONE;
 /** Where the icon itself actually lands once centered in the (taller) row — the one number
  *  everything else here (the pill, the line, the light) is positioned relative to. */

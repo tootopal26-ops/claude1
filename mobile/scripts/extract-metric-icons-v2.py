@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
-Cuts the replacement Per Kill / Prize Pool icons (a skull, and a trophy over a chest of gems)
-out of the supplied two-icon image and writes them to mobile/assets/icons, replacing the
-originals extract-metric-icons.py produced.
+Cuts two side-by-side icons out of one supplied image — a left one and a right one, split at
+the fully-transparent gap between them — and writes them to mobile/assets. Used for every
+"two replacement icons in one image" drop since the per-kill/prize-pool pair: the source
+already carries real alpha transparency (not a white background), so there is no flood fill
+or colour-to-alpha unmixing to do, only trimming each half to its own content, dropping small
+speckles, and scaling with premultiplied alpha so its longest side is 256 px (the same
+convention as extract-metric-icons.py).
 
-Unlike that sheet, this source already carries real alpha transparency (not a white
-background), so there is no flood fill or colour-to-alpha unmixing to do: the two icons are
-split at the fully-transparent gap between them, each is trimmed to its own content, small
-speckles are dropped, and the result is padded slightly and scaled with premultiplied alpha
-so its longest side is 256 px — the same output convention as extract-metric-icons.py.
-
-Usage: python3 -I extract-metric-icons-v2.py <the supplied image> <mobile/assets dir>
+Usage: python3 -I extract-metric-icons-v2.py <the supplied image> <mobile/assets dir> [left-output] [right-output]
+Output paths default to icons/per-kill.png and icons/prize-pool.png (that pair's original use).
 """
 import os
 import sys
@@ -23,8 +22,7 @@ LONGEST_SIDE = 256
 ALPHA_CONTENT = 15   # a pixel counts as part of an icon above this alpha
 MIN_PIECE_PX = 400   # smaller detached pieces are noise, not artwork
 EDGE_BAND_PX = 2
-# name: output path. Left icon (skull) -> per-kill, right icon (trophy + chest) -> prize-pool.
-OUTPUTS = ['icons/per-kill.png', 'icons/prize-pool.png']
+DEFAULT_OUTPUTS = ['icons/per-kill.png', 'icons/prize-pool.png']
 
 
 def grow(mask: np.ndarray, steps: int) -> np.ndarray:
@@ -111,14 +109,15 @@ def extract(rgba: np.ndarray, col_range: tuple[int, int]) -> Image.Image:
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 5):
         sys.exit(__doc__)
 
     source = Image.open(sys.argv[1]).convert('RGBA')
     rgba = np.asarray(source)
     assets = sys.argv[2]
+    outputs = sys.argv[3:5] if len(sys.argv) == 5 else DEFAULT_OUTPUTS
 
-    for col_range, relative in zip(split_halves(rgba), OUTPUTS):
+    for col_range, relative in zip(split_halves(rgba), outputs):
         icon = extract(rgba, col_range)
         w, h = icon.size
         scale = LONGEST_SIDE / max(w, h)
