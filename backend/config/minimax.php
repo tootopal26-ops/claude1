@@ -83,6 +83,34 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatic tournament cancellation (missing room credentials)
+    |--------------------------------------------------------------------------
+    |
+    | If staff hasn't published both Room ID and Room Password within this many
+    | minutes after scheduled_start_at, the tournament is auto-cancelled and
+    | every confirmed entry's paid fee is refunded in full. Every value here is
+    | also an Admin-editable platform setting (see PlatformSettingsService) —
+    | these defaults only apply until an override is saved.
+    |
+    */
+    'tournament_auto_cancel_enabled' => filter_var(env('MINIMAX_TOURNAMENT_AUTO_CANCEL_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    'tournament_credentials_grace_minutes' => (int) env('MINIMAX_TOURNAMENT_CREDENTIALS_GRACE_MINUTES', 5),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tournament history retention (hours)
+    |--------------------------------------------------------------------------
+    |
+    | A completed or cancelled tournament is hidden from the Completed history
+    | (app and Admin panel) this many hours after it first entered that status.
+    | Nothing is deleted — entries, results, wallet ledger entries and audit
+    | logs are all kept per the existing retention policy.
+    |
+    */
+    'tournament_history_retention_hours' => (int) env('MINIMAX_TOURNAMENT_HISTORY_RETENTION_HOURS', 24),
+
+    /*
+    |--------------------------------------------------------------------------
     | Leaderboard reward payouts (coins)
     |--------------------------------------------------------------------------
     |

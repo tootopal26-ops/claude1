@@ -45,7 +45,12 @@
                         </div>
                     </div>
                 </td>
-                <td><x-ui.badge :status="$tournament->status" /></td>
+                <td>
+                    <x-ui.badge :status="$tournament->status" />
+                    @if ($tournament->status === 'cancelled' && $tournament->cancellation_reason)
+                        <span class="mt-1 block max-w-[14rem] text-xs text-fg-3">{{ $tournament->cancellation_reason }}</span>
+                    @endif
+                </td>
                 <td class="whitespace-nowrap">{{ $tournament->scheduled_start_at->format('d M, H:i') }}</td>
                 <td class="text-right">
                     <x-ui.button :href="portal_route('tournaments.entries', $tournament)" variant="ghost" size="sm" icon="users">View entries</x-ui.button>

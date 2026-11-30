@@ -256,7 +256,11 @@ export default function TournamentDetailScreen() {
             )
           ) : null}
           {tournament.status === 'upcoming' && tournament.already_joined ? <Notice tone="success">You are in this tournament.</Notice> : null}
-          {tournament.status === 'cancelled' ? <Notice tone="danger">This tournament was cancelled. Any entry fee you paid was refunded to your wallet.</Notice> : null}
+          {tournament.status === 'cancelled' ? (
+            <Notice tone="danger">
+              {`This tournament was cancelled${tournament.cancellation_reason ? `: ${tournament.cancellation_reason}` : ''}. Any entry fee you paid was refunded to your wallet.`}
+            </Notice>
+          ) : null}
         </View>
       </ScrollView>
       <JoinSheet tournament={joining} onClose={() => setJoining(null)} onJoined={() => void load()} onDetailsScreen />

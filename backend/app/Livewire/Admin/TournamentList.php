@@ -16,6 +16,7 @@ class TournamentList extends Component
     {
         $tournaments = Tournament::with('game')
             ->withCount(['entries as joined_count' => fn ($query) => $query->where('status', 'confirmed')])
+            ->whereNull('history_hidden_at')
             ->orderByDesc('scheduled_start_at')
             ->paginate(15);
 

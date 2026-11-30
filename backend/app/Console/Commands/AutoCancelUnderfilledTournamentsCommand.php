@@ -90,6 +90,8 @@ class AutoCancelUnderfilledTournamentsCommand extends Command
 
             $tournament->status = 'cancelled';
             $tournament->cancellation_reason = 'min_players_not_met';
+            $tournament->completed_at = now();
+            $tournament->auto_cancelled = true;
             $tournament->save();
 
             AuditLog::record('tournament.auto_cancelled', null, $tournament, [

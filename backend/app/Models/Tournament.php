@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'game_id', 'title', 'description', 'rules', 'image_path', 'mode',
@@ -29,7 +30,21 @@ class Tournament extends Model
             'prize_pool' => 'decimal:2',
             'scheduled_start_at' => 'datetime',
             'credentials_released_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'history_hidden_at' => 'datetime',
+            'auto_cancelled' => 'boolean',
+            'auto_cancel_failed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The deadline by which both Room ID and Room Password must be published, past which
+     * this tournament is eligible for automatic cancellation — see
+     * AutoCancelMissingCredentialsCommand. Not meaningful once credentials are released.
+     */
+    public function credentialsDeadline(): Carbon
+    {
+        return $this->scheduled_start_at->copy()->addMinutes((int) config('minimax.tournament_credentials_grace_minutes'));
     }
 
     /**

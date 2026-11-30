@@ -26,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('tournaments:close-joining-window')->everyMinute();
         $schedule->command('tournaments:auto-cancel-underfilled')->everyMinute();
+        $schedule->command('tournaments:auto-cancel-missing-credentials')->everyMinute();
+        $schedule->command('tournaments:cleanup-history')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('tournaments:generate-from-templates')->daily();
         $schedule->command('leaderboards:maintain')->everyTenMinutes();
         $schedule->command('staff-salary:maintain')->daily();

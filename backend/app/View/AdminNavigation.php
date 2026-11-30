@@ -37,6 +37,7 @@ class AdminNavigation
                     ['label' => 'Tournament Games', 'route' => 'admin.tournament-games.index', 'icon' => 'image', 'permission' => 'games.manage', 'active' => ['admin.tournament-games.*'], 'description' => 'The game cards on the app home screen.'],
                     ['label' => 'Home Banners', 'route' => 'admin.home-banners.index', 'icon' => 'image', 'permission' => 'games.manage', 'active' => ['admin.home-banners.*'], 'description' => 'The 16:9 hero carousel at the top of the app home screen.'],
                     ['label' => 'Recurring Templates', 'route' => 'admin.templates.index', 'icon' => 'calendar', 'permission' => 'recurring_tournaments.manage', 'active' => ['admin.templates.*'], 'description' => 'Generate tournaments automatically on a schedule.'],
+                    ['label' => 'Auto-Cancellation', 'route' => 'admin.tournament-auto-cancel.index', 'icon' => 'tournaments', 'permission' => 'tournaments.cancel', 'active' => ['admin.tournament-auto-cancel.*'], 'description' => 'Missing-credentials cancellation, refunds and history retention — every game.'],
                 ],
             ],
             [

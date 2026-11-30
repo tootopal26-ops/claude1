@@ -44,6 +44,7 @@ class TournamentResource extends JsonResource
             'joined_slots' => $joinedSlots,
             'scheduled_start_at' => $this->scheduled_start_at->toIso8601String(),
             'status' => $this->status,
+            'cancellation_reason' => $this->cancellation_reason,
             'join_closes_at' => $joinClosesAt->toIso8601String(),
             'joining_open' => $this->isJoiningOpen($joinedSlots),
             'credentials_released' => $this->credentials_released_at !== null,

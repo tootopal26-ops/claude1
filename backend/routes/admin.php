@@ -42,6 +42,7 @@ use App\Livewire\Admin\StaffSalarySettlementShow;
 use App\Livewire\Admin\StorageDashboard;
 use App\Livewire\Admin\TemplateForm;
 use App\Livewire\Admin\TemplateList;
+use App\Livewire\Admin\TournamentAutoCancelSettings;
 use App\Livewire\Admin\TournamentCreate;
 use App\Livewire\Admin\TournamentEntries;
 use App\Livewire\Admin\TournamentList;
@@ -114,6 +115,10 @@ foreach ($portals as $portal => $config) {
             Route::get('/tournaments/{tournament}/results', TournamentResults::class)
                 ->name('tournaments.results')
                 ->middleware('permission:results.submit');
+
+            Route::get('/tournament-auto-cancel', TournamentAutoCancelSettings::class)
+                ->name('tournament-auto-cancel.index')
+                ->middleware('permission:tournaments.cancel');
 
             Route::get('/tournament-games', GameList::class)
                 ->name('tournament-games.index')

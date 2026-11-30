@@ -39,6 +39,7 @@ class TournamentController extends Controller
         $userId = $request->user()->id;
 
         $base = Tournament::query()
+            ->whereNull('history_hidden_at')
             ->when(isset($validated['game_id']), fn ($query) => $query->where('game_id', (int) $validated['game_id']))
             ->when($request->boolean('joined'), fn ($query) => $query->whereHas(
                 'entries',

@@ -38,6 +38,8 @@ export type Tournament = {
   joined_slots: number;
   scheduled_start_at: string;
   status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+  /** Only set once status is 'cancelled'. */
+  cancellation_reason?: string | null;
   join_closes_at?: string;
   /** The server's view: upcoming, before the join cut-off, credentials not out, a slot free. */
   joining_open?: boolean;

@@ -128,6 +128,9 @@ class SubmitTournamentResultsAction
             }
 
             $locked->status = 'completed';
+            // Only on the first time this tournament reaches Completed — a later results
+            // correction must not restart its 24h history retention window.
+            $locked->completed_at ??= now();
             $locked->save();
 
             AuditLog::record(
