@@ -3,10 +3,12 @@
 namespace App\Livewire\Admin;
 
 use App\Domain\Notifications\NotificationService;
+use App\Models\AuditLog;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\User;
 use App\Support\Portal;
+use App\Support\RolePermissions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -143,6 +145,16 @@ class NotificationCompose extends Component
             createdByStaff: Auth::guard('staff')->user(),
             idempotencyKey: $this->idempotencyKey,
         );
+
+        // A distinct, role-scoped record alongside the batch itself — the only thing
+        // Customer Support's "per notification sent" salary rule and the Customer Support
+        // Activity report key off; a Manager or any other staff member sending a broadcast
+        // never generates this entry.
+        if (Auth::guard('staff')->user()->role === RolePermissions::CUSTOMER_SUPPORT) {
+            AuditLog::record('customer_support.notification_sent', Auth::guard('staff')->user(), $batch, [
+                'recipient_count' => $batch->recipient_count,
+            ]);
+        }
 
         $this->sending = false;
         $this->sent = true;

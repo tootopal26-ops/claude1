@@ -36,19 +36,29 @@ class SubmitTournamentResultsAction
     ) {}
 
     /**
-     * @param  list<array{tournament_entry_id: int, rank: int, kills: int, prize_awarded: string}>  $results
+     * @param  list<array{tournament_entry_id: int, rank: ?int, kills: int, prize_awarded: string}>  $results
      *
      * @throws ValidationException
      */
-    public function execute(Tournament $tournament, array $results, StaffUser $actor): int
+    public function execute(Tournament $tournament, array $results, StaffUser $actor, ?string $notice = null): int
     {
-        $newRevisionNumber = DB::transaction(function () use ($tournament, $results, $actor) {
+        $newRevisionNumber = DB::transaction(function () use ($tournament, $results, $actor, $notice) {
             /** @var Tournament $locked */
             $locked = Tournament::query()->lockForUpdate()->findOrFail($tournament->id);
 
             if (! in_array($locked->status, ['ongoing', 'completed'], true)) {
                 throw ValidationException::withMessages([
                     'tournament' => 'Results can only be submitted for an ongoing or completed tournament.',
+                ]);
+            }
+
+            // The 30-minute edit window only applies once results already exist — the
+            // original publish is never time-limited. Measured from completed_at, which is
+            // set exactly once, the first time this tournament's results are published (see
+            // below), and never reset by a later revision.
+            if ($locked->completed_at !== null && now()->greaterThan($locked->completed_at->copy()->addMinutes(30))) {
+                throw ValidationException::withMessages([
+                    'results' => 'Results can no longer be edited — the 30-minute window after publishing has passed.',
                 ]);
             }
 
@@ -64,6 +74,15 @@ class SubmitTournamentResultsAction
             if ($confirmedEntryIds->sort()->values()->toArray() !== $submittedEntryIds->sort()->values()->toArray()) {
                 throw ValidationException::withMessages([
                     'results' => 'Results must cover exactly every confirmed entry, no more and no fewer.',
+                ]);
+            }
+
+            // Position is optional, but two players can't both be told they placed #1 — a
+            // blank position never collides with anything, including another blank one.
+            $givenRanks = collect($results)->pluck('rank')->filter(fn ($rank) => $rank !== null);
+            if ($givenRanks->unique()->count() !== $givenRanks->count()) {
+                throw ValidationException::withMessages([
+                    'results' => 'Two players cannot be given the same position.',
                 ]);
             }
 
@@ -129,8 +148,14 @@ class SubmitTournamentResultsAction
 
             $locked->status = 'completed';
             // Only on the first time this tournament reaches Completed — a later results
-            // correction must not restart its 24h history retention window.
+            // correction must not restart its 24h history retention window or its 30-minute
+            // edit window (both measured from here).
             $locked->completed_at ??= now();
+            // A blank notice is stored as null (the player-facing Completed tab never shows
+            // an empty notice section), and is always set to exactly what was submitted this
+            // time — including clearing it — since the Result Maker's own form is always
+            // pre-filled with whatever notice already exists, never blank by surprise.
+            $locked->result_notice = $notice !== null && trim($notice) !== '' ? trim($notice) : null;
             $locked->save();
 
             AuditLog::record(
@@ -149,13 +174,13 @@ class SubmitTournamentResultsAction
     }
 
     /**
-     * @param  array{tournament_entry_id: int, rank: int, kills: int, prize_awarded: string}  $result
+     * @param  array{tournament_entry_id: int, rank: ?int, kills: int, prize_awarded: string}  $result
      */
     private function assertValidShape(array $result): void
     {
-        if ($result['rank'] < 1 || $result['kills'] < 0 || bccomp((string) $result['prize_awarded'], '0.00', 2) < 0) {
+        if (($result['rank'] !== null && $result['rank'] < 1) || $result['kills'] < 0 || bccomp((string) $result['prize_awarded'], '0.00', 2) < 0) {
             throw ValidationException::withMessages([
-                'results' => 'Rank must be at least 1, kills and prize awarded cannot be negative.',
+                'results' => 'Position, when given, must be at least 1; kills and prize awarded cannot be negative.',
             ]);
         }
     }

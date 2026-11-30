@@ -82,6 +82,7 @@ class PlatformSettingsService
         'tickets_default_free' => ['label' => 'Default rewarded-ad tickets for a new free tournament', 'type' => 'int', 'group' => 'tickets', 'min' => 0, 'max' => 10],
         'tickets_max_per_tournament' => ['label' => 'Most tickets a tournament may require', 'type' => 'int', 'group' => 'tickets', 'min' => 1, 'max' => 10],
 
+        'tournament_auto_generation_enabled' => ['label' => 'Automatic tournament creation from recurring templates', 'type' => 'bool', 'group' => 'tournament_auto_generation'],
         'tournament_auto_cancel_enabled' => ['label' => 'Automatic tournament cancellation', 'type' => 'bool', 'group' => 'tournament_auto_cancel'],
         'tournament_credentials_grace_minutes' => ['label' => 'Cancellation grace period — minutes after start without Room ID + Password (minutes)', 'type' => 'int', 'group' => 'tournament_auto_cancel', 'min' => 1, 'max' => 180],
         'tournament_history_retention_hours' => ['label' => 'Completed history retention (hours)', 'type' => 'int', 'group' => 'tournament_auto_cancel', 'min' => 1, 'max' => 720],

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\AppReleaseForm;
 use App\Livewire\Admin\AppReleaseList;
 use App\Livewire\Admin\AuditLogViewer;
+use App\Livewire\Admin\CustomerSupportActivity;
 use App\Livewire\Admin\CustomerSupportSettings;
 use App\Livewire\Admin\DepositBonusSettings;
 use App\Livewire\Admin\DepositList;
@@ -35,6 +36,9 @@ use App\Livewire\Admin\RiskAlertList;
 use App\Livewire\Admin\SectionUnlockPricing;
 use App\Livewire\Admin\StaffForm;
 use App\Livewire\Admin\StaffList;
+use App\Livewire\Admin\StaffManagement\RoleForm as StaffManagementRoleForm;
+use App\Livewire\Admin\StaffManagement\RoleStaffList as StaffManagementRoleStaffList;
+use App\Livewire\Admin\StaffManagement\StaffManagementOverview;
 use App\Livewire\Admin\StaffSalaryRuleForm;
 use App\Livewire\Admin\StaffSalaryRuleList;
 use App\Livewire\Admin\StaffSalarySettlementList;
@@ -51,7 +55,12 @@ use App\Livewire\Admin\UserList;
 use App\Livewire\Admin\UserShow;
 use App\Livewire\Admin\WithdrawalList;
 use App\Livewire\Admin\WithdrawalShow;
+use App\Livewire\Staff\CustomerSupportDashboard;
 use App\Livewire\Staff\Login as StaffLogin;
+use App\Livewire\Staff\ManagerDashboard;
+use App\Livewire\Staff\ResultMakerDashboard;
+use App\Livewire\Staff\WorkerDashboard;
+use App\Support\RolePermissions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -178,6 +187,52 @@ foreach ($portals as $portal => $config) {
             Route::get('/staff/{staffUser}/edit', StaffForm::class)
                 ->name('staff.edit')
                 ->middleware('permission:staff.manage');
+
+            // --- Staff Management: the four role-scoped account types (Manager, Worker,
+            // Result Maker, Customer Support) — distinct from the general-purpose Staff page
+            // above, which creates permission-preset admin accounts, not role-scoped ones.
+            Route::get('/staff-management', StaffManagementOverview::class)
+                ->name('staff-management.index')
+                ->middleware('permission:staff.manage');
+
+            Route::get('/staff-management/{role}', StaffManagementRoleStaffList::class)
+                ->name('staff-management.role')
+                ->middleware('permission:staff.manage')
+                ->where('role', implode('|', RolePermissions::ALL_ROLES));
+
+            Route::get('/staff-management/{role}/create', StaffManagementRoleForm::class)
+                ->name('staff-management.role.create')
+                ->middleware('permission:staff.manage')
+                ->where('role', implode('|', RolePermissions::ALL_ROLES));
+
+            Route::get('/staff-management/{role}/{staffUser}/edit', StaffManagementRoleForm::class)
+                ->name('staff-management.role.edit')
+                ->middleware('permission:staff.manage')
+                ->where('role', implode('|', RolePermissions::ALL_ROLES));
+
+            // --- Each role's own dashboard, reachable only by that role (and by an admin
+            // previewing it directly) — see RolePermissions.
+            Route::get('/manager', ManagerDashboard::class)
+                ->name('manager.dashboard')
+                ->middleware('permission:manager.dashboard');
+
+            Route::get('/worker', WorkerDashboard::class)
+                ->name('worker.dashboard')
+                ->middleware('permission:worker.dashboard');
+
+            Route::get('/result-maker', ResultMakerDashboard::class)
+                ->name('result_maker.dashboard')
+                ->middleware('permission:result_maker.dashboard');
+
+            // Not /customer-support — that URI is already PlatformSettingsEditor's
+            // CustomerSupportSettings route below (the support link shown in the app).
+            Route::get('/customer-support-dashboard', CustomerSupportDashboard::class)
+                ->name('customer_support.dashboard')
+                ->middleware('permission:customer_support.dashboard');
+
+            Route::get('/customer-support-activity', CustomerSupportActivity::class)
+                ->name('customer-support-activity.index')
+                ->middleware('permission:customer_support_activity.view');
 
             Route::get('/audit-logs', AuditLogViewer::class)
                 ->name('audit-logs.index')

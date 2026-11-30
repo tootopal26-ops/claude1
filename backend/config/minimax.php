@@ -111,6 +111,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatic tournament generation from recurring templates
+    |--------------------------------------------------------------------------
+    |
+    | A Manager-controlled global switch (also visible to Admin) for
+    | GenerateTournamentsFromTemplatesAction, scheduled daily at exactly
+    | 01:00 Asia/Kolkata (see bootstrap/app.php). Off by default would
+    | silently stop every existing active recurring template from
+    | generating anything, so this defaults on to match the behavior this
+    | feature already had before the toggle existed.
+    |
+    */
+    'tournament_auto_generation_enabled' => filter_var(env('MINIMAX_TOURNAMENT_AUTO_GENERATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
     | Leaderboard reward payouts (coins)
     |--------------------------------------------------------------------------
     |

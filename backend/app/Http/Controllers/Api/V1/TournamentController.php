@@ -123,7 +123,8 @@ class TournamentController extends Controller
             ->where('tournament_id', $tournament->id)
             ->whereNull('superseded_by_id')
             ->with(['entry.user', 'entry.players'])
-            ->orderBy('rank')
+            // A null position (no rank recorded) always sorts after every real rank.
+            ->orderByRaw('rank is null, rank asc')
             ->get();
 
         return response()->json([
@@ -131,6 +132,7 @@ class TournamentController extends Controller
                 'tournament_id' => $tournament->id,
                 'status' => $tournament->status,
                 'published' => $results->isNotEmpty(),
+                'notice' => $results->isNotEmpty() ? $tournament->result_notice : null,
                 'results' => $results->map(fn (TournamentResult $result) => [
                     'rank' => $result->rank,
                     'user_id' => $result->entry->user_id,

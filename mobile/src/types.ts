@@ -198,7 +198,8 @@ export type SectionUnlockResult = {
 };
 
 export type TournamentResultRow = {
-  rank: number;
+  /** Null when the Result Maker left position blank for this player. */
+  rank: number | null;
   user_id: number;
   username: string;
   players: { slot_number: number; in_game_name: string }[];
@@ -211,6 +212,8 @@ export type TournamentResults = {
   status: Tournament['status'];
   published: boolean;
   results: TournamentResultRow[];
+  /** An announcement the Result Maker wrote with the result, or null when none was entered. */
+  notice: string | null;
 };
 
 export type ProfileStats = {

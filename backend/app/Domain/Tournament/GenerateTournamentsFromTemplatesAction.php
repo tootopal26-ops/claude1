@@ -30,6 +30,14 @@ class GenerateTournamentsFromTemplatesAction
      */
     public function execute(?RecurringTournamentTemplate $only = null): array
     {
+        // The Manager-controlled global switch (also visible to Admin) only governs the
+        // scheduled, unattended sweep across every active template — not a specific template
+        // an admin explicitly asks to generate right now via "Generate Now", which is a
+        // deliberate manual action regardless of this setting.
+        if ($only === null && ! config('minimax.tournament_auto_generation_enabled')) {
+            return ['generated' => 0, 'skipped_conflicts' => 0];
+        }
+
         // Re-fetch rather than trust $only's in-memory attributes: a model
         // just created in the same request never had its DB-level column
         // defaults (e.g. per_kill_reward) loaded back into memory.

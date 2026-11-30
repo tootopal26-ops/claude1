@@ -44,9 +44,11 @@ class AdminResultsUiTest extends TestCase
         $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
         $tournament = Tournament::factory()->create(['status' => 'ongoing']);
 
+        // assertCanAct() runs in mount() too (not just submit()), since Livewire's own update
+        // endpoint bypasses route middleware — so merely opening the component without the
+        // permission is already forbidden, before any action method is called.
         Livewire::actingAs($staff, 'staff')
             ->test(TournamentResults::class, ['tournament' => $tournament])
-            ->call('submit')
             ->assertForbidden();
     }
 

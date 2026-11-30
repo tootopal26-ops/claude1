@@ -34,6 +34,21 @@ use Livewire\Component;
 #[Layout('components.layouts.admin')]
 class Home extends Component
 {
+    /**
+     * A Staff Management account (role not null) has its own dedicated dashboard — this page
+     * forwards it there immediately rather than showing the generic Admin/Staff Portal view
+     * built for permission-preset staff.
+     */
+    public function mount(): void
+    {
+        /** @var StaffUser $user */
+        $user = Auth::guard('staff')->user();
+
+        if ($user->role !== null) {
+            $this->redirectRoute(Portal::routeName("{$user->role}.dashboard"), navigate: false);
+        }
+    }
+
     public function render()
     {
         /** @var StaffUser $user */

@@ -56,6 +56,7 @@ class PermissionSeeder extends Seeder
         ['key' => 'staff.manage', 'label' => 'Manage staff accounts and permission presets', 'group' => 'Staff'],
         ['key' => 'ads.view', 'label' => 'View ad analytics, settlements and logs (read-only)', 'group' => 'Ads & Monetization'],
         ['key' => 'ads.manage', 'label' => 'Configure ads, rewards, revenue share and settle Ads Earning', 'group' => 'Ads & Monetization'],
+        ['key' => 'customer_support_activity.view', 'label' => 'Review every Customer Support staff member\'s wallet/notification activity', 'group' => 'Staff'],
     ];
 
     public function run(): void

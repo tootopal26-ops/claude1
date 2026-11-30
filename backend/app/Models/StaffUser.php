@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RolePermissions;
 use Database\Factories\StaffUserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -24,6 +25,7 @@ class StaffUser extends Authenticatable
             'is_active' => 'boolean',
             'password' => 'hashed',
             'theme_modes' => 'array',
+            'fixed_salary_amount' => 'decimal:2',
         ];
     }
 
@@ -41,7 +43,16 @@ class StaffUser extends Authenticatable
             return true;
         }
 
+        if ($this->role !== null) {
+            return in_array($key, RolePermissions::for($this->role), true);
+        }
+
         return $this->permissionPreset?->permissions->contains('key', $key) ?? false;
+    }
+
+    public function isRoleScoped(): bool
+    {
+        return $this->role !== null;
     }
 
     /**
@@ -78,5 +89,21 @@ class StaffUser extends Authenticatable
     public function salarySettlements(): HasMany
     {
         return $this->hasMany(StaffSalarySettlement::class);
+    }
+
+    /**
+     * Tournaments this Worker or Result Maker may act on — see
+     * StaffTournamentAssignment. Empty for every other role.
+     *
+     * @return HasMany<StaffTournamentAssignment, $this>
+     */
+    public function tournamentAssignments(): HasMany
+    {
+        return $this->hasMany(StaffTournamentAssignment::class);
+    }
+
+    public function isAssignedToTournament(int $tournamentId): bool
+    {
+        return $this->tournamentAssignments()->where('tournament_id', $tournamentId)->exists();
     }
 }

@@ -73,7 +73,7 @@ export default function TournamentResultsScreen() {
       <AmbientGlow />
       <FlatList
         data={results?.published ? results.results : []}
-        keyExtractor={(item) => `${item.rank}-${item.user_id}`}
+        keyExtractor={(item) => String(item.user_id)}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + SPACE.xxl }]}
         refreshControl={
           <RefreshControl
@@ -112,6 +112,15 @@ export default function TournamentResultsScreen() {
             )}
           </View>
         }
+        ListFooterComponent={
+          results?.published && results.notice
+            ? () => (
+                <View style={[styles.notice, { width: contentWidth }]}>
+                  <Text style={styles.noticeText}>{results.notice}</Text>
+                </View>
+              )
+            : undefined
+        }
       />
     </View>
   );
@@ -120,19 +129,23 @@ export default function TournamentResultsScreen() {
 function ResultRow({ row, isMe }: { row: TournamentResultRow; isMe: boolean }) {
   const styles = useStyles();
   const names = row.players.map((player) => player.in_game_name).join(', ');
+  const rankLabel = row.rank === null ? 'Unranked' : `Rank ${row.rank}`;
 
   return (
     <View
       style={[styles.row, isMe && styles.mine]}
-      accessibilityLabel={`Rank ${row.rank}, ${row.username}${isMe ? ' (you)' : ''}, ${row.kills} kills, prize ${row.prize_awarded} coins`}
+      accessibilityLabel={`${rankLabel}, ${row.username}${isMe ? ' (you)' : ''}, ${row.kills} kills, prize ${row.prize_awarded} coins`}
     >
-      {/* Ranks 1-3 carry the supplied gold / silver / bronze medal; the rest read "#4", "#5", … */}
-      {row.rank <= 3 ? (
+      {/* Ranks 1-3 carry the supplied gold / silver / bronze medal; the rest read "#4", "#5", …
+          and a player with no recorded position at all reads "—". */}
+      {row.rank !== null && row.rank <= 3 ? (
         <Artwork name={row.rank === 1 ? 'medal1' : row.rank === 2 ? 'medal2' : 'medal3'} size={34} style={styles.rankMedal} />
       ) : (
-        <Text style={styles.rank} numberOfLines={1}>{`#${row.rank}`}</Text>
+        <Text style={styles.rank} numberOfLines={1}>
+          {row.rank === null ? '—' : `#${row.rank}`}
+        </Text>
       )}
-      <Avatar username={row.username} size={SIZE.avatarRow - 8} ring={RINGS[row.rank] ?? 'ranked'} />
+      <Avatar username={row.username} size={SIZE.avatarRow - 8} ring={(row.rank !== null ? RINGS[row.rank] : undefined) ?? 'ranked'} />
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={1}>
           {row.username}
@@ -164,4 +177,6 @@ const useStyles = makeStyles(({ colors: c }) => ({
   sub: { ...TYPE.meta, color: c.fg3 },
   prizeRow: { gap: 5 },
   prize: { ...TYPE.bodyStrong, fontSize: 15, color: c.fg },
+  notice: { ...glassPanel(c), marginTop: SPACE.xs, padding: SPACE.sm, borderRadius: RADIUS.md },
+  noticeText: { ...TYPE.body, color: c.fg2 },
 }));

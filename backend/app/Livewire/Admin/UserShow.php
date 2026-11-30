@@ -2,12 +2,12 @@
 
 namespace App\Livewire\Admin;
 
+use App\Domain\Staff\CustomerSupportWalletAdjustmentAction;
 use App\Domain\Wallet\InsufficientWalletBalanceException;
-use App\Domain\Wallet\WalletService;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -49,7 +49,7 @@ class UserShow extends Component
             : "{$this->user->username} has been unbanned.");
     }
 
-    public function adjustWallet(WalletService $wallet): void
+    public function adjustWallet(CustomerSupportWalletAdjustmentAction $action): void
     {
         abort_unless(Auth::guard('staff')->user()->hasPermission('wallet.manage'), 403);
 
@@ -66,16 +66,23 @@ class UserShow extends Component
             : bcadd($this->adjustAmount, '0', 2);
 
         try {
-            $wallet->manualAdjust(
+            // Enforces the Customer Support role's 25-coin-per-user-per-day addition limit
+            // when the acting staff member holds that role; a no-op policy check for every
+            // other staff member, who still goes through the same WalletService::
+            // manualAdjust() underneath.
+            $action->execute(
                 $this->user,
                 $signedAmount,
                 $this->adjustBalance,
                 $this->adjustReason,
                 Auth::guard('staff')->user(),
-                (string) Str::uuid(),
             );
         } catch (InsufficientWalletBalanceException $exception) {
             $this->adjustError = $exception->getMessage();
+
+            return;
+        } catch (ValidationException $exception) {
+            $this->adjustError = collect($exception->errors())->flatten()->first();
 
             return;
         }
