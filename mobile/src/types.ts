@@ -4,6 +4,8 @@ export type User = {
   mobile: string;
   email?: string | null;
   state?: string | null;
+  /** Null until the player has uploaded a profile picture. */
+  avatar_url?: string | null;
   member_since?: string | null;
 };
 

@@ -29,7 +29,7 @@ class UserList extends Component
         $normalizedMobile = MobileNumber::isValid($term) ? MobileNumber::normalize($term) : null;
 
         $users = User::query()
-            ->with('wallet')
+            ->with(['wallet', 'avatarAsset'])
             ->when($term !== '', function ($query) use ($term, $normalizedMobile) {
                 $query->where(function ($q) use ($term, $normalizedMobile) {
                     $q->where('username', 'like', "%{$term}%")

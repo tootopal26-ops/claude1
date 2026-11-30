@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Profile\UpdateAvatarAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\UpdateAvatarRequest;
+use App\Http\Resources\UserResource;
 use App\Models\DepositOrder;
 use App\Models\TournamentResult;
 use Illuminate\Http\JsonResponse;
@@ -37,5 +40,24 @@ class ProfileController extends Controller
                 'deposits_count' => (int) (clone $deposits)->count(),
             ],
         ]);
+    }
+
+    /**
+     * Replaces the signed-in player's own profile picture — never any other user's; there is
+     * no user id in this route, only $request->user(). The response carries the fresh
+     * avatar_url immediately, so the app can show it without a second request.
+     */
+    public function updateAvatar(UpdateAvatarRequest $request, UpdateAvatarAction $action): JsonResponse
+    {
+        $user = $action->execute($request->user(), $request->file('avatar'));
+
+        return response()->json(['data' => new UserResource($user)]);
+    }
+
+    public function removeAvatar(Request $request, UpdateAvatarAction $action): JsonResponse
+    {
+        $user = $action->remove($request->user());
+
+        return response()->json(['data' => new UserResource($user)]);
     }
 }

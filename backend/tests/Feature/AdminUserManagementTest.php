@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Profile\UpdateAvatarAction;
 use App\Livewire\Admin\UserList;
 use App\Livewire\Admin\UserShow;
 use App\Models\Permission;
@@ -11,6 +12,8 @@ use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -130,6 +133,38 @@ class AdminUserManagementTest extends TestCase
         $this->actingAs($staff, 'staff')->get(route('staff.users.show', $player))
             ->assertOk()
             ->assertSee('viewable_player');
+    }
+
+    public function test_a_player_with_no_avatar_shows_the_default_initial_on_the_list_and_detail_page(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create(['username' => 'no_avatar_player']);
+
+        $this->actingAs($staff, 'staff')->get(route('staff.users.index'))
+            ->assertOk()
+            ->assertSee('no_avatar_player')
+            ->assertSee('>N<', false);
+
+        $this->actingAs($staff, 'staff')->get(route('staff.users.show', $player))
+            ->assertOk()
+            ->assertSee('>N<', false);
+    }
+
+    public function test_a_players_uploaded_avatar_appears_on_the_list_and_detail_page(): void
+    {
+        Storage::fake('public');
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create(['username' => 'has_avatar_player']);
+
+        app(UpdateAvatarAction::class)->execute($player, UploadedFile::fake()->image('me.jpg', 600, 600));
+
+        $avatarUrl = $player->refresh()->avatarUrl();
+        $this->assertNotNull($avatarUrl);
+
+        $this->actingAs($staff, 'staff')->get(route('staff.users.index'))->assertOk()->assertSee($avatarUrl, false);
+        $this->actingAs($staff, 'staff')->get(route('staff.users.show', $player))->assertOk()->assertSee($avatarUrl, false);
     }
 
     public function test_the_ban_button_is_hidden_without_users_ban_permission(): void

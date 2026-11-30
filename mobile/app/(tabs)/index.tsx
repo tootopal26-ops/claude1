@@ -143,7 +143,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.column, { width: contentWidth }]}>
-          <HomeHeader username={user.username} />
+          <HomeHeader username={user.username} avatarUrl={user.avatar_url} />
 
           <AdSlot placement="home_hero" />
 

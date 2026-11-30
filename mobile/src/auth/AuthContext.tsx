@@ -31,6 +31,9 @@ type AuthContextValue = {
   /** Check the saved session again after a boot error. */
   retryBoot: () => void;
   user: User | null;
+  /** Replaces the signed-in user's own record in memory (for example right after the server
+   *  confirms a profile picture change), without a round trip back to /auth/me. */
+  setUser: (user: User) => void;
   needsLegalAcceptance: boolean;
   outstandingLegalDocuments: LegalDocument[];
   refreshLegalStatus: () => Promise<void>;
@@ -123,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bootError,
       retryBoot,
       user,
+      setUser,
       needsLegalAcceptance,
       outstandingLegalDocuments,
       refreshLegalStatus,

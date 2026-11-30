@@ -40,11 +40,13 @@ type RequestOptions = {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, authenticated = true } = options;
+  // A FormData body (a file upload) must reach fetch untouched — stringifying it would send
+  // "[object FormData]", and setting Content-Type here would drop the multipart boundary the
+  // runtime generates for it.
+  const isFormData = body instanceof FormData;
 
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
-  };
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (!isFormData) headers['Content-Type'] = 'application/json';
 
   if (authenticated) {
     const token = await getToken();
@@ -56,7 +58,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
 
   const isJson = response.headers.get('content-type')?.includes('application/json');

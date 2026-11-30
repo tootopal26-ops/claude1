@@ -129,4 +129,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(DepositOrder::class);
     }
+
+    /**
+     * @return BelongsTo<StorageAsset, $this>
+     */
+    public function avatarAsset(): BelongsTo
+    {
+        return $this->belongsTo(StorageAsset::class, 'avatar_asset_id');
+    }
+
+    /** Null until the player has uploaded a profile picture — the app shows its own default
+     *  avatar (initials) in that case, never a broken image. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatarAsset?->publicUrl();
+    }
 }

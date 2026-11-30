@@ -18,13 +18,13 @@ import { WalletPill } from '../wallet/WalletPill';
  * bell. The red dot is the server's unread count, fetched each time Home is shown; a failed
  * fetch keeps the last known state rather than inventing one.
  */
-export function HomeHeader({ username }: { username: string }) {
+export function HomeHeader({ username, avatarUrl }: { username: string; avatarUrl?: string | null }) {
   const styles = useStyles();
   const unread = useUnreadCount();
 
   return (
     <View style={styles.row}>
-      <Avatar username={username} size={SIZE.avatarHeader} ring="home" pulse />
+      <Avatar username={username} uri={avatarUrl} size={SIZE.avatarHeader} ring="home" pulse />
       <View style={styles.text}>
         <Text style={styles.welcome} numberOfLines={1}>
           Welcome Back

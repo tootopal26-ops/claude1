@@ -87,6 +87,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('/sessions/{tokenId}', [SessionController::class, 'destroy']);
 
         Route::get('/profile/stats', [ProfileController::class, 'stats']);
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar']);
+        Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar']);
 
         Route::get('/referrals/me', [ReferralController::class, 'me']);
         Route::get('/referrals/history', [ReferralController::class, 'history']);

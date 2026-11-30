@@ -11,34 +11,44 @@
 <div>
     <x-ui.flash />
 
-    <x-ui.page-header
-        :title="$user->username"
-        :description="\App\Support\MobileNumber::format($user->mobile).' · '.$user->email.' · Joined '.$user->created_at->format('d M Y')"
-        :breadcrumbs="[
-            ['label' => 'Players', 'url' => portal_route('users.index')],
-            ['label' => $user->username],
-        ]"
-    >
-        <x-slot:actions>
-            @if ($user->is_banned)
-                <x-ui.badge status="banned" class="px-3 py-1 text-sm" />
-            @else
-                <x-ui.badge status="active" class="px-3 py-1 text-sm" />
-            @endif
+    <div class="mb-1 flex items-start gap-3">
+        @if ($user->avatarUrl())
+            <img src="{{ $user->avatarUrl() }}" alt="" class="mt-1 size-10 shrink-0 rounded-full object-cover">
+        @else
+            <span class="mt-1 flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand-text" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->username, 0, 1)) }}</span>
+        @endif
+        <div class="min-w-0 flex-1">
+            <x-ui.page-header
+                :title="$user->username"
+                :description="\App\Support\MobileNumber::format($user->mobile).' · '.$user->email.' · Joined '.$user->created_at->format('d M Y')"
+                :breadcrumbs="[
+                    ['label' => 'Players', 'url' => portal_route('users.index')],
+                    ['label' => $user->username],
+                ]"
+                class="mb-0"
+            >
+                <x-slot:actions>
+                    @if ($user->is_banned)
+                        <x-ui.badge status="banned" class="px-3 py-1 text-sm" />
+                    @else
+                        <x-ui.badge status="active" class="px-3 py-1 text-sm" />
+                    @endif
 
-            @if ($staff->hasPermission('users.ban'))
-                <x-ui.button
-                    wire:click="toggleBan"
-                    :variant="$user->is_banned ? 'outline' : 'danger-ghost'"
-                    size="sm"
-                    loading="toggleBan"
-                    :confirm="'Are you sure you want to '.($user->is_banned ? 'unban' : 'ban').' '.$user->username.'?'"
-                    :confirm-title="$user->is_banned ? 'Unban player' : 'Ban player'"
-                    :confirm-label="$user->is_banned ? 'Unban' : 'Ban'"
-                >{{ $user->is_banned ? 'Unban account' : 'Ban account' }}</x-ui.button>
-            @endif
-        </x-slot:actions>
-    </x-ui.page-header>
+                    @if ($staff->hasPermission('users.ban'))
+                        <x-ui.button
+                            wire:click="toggleBan"
+                            :variant="$user->is_banned ? 'outline' : 'danger-ghost'"
+                            size="sm"
+                            loading="toggleBan"
+                            :confirm="'Are you sure you want to '.($user->is_banned ? 'unban' : 'ban').' '.$user->username.'?'"
+                            :confirm-title="$user->is_banned ? 'Unban player' : 'Ban player'"
+                            :confirm-label="$user->is_banned ? 'Unban' : 'Ban'"
+                        >{{ $user->is_banned ? 'Unban account' : 'Ban account' }}</x-ui.button>
+                    @endif
+                </x-slot:actions>
+            </x-ui.page-header>
+        </div>
+    </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         @foreach ($balances as $balance)

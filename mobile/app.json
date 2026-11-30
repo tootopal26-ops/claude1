@@ -43,6 +43,14 @@
           "backgroundColor": "#0D0A12"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mini Max needs access to your photos to set your profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./plugins/withLevelPlay"
     ],
     "extra": {

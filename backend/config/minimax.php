@@ -153,6 +153,19 @@ return [
             'retention_days' => null,
             'view_permission' => 'leaderboards.manage',
         ],
+        // Player profile avatars. Served from the public disk, same as game cards and
+        // leaderboard banners; always re-encoded to WebP server-side (see
+        // App\Domain\Media\AvatarImageProcessor), never stored as uploaded, and always under
+        // 1 MB at the fixed square size it is resized to — 'max_size_kb' here is just the
+        // outer ceiling StorageService enforces on the already-compressed bytes it is handed.
+        'avatars' => [
+            'label' => 'Player profile avatars',
+            'disk' => 'public',
+            'max_size_kb' => 1024,
+            'allowed_mime_types' => ['image/webp'],
+            'retention_days' => null,
+            'view_permission' => null,
+        ],
         'staff_documents' => [
             'label' => 'Internal staff documents',
             'max_size_kb' => 10240,
