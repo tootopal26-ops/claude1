@@ -42,6 +42,7 @@ class PermissionSeeder extends Seeder
         ['key' => 'storage.manage', 'label' => 'Manage storage assets (retention, manual deletion, staff documents)', 'group' => 'Operations'],
         ['key' => 'deposit_bonus.manage', 'label' => 'Configure the first-deposit bonus and view its award history', 'group' => 'Operations'],
         ['key' => 'app_releases.manage', 'label' => 'Upload Android builds and choose the current release', 'group' => 'Operations'],
+        ['key' => 'app_intro.manage', 'label' => 'Manage the onboarding carousel shown before sign-in', 'group' => 'Operations'],
         ['key' => 'settings.manage', 'label' => 'Configure platform settings (age floor, jurisdiction, risk threshold)', 'group' => 'Operations'],
         ['key' => 'legal.manage', 'label' => 'Publish Terms & Conditions / Privacy Policy versions', 'group' => 'Legal'],
         ['key' => 'salary.view', 'label' => 'View staff salary ledgers', 'group' => 'Staff Salary'],

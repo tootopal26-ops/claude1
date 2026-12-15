@@ -202,6 +202,14 @@ return [
             'retention_days' => null,
             'view_permission' => 'leaderboards.manage',
         ],
+        'app_intro_slides' => [
+            'label' => 'App intro slides',
+            'disk' => 'public',
+            'max_size_kb' => 5120,
+            'allowed_mime_types' => ['image/jpeg', 'image/png', 'image/webp'],
+            'retention_days' => null,
+            'view_permission' => 'app_intro.manage',
+        ],
         // Player profile avatars. Served from the public disk, same as game cards and
         // leaderboard banners; always re-encoded to WebP server-side (see
         // App\Domain\Media\AvatarImageProcessor), never stored as uploaded, and always under

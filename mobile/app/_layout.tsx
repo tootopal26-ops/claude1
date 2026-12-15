@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '../src/ads/AdsContext';
 import { SoundProvider } from '../src/sound/SoundContext';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { AppIntroGate, useAppIntro } from '../src/components/AppIntroGate';
 import { LegalAcceptanceGate } from '../src/components/LegalAcceptanceGate';
 import { BootScreen } from '../src/components/layout/BootScreen';
 import { addPushTokenRefreshListener } from '../src/notifications/pushRegistration';
@@ -67,11 +68,13 @@ function usePushTokenRefresh() {
 /**
  * Decides what the app shows before any screen: the branded boot screen while the saved
  * sign-in is checked (or, if the server cannot be reached, the same screen with Retry), the
- * acceptance screen whenever a signed-in player has an outstanding legal document — real the
- * moment staff publish a revision to one they had accepted — and otherwise the navigator.
+ * onboarding carousel for a signed-out player who hasn't seen it yet, the acceptance screen
+ * whenever a signed-in player has an outstanding legal document — real the moment staff
+ * publish a revision to one they had accepted — and otherwise the navigator.
  */
 function AppGate() {
   const { user, isLoading, bootError, retryBoot, needsLegalAcceptance } = useAuth();
+  const appIntro = useAppIntro();
   // A font failing to load (fontError) isn't treated as fatal — the custom fonts are bundled
   // and already verified, so this is only a safety net against getting stuck on BootScreen.
   const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
@@ -80,8 +83,15 @@ function AppGate() {
     return <BootScreen error={bootError} onRetry={retryBoot} />;
   }
 
-  if ((isLoading && !user) || (!fontsLoaded && !fontError)) {
+  // A cached user skips BootScreen even while isLoading/appIntro.loading are still settling in
+  // the background (same optimistic-render rule as below) — onboarding is only ever a concern
+  // for a signed-out session, so a returning signed-in player never waits on either fetch.
+  if ((isLoading && !user) || (!fontsLoaded && !fontError) || (appIntro.loading && !user)) {
     return <BootScreen />;
+  }
+
+  if (!user && !appIntro.seen && appIntro.slides.length > 0) {
+    return <AppIntroGate slides={appIntro.slides} onDone={appIntro.markSeen} />;
   }
 
   if (user && needsLegalAcceptance) {

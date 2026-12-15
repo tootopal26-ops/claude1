@@ -172,6 +172,14 @@ export type LeaderboardBanner = {
   display_order: number;
 };
 
+export type AppIntroSlide = {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  display_order: number;
+};
+
 export type RedeemResult =
   | { message: string; error?: undefined; data: { coins: number; balance: Wallet } }
   /** HTTP 202: a valid code whose campaign needs one rewarded ad first; nothing is credited yet. */

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\LevelPlayCallbackController;
 use App\Http\Controllers\Api\V1\AdsController;
 use App\Http\Controllers\Api\V1\AdsEarningController;
 use App\Http\Controllers\Api\V1\AppConfigController;
+use App\Http\Controllers\Api\V1\AppIntroController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DailyRewardController;
 use App\Http\Controllers\Api\V1\DepositController;
@@ -35,6 +36,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
     Route::get('/legal/current', [LegalController::class, 'current']);
+    Route::get('/app-intro', [AppIntroController::class, 'index']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\StorageAssetDownloadController;
 use App\Http\Controllers\Admin\UpdateThemeModeController;
+use App\Livewire\Admin\AppIntroSlideForm;
+use App\Livewire\Admin\AppIntroSlideList;
 use App\Livewire\Admin\AppReleaseForm;
 use App\Livewire\Admin\AppReleaseList;
 use App\Livewire\Admin\AuditLogViewer;
@@ -154,6 +156,18 @@ $registerSharedAdminPages = function (string $portal): void {
         Route::get('/app-releases/create', AppReleaseForm::class)
             ->name('app-releases.create')
             ->middleware('permission:app_releases.manage');
+
+        Route::get('/app-intro', AppIntroSlideList::class)
+            ->name('app-intro.index')
+            ->middleware('permission:app_intro.manage');
+
+        Route::get('/app-intro/create', AppIntroSlideForm::class)
+            ->name('app-intro.create')
+            ->middleware('permission:app_intro.manage');
+
+        Route::get('/app-intro/{slide}/edit', AppIntroSlideForm::class)
+            ->name('app-intro.edit')
+            ->middleware('permission:app_intro.manage');
 
         Route::get('/notifications', NotificationHistory::class)
             ->name('notifications.index')
