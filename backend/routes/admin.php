@@ -30,6 +30,8 @@ use App\Livewire\Admin\PaymentSettings;
 use App\Livewire\Admin\PlatformSettingsEditor;
 use App\Livewire\Admin\PresetForm;
 use App\Livewire\Admin\PresetList;
+use App\Livewire\Admin\ProfileImageForm;
+use App\Livewire\Admin\ProfileImageList;
 use App\Livewire\Admin\ProfileSecurity;
 use App\Livewire\Admin\RedeemCodes;
 use App\Livewire\Admin\RedeemHistory;
@@ -304,6 +306,18 @@ $registerSharedAdminPages = function (string $portal): void {
         Route::get('/section-unlock-pricing', SectionUnlockPricing::class)
             ->name('section-unlock-pricing.index')
             ->middleware('permission:section_unlocks.manage');
+
+        Route::get('/profile-images', ProfileImageList::class)
+            ->name('profile-images.index')
+            ->middleware('permission:profile_images.manage');
+
+        Route::get('/profile-images/create', ProfileImageForm::class)
+            ->name('profile-images.create')
+            ->middleware('permission:profile_images.manage');
+
+        Route::get('/profile-images/{image}/edit', ProfileImageForm::class)
+            ->name('profile-images.edit')
+            ->middleware('permission:profile_images.manage');
 
         Route::get('/payment-settings', PaymentSettings::class)
             ->name('payment-settings')

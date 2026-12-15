@@ -295,6 +295,16 @@ export default function AccountScreen() {
         {avatarStep?.name === 'menu' && (
           <>
             <Button label="Choose photo" icon="upload" onPress={() => void pickAvatar()} disabled={avatarBusy} />
+            <Button
+              label="Choose from gallery"
+              variant="secondary"
+              icon="image"
+              onPress={() => {
+                closeAvatarSheet();
+                router.push('/profile-images');
+              }}
+              disabled={avatarBusy}
+            />
             {user.avatar_url ? (
               <Button label="Remove photo" variant="secondary" onPress={() => void confirmRemoveAvatar()} loading={avatarBusy} disabled={avatarBusy} />
             ) : null}

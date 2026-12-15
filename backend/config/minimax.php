@@ -223,6 +223,17 @@ return [
             'retention_days' => null,
             'view_permission' => null,
         ],
+        // The admin-curated gallery of pictures players can pick or buy as their avatar
+        // (see App\Domain\Profile\ProfileImageService). Same processor and output format
+        // as 'avatars' above, so the same size/type constraints apply.
+        'profile_images' => [
+            'label' => 'Profile picture gallery',
+            'disk' => 'public',
+            'max_size_kb' => 1024,
+            'allowed_mime_types' => ['image/webp'],
+            'retention_days' => null,
+            'view_permission' => 'profile_images.manage',
+        ],
         'staff_documents' => [
             'label' => 'Internal staff documents',
             'max_size_kb' => 10240,

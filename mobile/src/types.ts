@@ -180,6 +180,23 @@ export type AppIntroSlide = {
   display_order: number;
 };
 
+export type ProfileImageItem = {
+  id: number;
+  image_url: string | null;
+  /** Coins to unlock, from the backend; null while this picture is free. */
+  price_coins: number | null;
+  paid: boolean;
+  /** True when the picture is free or this player has already unlocked it. */
+  unlocked: boolean;
+  /** True when this picture is the player's avatar right now. */
+  selected: boolean;
+};
+
+export type ProfileImageUnlockResult = {
+  message: string;
+  data: { image: ProfileImageItem; charged: string; already_unlocked: boolean; balance: Wallet };
+};
+
 export type RedeemResult =
   | { message: string; error?: undefined; data: { coins: number; balance: Wallet } }
   /** HTTP 202: a valid code whose campaign needs one rewarded ad first; nothing is credited yet. */

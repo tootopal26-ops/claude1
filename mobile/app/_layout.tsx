@@ -151,6 +151,7 @@ function ThemedStack({ signedIn }: { signedIn: boolean }) {
         <Stack.Screen name="tournament/[id]/index" options={{ title: 'Tournament' }} />
         <Stack.Screen name="tournament/[id]/results" options={{ title: 'Results' }} />
         <Stack.Screen name="account" options={{ title: 'My Profile' }} />
+        <Stack.Screen name="profile-images" options={{ title: 'Profile pictures' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
         <Stack.Screen name="deposit" options={{ title: 'Add coins' }} />

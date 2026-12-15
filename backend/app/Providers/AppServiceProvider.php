@@ -80,6 +80,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(40)->by('section-unlock-ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('profile-image-unlock', fn (Request $request) => [
+            Limit::perMinute(10)->by('profile-image-unlock-user:'.($request->user()?->id ?? $request->ip())),
+            Limit::perMinute(40)->by('profile-image-unlock-ip:'.$request->ip()),
+        ]);
+
         // Livewire updates are separate requests from the page load. Re-apply
         // the portal boundary and the security-version check to them, so a page
         // left open can't be driven across the boundary, or keep acting after

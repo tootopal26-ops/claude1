@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\LeaderboardController;
 use App\Http\Controllers\Api\V1\LegalController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ProfileImageController;
 use App\Http\Controllers\Api\V1\RedeemController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SectionController;
@@ -91,6 +92,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/profile/stats', [ProfileController::class, 'stats']);
         Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar']);
         Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar']);
+
+        Route::get('/profile/images', [ProfileImageController::class, 'index']);
+        Route::post('/profile/images/{image}/select', [ProfileImageController::class, 'select']);
+        Route::post('/profile/images/{image}/unlock', [ProfileImageController::class, 'unlock'])->middleware('throttle:profile-image-unlock');
 
         Route::get('/referrals/me', [ReferralController::class, 'me']);
         Route::get('/referrals/history', [ReferralController::class, 'history']);
