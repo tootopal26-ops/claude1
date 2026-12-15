@@ -11,7 +11,11 @@
         : 'All time';
 @endphp
 <div>
-    <x-ui.page-header title="Profit & Loss" description="Real money movements only — successful deposits, paid withdrawals, and tournament entry fees/prizes/refunds from the existing database. Nothing here is estimated or invented." />
+    <x-ui.page-header
+        title="Profit & Loss"
+        description="Real money movements only — successful deposits, paid withdrawals, and tournament entry fees/prizes/refunds from the existing database. Nothing here is estimated or invented."
+        :breadcrumbs="[['label' => 'Dashboard', 'url' => portal_route('home')], ['label' => 'Profit & Loss']]"
+    />
 
     <x-ui.card class="mb-6">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -35,13 +39,18 @@
     </x-ui.card>
 
     <h2 class="mb-2 text-sm font-semibold text-fg">Profit & Loss summary</h2>
+    @if ($pnl['is_provisional'])
+        <x-ui.alert variant="warning" class="mb-4" title="Net Profit is provisional">
+            No business expenses have been recorded yet (<a href="{{ portal_route('business-expenses.index') }}" class="font-medium underline underline-offset-2">record one</a>). Net Profit below reflects tournament earnings and other verified revenue only, with no operating costs subtracted — treat it as incomplete until at least one expense is logged.
+        </x-ui.alert>
+    @endif
     <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <x-ui.stat
             label="A. Net tournament margin"
             :value="$coin($pnl['net_tournament_margin'])"
             coin
             :tone="$tone($pnl['net_tournament_margin'])"
-            hint="Entry fees collected − prize money paid − tournament refunds."
+            hint="Entry fees collected − prize money paid − tournament refunds. Completed/cancelled tournaments only."
         />
         <x-ui.stat
             label="B. Deposit vs withdrawal difference"
@@ -55,13 +64,28 @@
             :value="$coin($pnl['total_platform_earnings'])"
             coin
             :tone="$tone($pnl['total_platform_earnings'])"
-            hint="Tournament margin (A) + payment processing fees earned ({{ $coin($pnl['payment_fees_earned']) }} — not tracked in this system, see report)."
+            hint="Tournament margin (A) + other verified revenue ({{ $coin($pnl['other_verified_revenue']) }} — no genuine source, e.g. retained gateway fees, is tracked yet)."
         />
         <x-ui.stat
             label="D. Overall net margin"
             :value="$pnl['overall_net_margin_percent'] === null ? '—' : $pnl['overall_net_margin_percent'].'%'"
             :tone="$pnl['overall_net_margin_percent'] === null ? 'neutral' : $tone($pnl['overall_net_margin_percent'])"
             hint="Total platform earnings (C) ÷ entry fees collected × 100."
+        />
+        <x-ui.stat
+            label="E. Recorded business expenses"
+            :value="$coin($pnl['business_expenses'])"
+            coin
+            tone="danger"
+            :href="portal_route('business-expenses.index')"
+            hint="Real operating costs an admin recorded in this range. Never assumed from withdrawals."
+        />
+        <x-ui.stat
+            label="F. Net Profit"
+            :value="$coin($pnl['net_profit']).($pnl['is_provisional'] ? ' (provisional)' : '')"
+            coin
+            :tone="$tone($pnl['net_profit'])"
+            hint="Total platform earnings (C) − recorded business expenses (E). The true bottom line."
         />
     </div>
 
@@ -96,100 +120,19 @@
         <x-ui.stat label="Unique players participated" :value="$num($tournamentStats['unique_players'])" hint="Distinct players with a confirmed or refunded entry in range." />
     </div>
 
-    <x-ui.card title="Financial chart" description="Deposits, withdrawals, tournament entry collections, prize payouts and net tournament margin over time." class="mb-6" :x-data="'pnlChart('.\Illuminate\Support\Js::from($chart)->toHtml().')'">
-        @if (empty($chart['daily']))
-            <x-ui.empty-state icon="leaderboard" title="Nothing to chart yet" description="This range has no successful deposits, paid withdrawals or tournaments." />
-        @else
-            <div class="mb-3 flex flex-wrap gap-2">
-                <template x-for="opt in ['daily', 'weekly', 'monthly']" :key="opt">
-                    <button
-                        type="button"
-                        @click="g = opt"
-                        :class="g === opt ? 'bg-brand text-on-brand' : 'border border-line-strong text-fg hover:bg-surface-2'"
-                        class="h-8 rounded-lg px-3 text-xs font-medium capitalize transition-colors"
-                        x-text="opt"
-                    ></button>
-                </template>
-            </div>
-
-            <div class="relative h-56 w-full">
-                {{-- Five fixed series, bound individually rather than via x-for: a <template> inside <svg>
-                     does not clone reliably across the SVG namespace in every browser. --}}
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="h-full w-full overflow-visible">
-                    <line x1="0" :y1="zeroY()" x2="100" :y2="zeroY()" stroke="currentColor" class="text-line-strong" stroke-width="0.5" vector-effect="non-scaling-stroke" />
-                    <path :d="path('deposits')" fill="none" :stroke="colors.deposits" stroke-width="2" vector-effect="non-scaling-stroke" x-show="visible.deposits" />
-                    <path :d="path('withdrawals')" fill="none" :stroke="colors.withdrawals" stroke-width="2" vector-effect="non-scaling-stroke" x-show="visible.withdrawals" />
-                    <path :d="path('entry_fees')" fill="none" :stroke="colors.entry_fees" stroke-width="2" vector-effect="non-scaling-stroke" x-show="visible.entry_fees" />
-                    <path :d="path('prizes')" fill="none" :stroke="colors.prizes" stroke-width="2" vector-effect="non-scaling-stroke" x-show="visible.prizes" />
-                    <path :d="path('net_tournament_margin')" fill="none" :stroke="colors.net_tournament_margin" stroke-width="2" vector-effect="non-scaling-stroke" x-show="visible.net_tournament_margin" />
-                </svg>
-            </div>
-
-            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                <template x-for="key in keys" :key="key">
-                    <label class="inline-flex cursor-pointer select-none items-center gap-1.5">
-                        <input type="checkbox" x-model="visible[key]" class="sr-only">
-                        <span class="size-2.5 rounded-sm" :style="{ backgroundColor: colors[key] }" :class="visible[key] ? '' : 'opacity-30'"></span>
-                        <span :class="visible[key] ? 'text-fg' : 'text-fg-3 line-through'" x-text="labels[key]"></span>
-                    </label>
-                </template>
-            </div>
-        @endif
+    <x-ui.card title="Financial chart" description="Deposits, withdrawals, tournament entry collections, prize payouts and net tournament margin over time." class="mb-6">
+        <x-ui.line-chart
+            :data="$chart"
+            :series="[
+                ['key' => 'deposits', 'label' => 'Deposits', 'color' => 'var(--mm-success)'],
+                ['key' => 'withdrawals', 'label' => 'Withdrawals', 'color' => 'var(--mm-danger)'],
+                ['key' => 'entry_fees', 'label' => 'Entry collections', 'color' => 'var(--mm-info)'],
+                ['key' => 'prizes', 'label' => 'Prize payouts', 'color' => 'var(--mm-warning)'],
+                ['key' => 'net_tournament_margin', 'label' => 'Net tournament margin', 'color' => 'var(--mm-brand)'],
+            ]"
+            empty-description="This range has no successful deposits, paid withdrawals or tournaments."
+        />
     </x-ui.card>
-
-    <script>
-        document.addEventListener('alpine:init', () => {
-            Alpine.data('pnlChart', (chart) => ({
-                g: 'daily',
-                visible: { deposits: true, withdrawals: true, entry_fees: true, prizes: true, net_tournament_margin: true },
-                data: chart,
-                colors: { deposits: 'var(--mm-success)', withdrawals: 'var(--mm-danger)', entry_fees: 'var(--mm-info)', prizes: 'var(--mm-warning)', net_tournament_margin: 'var(--mm-brand)' },
-                labels: { deposits: 'Deposits', withdrawals: 'Withdrawals', entry_fees: 'Entry collections', prizes: 'Prize payouts', net_tournament_margin: 'Net tournament margin' },
-                get points() {
-                    return this.data[this.g] ?? [];
-                },
-                get keys() {
-                    return Object.keys(this.labels);
-                },
-                scale() {
-                    let min = 0;
-                    let max = 0;
-                    for (const row of this.points) {
-                        for (const k of this.keys) {
-                            if (!this.visible[k]) continue;
-                            const v = parseFloat(row[k]);
-                            min = Math.min(min, v);
-                            max = Math.max(max, v);
-                        }
-                    }
-                    if (min === max) {
-                        max = min + 1;
-                    }
-                    const pad = (max - min) * 0.08;
-                    return { min: min - pad, max: max + pad };
-                },
-                y(v) {
-                    const { min, max } = this.scale();
-                    return (100 - ((v - min) / (max - min)) * 100).toFixed(2);
-                },
-                path(key) {
-                    const pts = this.points;
-                    if (pts.length <= 1) return '';
-                    return pts.map((row, i) => {
-                        const x = (i / (pts.length - 1) * 100).toFixed(2);
-                        const point = (i === 0 ? 'M' : 'L') + x + ',' + this.y(parseFloat(row[key]));
-                        return point;
-                    }).join(' ');
-                },
-                zeroY() {
-                    const { min, max } = this.scale();
-                    if (min >= 0) return '100';
-                    if (max <= 0) return '0';
-                    return this.y(0);
-                },
-            }));
-        });
-    </script>
 
     <h2 class="mb-2 text-sm font-semibold text-fg">Tournament-wise revenue and prize distribution</h2>
     <x-ui.table label="Tournaments">

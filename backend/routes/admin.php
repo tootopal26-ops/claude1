@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\AppReleaseForm;
 use App\Livewire\Admin\AppReleaseList;
 use App\Livewire\Admin\AuditLogViewer;
+use App\Livewire\Admin\BusinessExpenseForm;
+use App\Livewire\Admin\BusinessExpenseList;
 use App\Livewire\Admin\CustomerSupportActivity;
 use App\Livewire\Admin\CustomerSupportSettings;
 use App\Livewire\Admin\DepositBonusSettings;
@@ -256,6 +258,18 @@ $registerSharedAdminPages = function (string $portal): void {
         Route::get('/reports/profit-loss', ProfitAndLoss::class)
             ->name('reports.profit-loss')
             ->middleware('permission:reports.view');
+
+        Route::get('/business-expenses', BusinessExpenseList::class)
+            ->name('business-expenses.index')
+            ->middleware('permission:reports.manage');
+
+        Route::get('/business-expenses/create', BusinessExpenseForm::class)
+            ->name('business-expenses.create')
+            ->middleware('permission:reports.manage');
+
+        Route::get('/business-expenses/{expense}/edit', BusinessExpenseForm::class)
+            ->name('business-expenses.edit')
+            ->middleware('permission:reports.manage');
 
         Route::get('/redeem-codes', RedeemCodes::class)
             ->name('redeem-codes.index')

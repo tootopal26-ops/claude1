@@ -1,5 +1,9 @@
 <div>
-    <x-ui.page-header title="Withdrawals" description="Payout requests from players, from review through to settlement." />
+    <x-ui.page-header
+        title="Withdrawals"
+        description="Payout requests from players, from review through to settlement."
+        :breadcrumbs="($from || $to) ? [['label' => 'Dashboard', 'url' => portal_route('home')], ['label' => 'Withdrawals']] : []"
+    />
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
         <div class="w-full sm:w-56">

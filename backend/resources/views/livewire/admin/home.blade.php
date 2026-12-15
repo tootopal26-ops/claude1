@@ -2,16 +2,191 @@
     <x-ui.page-header
         :title="$isAdminConsole ? 'Dashboard' : 'Your workspace'"
         :description="$isAdminConsole
-            ? 'Live operational overview — only real platform data.'
+            ? 'Live financial analytics — every figure from real, verified database records. Nothing here is estimated or invented.'
             : 'Welcome back, '.$user->display_name.'. Here is what you can work on.'"
     />
+
+    @if ($isAdminConsole)
+        @php
+            $coin = fn ($value) => number_format((float) $value, 2);
+            $num = fn ($value) => number_format((int) $value);
+            $pnl = $dashboard['pnl'];
+            $deposits = $dashboard['deposits'];
+            $withdrawals = $dashboard['withdrawals'];
+            $usersStats = $dashboard['users'];
+            $referrals = $dashboard['referrals'];
+            $previous = $dashboard['previous'];
+
+            $pct = function (string $current, ?string $previous) {
+                if ($previous === null || bccomp($previous, '0.00', 2) === 0) {
+                    return null;
+                }
+                $diff = bcsub($current, $previous, 4);
+
+                return round((float) bcdiv(bcmul($diff, '100', 4), $previous, 4), 1);
+            };
+
+            $vsLabel = function (?float $change) {
+                if ($change === null) {
+                    return 'No comparable prior period.';
+                }
+
+                return ($change >= 0 ? '+' : '').number_format($change, 1).'% vs previous period';
+            };
+
+            $rangeLabel = $rangeStart && $rangeEnd
+                ? $rangeStart->copy()->timezone('Asia/Kolkata')->format('d M Y').' – '.$rangeEnd->copy()->timezone('Asia/Kolkata')->format('d M Y')
+                : 'All time';
+
+            // Deposits/withdrawals drill-through preserves the exact resolved window and pins
+            // the status filter to the one the card's own total actually reflects (success/paid)
+            // — never the unfiltered list, which would show a different total than the card.
+            $depositHref = portal_route('deposits.index', array_filter([
+                'statusFilter' => 'success',
+                'from' => $rangeStart?->toISOString(),
+                'to' => $rangeEnd?->toISOString(),
+            ]));
+            $withdrawalHref = portal_route('withdrawals.index', array_filter([
+                'statusFilter' => 'paid',
+                'from' => $rangeStart?->toISOString(),
+                'to' => $rangeEnd?->toISOString(),
+            ]));
+            $profitHref = $rangeStart && $rangeEnd
+                ? portal_route('reports.profit-loss', [
+                    'range' => 'custom',
+                    'customFrom' => $rangeStart->copy()->timezone('Asia/Kolkata')->toDateString(),
+                    'customTo' => $rangeEnd->copy()->subSecond()->timezone('Asia/Kolkata')->toDateString(),
+                ])
+                : portal_route('reports.profit-loss', ['range' => 'all_time']);
+        @endphp
+
+        <x-ui.card class="mb-6">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <x-ui.select label="Date range" wire:model.live="range">
+                    @foreach ($ranges as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </x-ui.select>
+                @if ($range === 'custom')
+                    <x-ui.input label="From" type="date" wire:model="customFrom" />
+                    <x-ui.input label="To" type="date" wire:model="customTo" />
+                    <div class="flex items-end">
+                        <x-ui.button wire:click="applyCustomRange" loading="applyCustomRange">Apply</x-ui.button>
+                    </div>
+                @endif
+            </div>
+            @if ($rangeError)
+                <x-ui.alert variant="danger" class="mt-3">{{ $rangeError }}</x-ui.alert>
+            @endif
+            <p class="mt-3 text-xs text-fg-3">Showing {{ $rangeLabel }} (Asia/Kolkata).</p>
+        </x-ui.card>
+
+        @if ($pnl['is_provisional'])
+            <x-ui.alert variant="warning" class="mb-6" title="Net Profit is provisional">
+                No business expenses have been recorded yet. <a href="{{ portal_route('business-expenses.index') }}" class="font-medium underline underline-offset-2">Record one</a> — until then, Net Profit reflects tournament earnings only, with no operating costs subtracted.
+            </x-ui.alert>
+        @endif
+
+        <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <x-ui.stat
+                label="Total users"
+                :value="$num($usersStats['total'])"
+                icon="users"
+                tone="info"
+                :href="portal_route('users.index')"
+                :hint="'+'.$num($usersStats['new_in_period']).' new in this period'"
+            />
+            <x-ui.stat
+                label="Total active users"
+                :value="$num($usersStats['active'])"
+                icon="users"
+                tone="brand"
+                :href="portal_route('users.index')"
+                hint="Tournament play or a verified transaction, this period."
+            />
+            <x-ui.stat
+                label="Total deposit amount"
+                :value="$coin($deposits['total_amount'])"
+                coin
+                tone="success"
+                :href="$depositHref"
+                :hint="$num($deposits['successful_count']).' successful · '.$vsLabel($pct($deposits['total_amount'], $previous['deposits_total'] ?? null))"
+            />
+            <x-ui.stat
+                label="Total withdrawal amount"
+                :value="$coin($withdrawals['total_amount'])"
+                coin
+                tone="danger"
+                :href="$withdrawalHref"
+                :hint="$num($withdrawals['successful_count']).' paid · '.$vsLabel($pct($withdrawals['total_amount'], $previous['withdrawals_total'] ?? null))"
+            />
+            <x-ui.stat
+                label="Total profit"
+                :value="$coin($pnl['net_profit']).($pnl['is_provisional'] ? ' (provisional)' : '')"
+                coin
+                :tone="bccomp($pnl['net_profit'], '0.00', 2) > 0 ? 'success' : (bccomp($pnl['net_profit'], '0.00', 2) < 0 ? 'danger' : 'neutral')"
+                :href="$profitHref"
+                :hint="$vsLabel($pct($pnl['net_profit'], $previous['net_profit'] ?? null))"
+            />
+            <x-ui.stat
+                label="Total referrals"
+                :value="$num($referrals['registrations'])"
+                icon="users"
+                tone="info"
+                :href="portal_route('referrals.history')"
+                :hint="$coin($referrals['coins_distributed']).' coins distributed · '.$vsLabel($pct((string) $referrals['registrations'], isset($previous['referrals_count']) ? (string) $previous['referrals_count'] : null))"
+            />
+            <x-ui.stat
+                label="Today's deposits"
+                :value="$coin($deposits['today_amount'])"
+                coin
+                tone="success"
+                :href="portal_route('deposits.index', ['statusFilter' => 'success'])"
+                :hint="$num($deposits['today_count']).' successful order(s) today — independent of the filter above.'"
+            />
+            <x-ui.stat
+                label="Today's withdrawals"
+                :value="$coin($withdrawals['today_amount'])"
+                coin
+                tone="danger"
+                :href="portal_route('withdrawals.index', ['statusFilter' => 'paid'])"
+                :hint="$num($withdrawals['today_count']).' paid today — independent of the filter above.'"
+            />
+        </div>
+
+        <x-ui.card title="Deposits, withdrawals & tournament revenue" description="Reacts to the date filter above." class="mb-6">
+            <x-ui.line-chart
+                :data="$moneyChart"
+                :series="[
+                    ['key' => 'deposits', 'label' => 'Deposits', 'color' => 'var(--mm-success)'],
+                    ['key' => 'withdrawals', 'label' => 'Withdrawals', 'color' => 'var(--mm-danger)'],
+                    ['key' => 'entry_fees', 'label' => 'Tournament revenue', 'color' => 'var(--mm-info)'],
+                    ['key' => 'prizes', 'label' => 'Prize money distributed', 'color' => 'var(--mm-warning)'],
+                    ['key' => 'net_tournament_margin', 'label' => 'Net profit trend', 'color' => 'var(--mm-brand)'],
+                ]"
+                empty-description="This range has no successful deposits, paid withdrawals or settled tournaments."
+            />
+        </x-ui.card>
+
+        <x-ui.card title="New user & referral registrations" description="Reacts to the date filter above." class="mb-6">
+            <x-ui.line-chart
+                :data="$registrationChart"
+                :series="[
+                    ['key' => 'new_registrations', 'label' => 'New registrations', 'color' => 'var(--mm-brand)'],
+                    ['key' => 'referral_registrations', 'label' => 'Referral registrations', 'color' => 'var(--mm-info)'],
+                ]"
+                :granularity="false"
+                empty-description="No registrations in this range."
+            />
+        </x-ui.card>
+    @endif
 
     @if ($sections->isEmpty())
         <x-ui.card>
             <x-ui.empty-state icon="shield" title="No sections available" description="Your account doesn't have access to any section yet. Contact an administrator to have a permission preset assigned." />
         </x-ui.card>
     @else
-        @if (count($stats))
+        @if (! $isAdminConsole && count($stats))
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 {{ [1 => 'xl:grid-cols-1', 2 => 'xl:grid-cols-2', 3 => 'xl:grid-cols-3', 4 => 'xl:grid-cols-4'][count($stats)] ?? 'xl:grid-cols-5' }}">
                 @foreach ($stats as $stat)
                     <x-ui.stat :label="$stat['label']" :value="$stat['value']" :hint="$stat['hint']" :icon="$stat['icon']" :tone="$stat['tone']" :href="$stat['href']" />

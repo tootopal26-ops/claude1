@@ -1,5 +1,9 @@
 <div>
-    <x-ui.page-header title="Deposits" description="Payment orders players have started, with the gateway's verdict on each.">
+    <x-ui.page-header
+        title="Deposits"
+        description="Payment orders players have started, with the gateway's verdict on each."
+        :breadcrumbs="($from || $to) ? [['label' => 'Dashboard', 'url' => portal_route('home')], ['label' => 'Deposits']] : []"
+    >
         <x-slot:actions>
             @if (auth('staff')->user()->hasPermission('payments.manage'))
                 <x-ui.button :href="portal_route('payment-settings')" variant="outline" icon="settings">Payment settings</x-ui.button>

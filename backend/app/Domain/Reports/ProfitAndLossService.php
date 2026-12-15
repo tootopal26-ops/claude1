@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Models\BusinessExpense;
 use App\Models\DepositOrder;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
@@ -97,6 +98,24 @@ class ProfitAndLossService
             ? round((float) bcdiv(bcmul($totalPlatformEarnings, '100', 4), $tournaments['entry_fees_collected'], 4), 2)
             : null;
 
+        // The Admin Dashboard's exact formula: Net Profit = Actual Tournament Earnings + Other
+        // Verified Platform Revenue − Actual Business Expenses. "Other verified revenue" has no
+        // genuine tracked source yet (no retained gateway fees or similar are recorded anywhere),
+        // so it is reported as zero rather than invented. Business expenses only ever come from
+        // what an admin actually recorded in business_expenses — never from assuming every
+        // withdrawal is a cost. As long as nobody has ever recorded one, the figure is flagged
+        // provisional so it is never mistaken for a complete number.
+        $otherVerifiedRevenue = '0.00';
+        // expense_date is a plain calendar date (no time component), so the UTC instants above
+        // have to be read back as Asia/Kolkata dates before comparing — otherwise a UTC
+        // midnight-crossing (IST is UTC+5:30) would silently shift every boundary by a day.
+        $businessExpenses = $this->money(BusinessExpense::query()
+            ->when($start !== null, fn ($q) => $q->where('expense_date', '>=', $start->copy()->timezone('Asia/Kolkata')->toDateString()))
+            ->when($end !== null, fn ($q) => $q->where('expense_date', '<', $end->copy()->timezone('Asia/Kolkata')->toDateString()))
+            ->sum('amount'));
+        $netProfit = bcsub(bcadd($netTournamentMargin, $otherVerifiedRevenue, 2), $businessExpenses, 2);
+        $isProvisional = BusinessExpense::query()->doesntExist();
+
         return [
             'range' => ['start' => $start, 'end' => $end],
             'deposits' => $deposits,
@@ -108,6 +127,10 @@ class ProfitAndLossService
                 'payment_fees_earned' => $paymentFeesEarned,
                 'total_platform_earnings' => $totalPlatformEarnings,
                 'overall_net_margin_percent' => $overallNetMarginPercent,
+                'other_verified_revenue' => $otherVerifiedRevenue,
+                'business_expenses' => $businessExpenses,
+                'net_profit' => $netProfit,
+                'is_provisional' => $isProvisional,
             ],
         ];
     }
@@ -189,19 +212,25 @@ class ProfitAndLossService
      */
     private function tournamentStats(?Carbon $start, ?Carbon $end): array
     {
+        // Only a tournament that has actually settled (completed, or cancelled-and-refunded) may
+        // contribute to the profit figures below — an upcoming or still-ongoing tournament's
+        // already-confirmed entry fees are real money in hand, but not yet "earned", so they
+        // must not inflate Tournament Earnings before the event has concluded.
+        $settled = fn ($q) => $this->applyRange($q, $start, $end, 'scheduled_start_at')->whereIn('status', ['completed', 'cancelled']);
+
         $entryFeesCollected = $this->money(TournamentEntry::query()
             ->whereIn('status', ['confirmed', 'refunded'])
-            ->whereHas('tournament', fn ($q) => $this->applyRange($q, $start, $end, 'scheduled_start_at'))
+            ->whereHas('tournament', $settled)
             ->sum('entry_fee_paid'));
 
         $refunds = $this->money(TournamentEntry::query()
             ->where('status', 'refunded')
-            ->whereHas('tournament', fn ($q) => $this->applyRange($q, $start, $end, 'scheduled_start_at'))
+            ->whereHas('tournament', $settled)
             ->sum('entry_fee_paid'));
 
         $prizeDistributed = $this->money(TournamentResult::query()
             ->whereNull('superseded_by_id')
-            ->whereHas('tournament', fn ($q) => $this->applyRange($q, $start, $end, 'scheduled_start_at'))
+            ->whereHas('tournament', $settled)
             ->sum('prize_awarded'));
 
         $completedQuery = Tournament::query()->where('status', 'completed');
@@ -298,8 +327,11 @@ class ProfitAndLossService
         $deposits = $this->sumByDay(DepositOrder::query()->where('status', 'success'), 'paid_at', 'amount', $rangeStart, $rangeEnd);
         $withdrawals = $this->sumByDay(WithdrawalRequest::query()->where('status', 'paid'), 'settled_at', 'amount', $rangeStart, $rangeEnd);
 
+        // Same "settled only" rule as tournamentStats() — an in-flight tournament's collected
+        // entry fees don't appear on this chart's net margin line until it has concluded.
         $tournamentIds = Tournament::query()
             ->whereBetween('scheduled_start_at', [$rangeStart, $rangeEnd])
+            ->whereIn('status', ['completed', 'cancelled'])
             ->pluck('id');
 
         $entryFeesByTournamentDay = $this->tournamentDayMap($tournamentIds);

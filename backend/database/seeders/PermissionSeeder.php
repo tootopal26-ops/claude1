@@ -48,6 +48,7 @@ class PermissionSeeder extends Seeder
         ['key' => 'salary.approve', 'label' => 'Approve staff salary payments', 'group' => 'Staff Salary'],
         ['key' => 'salary.manage', 'label' => 'Configure staff salary rules', 'group' => 'Staff Salary'],
         ['key' => 'reports.view', 'label' => 'View reports', 'group' => 'Reports & Audit'],
+        ['key' => 'reports.manage', 'label' => 'Record business expenses used in profit calculations', 'group' => 'Reports & Audit'],
         ['key' => 'audit_logs.view', 'label' => 'View audit logs and suspicious activity', 'group' => 'Reports & Audit'],
         ['key' => 'games.manage', 'label' => 'Manage tournament game cards (home-screen images and order)', 'group' => 'Tournaments'],
         ['key' => 'redeem_codes.manage', 'label' => 'Create and manage redeem-code campaigns', 'group' => 'Wallet & Payments'],

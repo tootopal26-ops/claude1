@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\DepositOrder;
+use App\Models\Game;
 use App\Models\Permission;
 use App\Models\PermissionPreset;
-use App\Models\RiskAlert;
 use App\Models\StaffUser;
 use App\Models\Tournament;
+use App\Models\TournamentEntry;
 use App\Models\User;
 use App\Models\WithdrawalRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,22 +34,42 @@ class AdminDashboardTest extends TestCase
         return StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
     }
 
-    public function test_the_admin_console_reports_real_counts(): void
+    /**
+     * The Admin portal's home page is the Section 1 financial analytics dashboard (real
+     * deposit, withdrawal and tournament-profit figures) — never the generic permission-gated
+     * stat cards the legacy Staff portal still shows below.
+     */
+    public function test_the_admin_console_shows_real_financial_analytics(): void
     {
-        Tournament::factory()->count(2)->create(['status' => 'upcoming']);
-        Tournament::factory()->create(['status' => 'ongoing']);
-        Tournament::factory()->create(['status' => 'completed']);
-        User::factory()->count(3)->create();
-        RiskAlert::create(['type' => 'manual_adjustment', 'risk_level' => 'medium', 'details' => []]);
-
         $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $player = User::factory()->create();
+
+        DepositOrder::create(['user_id' => $player->id, 'amount' => '500.00', 'our_order_id' => 'DASH1', 'provider' => 'alpha_upi', 'status' => 'success', 'paid_at' => now()]);
+        WithdrawalRequest::create(['user_id' => $player->id, 'amount' => '120.00', 'upi_id' => 'a@upi', 'status' => 'paid', 'settled_at' => now()]);
+
+        $game = Game::factory()->create();
+        $tournament = Tournament::factory()->for($game)->create(['entry_fee' => 50, 'status' => 'completed', 'scheduled_start_at' => now()]);
+        TournamentEntry::factory()->for($tournament)->create(['entry_fee_paid' => 50, 'status' => 'confirmed', 'user_id' => $player->id]);
 
         $this->actingAs($admin, 'staff')->get(route('admin.home'))
             ->assertOk()
             ->assertSee('Admin Console')
-            ->assertSeeInOrder(['Active tournaments', '3', '2 upcoming · 1 live'])
-            ->assertSeeInOrder(['Registered players', '3'])
-            ->assertSeeInOrder(['Open risk alerts', '1', 'Awaiting review']);
+            ->assertSee('Total users')
+            ->assertSeeInOrder(['Total deposit amount', '500.00'])
+            ->assertSeeInOrder(['Total withdrawal amount', '120.00'])
+            ->assertSee('Total profit')
+            ->assertSee('Net Profit is provisional');
+    }
+
+    public function test_the_admin_console_hides_the_legacy_permission_gated_stat_cards(): void
+    {
+        Tournament::factory()->create(['status' => 'upcoming']);
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+
+        $this->actingAs($admin, 'staff')->get(route('admin.home'))
+            ->assertOk()
+            ->assertDontSee('Active tournaments')
+            ->assertDontSee('Open risk alerts');
     }
 
     public function test_pending_withdrawals_are_counted_and_listed_under_needs_attention(): void

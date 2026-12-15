@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Admin;
 
+use App\Domain\Reports\DashboardAnalyticsService;
+use App\Domain\Reports\DashboardDateRange;
+use App\Domain\Reports\ProfitAndLossService;
 use App\Models\AuditLog;
 use App\Models\DepositOrder;
 use App\Models\RiskAlert;
@@ -14,6 +17,7 @@ use App\Support\Portal;
 use App\View\AdminNavigation;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -35,6 +39,36 @@ use Livewire\Component;
 class Home extends Component
 {
     /**
+     * The Main Admin Panel's Section 1 — real financial analytics, Asia/Kolkata date-filtered.
+     * Only ever populated for the Admin portal (every account there is a super-admin); the
+     * legacy Staff portal keeps the original permission-gated stat cards below.
+     */
+    #[Url]
+    public string $range = 'this_month';
+
+    #[Url]
+    public string $customFrom = '';
+
+    #[Url]
+    public string $customTo = '';
+
+    public ?string $rangeError = null;
+
+    public function updatingRange(): void
+    {
+        $this->rangeError = null;
+    }
+
+    public function applyCustomRange(): void
+    {
+        $this->rangeError = null;
+
+        if ($this->customFrom === '' || $this->customTo === '') {
+            $this->rangeError = 'Choose both a start and an end date.';
+        }
+    }
+
+    /**
      * A Staff Management account (role not null) has its own dedicated dashboard — this page
      * forwards it there immediately rather than showing the generic Admin/Staff Portal view
      * built for permission-preset staff.
@@ -49,10 +83,11 @@ class Home extends Component
         }
     }
 
-    public function render()
+    public function render(DashboardAnalyticsService $dashboard, ProfitAndLossService $reports)
     {
         /** @var StaffUser $user */
         $user = Auth::guard('staff')->user();
+        $isAdminConsole = (bool) $user->is_super_admin;
 
         $groups = AdminNavigation::forUser($user);
         $sections = collect($groups)
@@ -166,15 +201,40 @@ class Home extends Component
             ->limit(8)
             ->get();
 
+        $dashboard_ = null;
+        $moneyChart = null;
+        $registrationChart = null;
+        $rangeStart = null;
+        $rangeEnd = null;
+
+        if ($isAdminConsole) {
+            try {
+                [$rangeStart, $rangeEnd] = DashboardDateRange::resolve($this->range, $this->customFrom ?: null, $this->customTo ?: null);
+            } catch (\InvalidArgumentException $exception) {
+                $this->rangeError ??= $exception->getMessage();
+                [$rangeStart, $rangeEnd] = DashboardDateRange::resolve('this_month', null, null);
+            }
+
+            $dashboard_ = $dashboard->summary($this->range, $rangeStart, $rangeEnd);
+            $registrationChart = $dashboard->registrationSeries($rangeStart, $rangeEnd);
+            $moneyChart = $reports->chartSeries($rangeStart, $rangeEnd);
+        }
+
         return view('livewire.admin.home', [
             'user' => $user,
-            'isAdminConsole' => (bool) $user->is_super_admin,
+            'isAdminConsole' => $isAdminConsole,
             'sections' => $sections,
             'stats' => $stats,
             'attention' => $attention,
             'upcomingTournaments' => $upcomingTournaments,
             'activity' => $activity,
             'canSeeAllActivity' => $canSeeAllActivity,
+            'dashboard' => $dashboard_,
+            'moneyChart' => $moneyChart,
+            'registrationChart' => $registrationChart,
+            'rangeStart' => $rangeStart,
+            'rangeEnd' => $rangeEnd,
+            'ranges' => DashboardDateRange::OPTIONS,
         ]);
     }
 }
