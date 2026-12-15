@@ -8,18 +8,18 @@ use App\Models\StaffSalaryEvent;
 use App\Models\StaffSalarySettlement;
 use App\Models\StaffUser;
 use App\Models\Tournament;
+use App\View\StaffPortalNavigation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * A Worker sees and may act on only the tournaments assigned to them (StaffUser::
- * tournamentAssignments) — every method here re-checks the assignment itself, not just the
- * worker.dashboard permission, since that permission alone would let a Worker call this on any
+ * The Worker portal's home page (worker.{root}/home). A Worker sees and may act on
+ * only the tournaments assigned to them (StaffUser::tournamentAssignments) — every
+ * method here re-checks the assignment itself, not just the worker.dashboard
+ * permission, since that permission alone would let a Worker call this on any
  * tournament ID by guessing it.
  */
-#[Layout('components.layouts.admin')]
 class WorkerDashboard extends Component
 {
     public ?int $publishingTournamentId = null;
@@ -151,6 +151,10 @@ class WorkerDashboard extends Component
             'pendingSalary' => $pending,
             'paidSalary' => $paid,
             'eligibleActions' => $eligibleActions,
+        ])->layout('components.layouts.admin', [
+            'navGroups' => StaffPortalNavigation::worker(),
+            'portalLabel' => 'Worker Portal',
+            'roleLabel' => 'Worker',
         ]);
     }
 }

@@ -8,7 +8,6 @@
             <div class="flex flex-wrap gap-2">
                 <x-ui.button :href="portal_route('users.index')" variant="secondary" size="sm" icon="users">User Management</x-ui.button>
                 <x-ui.button :href="portal_route('tournaments.index')" variant="secondary" size="sm" icon="tournaments">Tournament Management ({{ $upcomingTournaments }} upcoming · {{ $ongoingTournaments }} live)</x-ui.button>
-                <x-ui.button :href="portal_route('tournament-games.index')" variant="secondary" size="sm" icon="image">Tournament Games</x-ui.button>
                 <x-ui.button :href="portal_route('templates.index')" variant="secondary" size="sm" icon="calendar">Recurring Templates</x-ui.button>
                 <x-ui.button :href="portal_route('withdrawals.index')" variant="secondary" size="sm" icon="withdrawal">Withdrawal Management ({{ $pendingWithdrawals }} pending)</x-ui.button>
                 <x-ui.button :href="portal_route('notifications.create')" variant="secondary" size="sm" icon="notifications">Send Notification</x-ui.button>

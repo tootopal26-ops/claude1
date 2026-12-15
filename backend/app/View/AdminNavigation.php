@@ -6,15 +6,18 @@ use App\Models\StaffUser;
 use App\Support\Portal;
 
 /**
- * The one catalog of Admin/Staff navigation. The sidebar, the dashboard's
- * section cards and the header's "where am I" context all read from here, so
- * a new route needs adding in exactly one place.
+ * The navigation catalog for the Admin portal and the legacy (permission-
+ * preset) Staff portal only — the four role-scoped staff portals
+ * (Manager/Worker/Result Updater/Customer Support) each have their own
+ * small, independent navigation instead (see e.g.
+ * App\View\ManagerNavigation), not a filtered view of this one, since each
+ * shows only the handful of tools its role actually has.
  *
  * The catalog is written with the Admin portal's route names (admin.*);
  * forUser() re-targets every route and active-pattern to the account's own
- * portal (admin.* or staff.*). Filtering by permission here only decides what
- * is *shown*. Every route still carries its own `portal:` and `permission:`
- * middleware, which remain the authority.
+ * portal (admin.* or staff.*, the legacy portal). Filtering by permission
+ * here only decides what is *shown*. Every route still carries its own
+ * `portal:` and `permission:` middleware, which remain the authority.
  */
 class AdminNavigation
 {
@@ -58,16 +61,12 @@ class AdminNavigation
             [
                 'label' => 'Team Management',
                 'items' => [
-                    ['label' => 'Staff', 'route' => 'admin.staff.index', 'icon' => 'user', 'permission' => 'staff.manage', 'active' => ['admin.staff.*'], 'description' => 'Staff accounts and their access.'],
-                    ['label' => 'Staff Management', 'route' => 'admin.staff-management.index', 'icon' => 'users', 'permission' => 'staff.manage', 'active' => ['admin.staff-management.*'], 'description' => 'Manager, Worker, Result Maker and Customer Support accounts.'],
-                    ['label' => 'Permission Presets', 'route' => 'admin.presets.index', 'icon' => 'presets', 'permission' => 'staff.manage', 'active' => ['admin.presets.*'], 'description' => 'Reusable sets of permissions.'],
+                    ['label' => 'Staff', 'route' => 'admin.staff.index', 'icon' => 'user', 'permission' => 'staff.manage', 'active' => ['admin.staff.*'], 'description' => 'Legacy permission-preset staff accounts and their access.'],
+                    ['label' => 'Staff Management', 'route' => 'admin.staff-management.index', 'icon' => 'users', 'permission' => 'staff.manage', 'active' => ['admin.staff-management.*'], 'description' => 'Create and manage Manager, Worker, Result Updater and Customer Support accounts — each signs in on its own portal, never here.'],
+                    ['label' => 'Permission Presets', 'route' => 'admin.presets.index', 'icon' => 'presets', 'permission' => 'staff.manage', 'active' => ['admin.presets.*'], 'description' => 'Reusable sets of permissions (legacy staff accounts only).'],
                     ['label' => 'Salary Settlements', 'route' => 'admin.staff-salary.settlements.index', 'icon' => 'salary', 'permission' => 'salary.view', 'active' => ['admin.staff-salary.settlements.*'], 'description' => 'Weekly staff payouts.'],
                     ['label' => 'Salary Rules', 'route' => 'admin.staff-salary.rules.index', 'icon' => 'presets', 'permission' => 'salary.manage', 'active' => ['admin.staff-salary.rules.*'], 'description' => 'Per-action pay rates.'],
                     ['label' => 'Customer Support Activity', 'route' => 'admin.customer-support-activity.index', 'icon' => 'audit', 'permission' => 'customer_support_activity.view', 'active' => ['admin.customer-support-activity.*'], 'description' => 'Every wallet adjustment and notification sent by Customer Support staff.'],
-                    ['label' => 'Manager Dashboard', 'route' => 'admin.manager.dashboard', 'icon' => 'dashboard', 'permission' => 'manager.dashboard', 'active' => ['admin.manager.dashboard'], 'description' => 'Tournament management, auto-generation and salary for this Manager account.'],
-                    ['label' => 'Worker Dashboard', 'route' => 'admin.worker.dashboard', 'icon' => 'dashboard', 'permission' => 'worker.dashboard', 'active' => ['admin.worker.dashboard'], 'description' => 'Assigned tournaments and room credentials for this Worker account.'],
-                    ['label' => 'Result Maker Dashboard', 'route' => 'admin.result_maker.dashboard', 'icon' => 'dashboard', 'permission' => 'result_maker.dashboard', 'active' => ['admin.result_maker.dashboard'], 'description' => 'Assigned tournaments and result entry for this Result Maker account.'],
-                    ['label' => 'Customer Support Dashboard', 'route' => 'admin.customer_support.dashboard', 'icon' => 'dashboard', 'permission' => 'customer_support.dashboard', 'active' => ['admin.customer_support.dashboard'], 'description' => 'Wallet adjustments, notifications and activity for this Customer Support account.'],
                 ],
             ],
             [
@@ -149,9 +148,9 @@ class AdminNavigation
     }
 
     /**
-     * Super-admins work in the Admin Console; every other account works in
-     * the Staff Portal. Same routes, same guard — only identity and the
-     * dashboard differ.
+     * Super-admins work in the Admin Console; a legacy (role = null)
+     * account works in the Staff Portal. A role-scoped account never
+     * reaches this — it renders its own portal's layout instead.
      */
     public static function portalLabel(StaffUser $user): string
     {

@@ -28,11 +28,13 @@ class StaffRoleSecurityTest extends TestCase
 
     public static function dashboards(): array
     {
+        // Each role's dashboard is now its own portal's home page — see
+        // routes/manager.php, routes/worker.php, routes/results.php, routes/support.php.
         return [
-            'manager' => [ManagerDashboard::class, RolePermissions::MANAGER, 'staff.manager.dashboard'],
-            'worker' => [WorkerDashboard::class, RolePermissions::WORKER, 'staff.worker.dashboard'],
-            'result_maker' => [ResultMakerDashboard::class, RolePermissions::RESULT_MAKER, 'staff.result_maker.dashboard'],
-            'customer_support' => [CustomerSupportDashboard::class, RolePermissions::CUSTOMER_SUPPORT, 'staff.customer_support.dashboard'],
+            'manager' => [ManagerDashboard::class, RolePermissions::MANAGER, 'manager.home'],
+            'worker' => [WorkerDashboard::class, RolePermissions::WORKER, 'worker.home'],
+            'result_maker' => [ResultMakerDashboard::class, RolePermissions::RESULT_MAKER, 'result_maker.home'],
+            'customer_support' => [CustomerSupportDashboard::class, RolePermissions::CUSTOMER_SUPPORT, 'customer_support.home'],
         ];
     }
 

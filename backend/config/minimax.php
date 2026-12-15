@@ -1,5 +1,11 @@
 <?php
 
+// The apex of APP_URL (e.g. "localhost" or "ai.minimaxwork.site") — the
+// fallback root every portal subdomain is built from below when its own
+// env var isn't set. See the "Portal hostnames" section near the end of
+// this file.
+$portalRootDomain = env('PORTAL_ROOT_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?? 'localhost');
+
 return [
 
     /*
@@ -453,5 +459,41 @@ return [
     'deposit_bonus_min_deposit' => '0.00',
     'deposit_bonus_max_per_player' => null,
     'deposit_bonus_first_deposit_only' => true,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Portal hostnames
+    |--------------------------------------------------------------------------
+    |
+    | Six genuinely separate hostnames, each bound by Route::domain() in its
+    | own routes/*.php file (see App\Support\Portal): Main Admin and the four
+    | role-scoped staff portals each get a real subdomain with its own
+    | session cookie (not merely a URL path); "legacy_staff" keeps the
+    | original path-based /staff/* portal alive, on the app's existing host,
+    | for any pre-existing permission-preset staff account that predates the
+    | four fixed roles (RolePermissions) — nothing new is created under it.
+    |
+    | PORTAL_ROOT_DOMAIN defaults to the apex of APP_URL so local development
+    | (APP_URL=http://localhost:8000) needs no extra configuration: every
+    | portal still resolves, distinguished by subdomain, once /etc/hosts (or
+    | the OS equivalent) maps admin.localhost etc. back to 127.0.0.1 — see
+    | docs/portals.md. In production PORTAL_ROOT_DOMAIN should be set
+    | explicitly (minimaxwork.site) since APP_URL there points at the
+    | existing API host (ai.minimaxwork.site), not the new portals' apex.
+    |
+    */
+    'portal_root_domain' => $portalRootDomain,
+
+    'portal_hosts' => [
+        'admin' => env('ADMIN_PORTAL_HOST', 'admin.'.$portalRootDomain),
+        'manager' => env('MANAGER_PORTAL_HOST', 'manager.'.$portalRootDomain),
+        'worker' => env('WORKER_PORTAL_HOST', 'worker.'.$portalRootDomain),
+        'result_maker' => env('RESULTS_PORTAL_HOST', 'results.'.$portalRootDomain),
+        'customer_support' => env('SUPPORT_PORTAL_HOST', 'support.'.$portalRootDomain),
+        // Not a subdomain: stays on whatever host already serves the API/app
+        // (APP_URL), exactly as today. Key matches Portal::LEGACY_STAFF's
+        // value ("staff"), not the "legacy_staff" name of that constant.
+        'staff' => env('LEGACY_STAFF_PORTAL_HOST', $portalRootDomain),
+    ],
 
 ];

@@ -9,7 +9,11 @@ use Tests\TestCase;
 /**
  * Day / Night mode for the Admin and Staff panels: saved per account and per
  * portal, rendered onto <html> so the first paint is right, and never a way
- * around the portal boundary.
+ * around the portal boundary. Admin now lives on its own hostname
+ * (admin.{root}) rather than a /admin path — see App\Support\Portal — so
+ * every Admin request here uses the full http://admin.localhost URL, while
+ * the legacy Staff portal keeps its original /staff/* path on the default
+ * test host.
  */
 class ThemeModeTest extends TestCase
 {
@@ -39,7 +43,7 @@ class ThemeModeTest extends TestCase
     public function test_a_new_account_starts_dark_and_the_page_carries_the_save_url(): void
     {
         $this->actingAs($this->admin(), 'staff')
-            ->get('/admin/home')
+            ->get('http://admin.localhost/home')
             ->assertOk()
             ->assertSee('data-portal="admin"', false)
             ->assertSee('data-mode="dark"', false)
@@ -54,7 +58,7 @@ class ThemeModeTest extends TestCase
         $admin = $this->admin();
 
         $this->signIn($admin)
-            ->putJson('/admin/appearance/mode', ['mode' => 'light'])
+            ->putJson('http://admin.localhost/appearance/mode', ['mode' => 'light'])
             ->assertNoContent();
 
         $this->assertSame(['admin' => 'light'], $admin->fresh()->theme_modes);
@@ -62,7 +66,7 @@ class ThemeModeTest extends TestCase
         $this->assertSame(1, $admin->fresh()->security_version);
 
         $this->signIn($admin)
-            ->get('/admin/tournaments')
+            ->get('http://admin.localhost/tournaments')
             ->assertOk()
             ->assertSee('data-mode="light"', false)
             ->assertSee('data-mode-pref="light"', false);
@@ -72,10 +76,10 @@ class ThemeModeTest extends TestCase
     {
         $admin = $this->admin();
 
-        $this->signIn($admin)->putJson('/admin/appearance/mode', ['mode' => 'system'])->assertNoContent();
+        $this->signIn($admin)->putJson('http://admin.localhost/appearance/mode', ['mode' => 'system'])->assertNoContent();
 
         $this->signIn($admin)
-            ->get('/admin/home')
+            ->get('http://admin.localhost/home')
             ->assertOk()
             // The server cannot see the device setting, so it paints dark and the inline script corrects it before paint.
             ->assertSee('data-mode="dark"', false)
@@ -88,7 +92,7 @@ class ThemeModeTest extends TestCase
         $staff = $this->staff();
 
         $this->signIn($staff)
-            ->putJson('/staff/appearance/mode', ['mode' => 'light'])
+            ->putJson('http://localhost/staff/appearance/mode', ['mode' => 'light'])
             ->assertNoContent();
 
         $this->assertSame(['staff' => 'light'], $staff->fresh()->theme_modes);
@@ -107,8 +111,8 @@ class ThemeModeTest extends TestCase
         $otherAdmin = $this->admin();
         $staff = $this->staff();
 
-        $this->signIn($admin)->putJson('/admin/appearance/mode', ['mode' => 'light'])->assertNoContent();
-        $this->signIn($staff)->putJson('/staff/appearance/mode', ['mode' => 'system'])->assertNoContent();
+        $this->signIn($admin)->putJson('http://admin.localhost/appearance/mode', ['mode' => 'light'])->assertNoContent();
+        $this->signIn($staff)->putJson('http://localhost/staff/appearance/mode', ['mode' => 'system'])->assertNoContent();
 
         $this->assertSame(['admin' => 'light'], $admin->fresh()->theme_modes);
         $this->assertSame(['staff' => 'system'], $staff->fresh()->theme_modes);
@@ -116,10 +120,10 @@ class ThemeModeTest extends TestCase
 
         // A saved preference for one portal leaves the other portal's untouched.
         $admin->forceFill(['theme_modes' => ['admin' => 'light', 'staff' => 'dark']])->save();
-        $this->signIn($admin)->putJson('/admin/appearance/mode', ['mode' => 'dark'])->assertNoContent();
+        $this->signIn($admin)->putJson('http://admin.localhost/appearance/mode', ['mode' => 'dark'])->assertNoContent();
         $this->assertSame(['admin' => 'dark', 'staff' => 'dark'], $admin->fresh()->theme_modes);
 
-        $this->signIn($otherAdmin)->get('/admin/home')->assertSee('data-mode-pref="dark"', false);
+        $this->signIn($otherAdmin)->get('http://admin.localhost/home')->assertSee('data-mode-pref="dark"', false);
     }
 
     public function test_only_known_modes_are_accepted(): void
@@ -128,7 +132,7 @@ class ThemeModeTest extends TestCase
 
         foreach (['', 'sepia', 'LIGHT', ['light']] as $mode) {
             $this->signIn($admin)
-                ->putJson('/admin/appearance/mode', ['mode' => $mode])
+                ->putJson('http://admin.localhost/appearance/mode', ['mode' => $mode])
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('mode');
         }
@@ -141,8 +145,8 @@ class ThemeModeTest extends TestCase
         $staff = $this->staff();
         $admin = $this->admin();
 
-        $this->signIn($staff)->putJson('/admin/appearance/mode', ['mode' => 'light'])->assertForbidden();
-        $this->signIn($admin)->putJson('/staff/appearance/mode', ['mode' => 'light'])->assertForbidden();
+        $this->signIn($staff)->putJson('http://admin.localhost/appearance/mode', ['mode' => 'light'])->assertForbidden();
+        $this->signIn($admin)->putJson('http://localhost/staff/appearance/mode', ['mode' => 'light'])->assertForbidden();
 
         $this->assertNull($staff->fresh()->theme_modes);
         $this->assertNull($admin->fresh()->theme_modes);
@@ -150,14 +154,16 @@ class ThemeModeTest extends TestCase
 
     public function test_guests_cannot_save_a_mode(): void
     {
-        $this->putJson('/admin/appearance/mode', ['mode' => 'light'])->assertUnauthorized();
-        $this->putJson('/staff/appearance/mode', ['mode' => 'light'])->assertUnauthorized();
+        $this->putJson('http://admin.localhost/appearance/mode', ['mode' => 'light'])->assertUnauthorized();
+        $this->putJson('http://localhost/staff/appearance/mode', ['mode' => 'light'])->assertUnauthorized();
     }
 
     public function test_sign_in_pages_follow_the_device_mode_for_their_portal_and_offer_the_toggle(): void
     {
-        foreach (['admin', 'staff'] as $portal) {
-            $this->get("/{$portal}/login")
+        foreach (['http://admin.localhost' => 'admin', 'http://localhost' => 'staff'] as $prefix => $portal) {
+            $path = $portal === 'staff' ? '/staff/login' : '/login';
+
+            $this->get($prefix.$path)
                 ->assertOk()
                 ->assertSee('data-portal="'.$portal.'"', false)
                 ->assertSee('data-mode="dark"', false)

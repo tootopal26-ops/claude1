@@ -20,16 +20,22 @@ class AdminPagesRenderTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * Admin now lives on its own hostname (admin.{root}), not a /admin path —
+     * see App\Support\Portal — so this returns full absolute URLs, not bare
+     * paths.
+     *
      * @return list<string>
      */
     private function parameterFreeAdminRoutes(): array
     {
+        $host = config('minimax.portal_hosts.admin');
+
         return collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => in_array('GET', $route->methods(), true)
-                && str_starts_with($route->uri(), 'admin/')
+                && str_starts_with((string) $route->getName(), 'admin.')
                 && ! str_contains($route->uri(), '{')
                 && ! in_array($route->getName(), ['admin.login'], true))
-            ->map(fn ($route) => '/'.$route->uri())
+            ->map(fn ($route) => 'http://'.$host.'/'.$route->uri())
             ->values()
             ->all();
     }
@@ -46,7 +52,7 @@ class AdminPagesRenderTest extends TestCase
             $response = $this->actingAs($superAdmin, 'staff')->get($uri);
 
             if ($response->status() === 302) {
-                // admin/ -> admin/home style redirects
+                // admin -> admin/home style redirects
                 $response = $this->actingAs($superAdmin, 'staff')->get($response->headers->get('Location'));
             }
 
@@ -66,7 +72,7 @@ class AdminPagesRenderTest extends TestCase
 
     public function test_an_unknown_page_renders_the_branded_404(): void
     {
-        $this->get('/admin/definitely-not-a-page')->assertNotFound()->assertSee('Page not found');
+        $this->get('http://admin.localhost/definitely-not-a-page')->assertNotFound()->assertSee('Page not found');
     }
 
     public function test_a_forbidden_page_renders_the_branded_403_with_a_way_back(): void

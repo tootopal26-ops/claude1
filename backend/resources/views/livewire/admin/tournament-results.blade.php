@@ -1,3 +1,11 @@
+<?php
+    // The Result Maker portal has no tournaments.index/entries list — just its own
+    // dashboard — so the breadcrumb/back link there points home instead of a page
+    // that doesn't exist on that portal (see routes/results.php).
+    $hasEntriesPage = \Illuminate\Support\Facades\Route::has(\App\Support\Portal::routeName('tournaments.entries'));
+    $backLabel = $hasEntriesPage ? 'Tournaments' : 'Dashboard';
+    $backUrl = $hasEntriesPage ? portal_route('tournaments.entries', $tournament) : portal_route('home');
+?>
 <div>
     <x-ui.flash />
 
@@ -5,14 +13,14 @@
         title="Results"
         :description="$tournament->title.' · '.ucfirst($tournament->mode).'. Kills, position and prize are each optional — leave any blank.'"
         :breadcrumbs="[
-            ['label' => 'Tournaments', 'url' => portal_route('tournaments.index')],
-            ['label' => $tournament->title, 'url' => portal_route('tournaments.entries', $tournament)],
+            ['label' => $backLabel, 'url' => $backUrl],
+            ['label' => $tournament->title, 'url' => $backUrl],
             ['label' => 'Results'],
         ]"
     >
         <x-slot:actions>
             <x-ui.badge :status="$tournament->status" class="px-3 py-1 text-sm" />
-            <x-ui.button :href="portal_route('tournaments.entries', $tournament)" variant="outline" icon="arrow-left">Back to entries</x-ui.button>
+            <x-ui.button :href="$backUrl" variant="outline" icon="arrow-left">{{ $hasEntriesPage ? 'Back to entries' : 'Back to dashboard' }}</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 

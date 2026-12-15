@@ -6,17 +6,17 @@ use App\Models\StaffSalaryEvent;
 use App\Models\StaffSalarySettlement;
 use App\Models\StaffUser;
 use App\Models\Tournament;
+use App\View\StaffPortalNavigation;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * A Result Maker sees only its assigned tournaments, split the same way as Worker — Upcoming
- * (not yet ongoing) and Ongoing (ready to score). "Update Result" reuses the existing
+ * The Result Updater portal's home page (results.{root}/home). A Result Maker sees
+ * only its assigned tournaments, split the same way as Worker — Upcoming (not yet
+ * ongoing) and Ongoing (ready to score). "Update Result" reuses the existing
  * TournamentResults page directly (see its assertCanAct(), which restricts a Result
  * Maker-role account to its own assignments).
  */
-#[Layout('components.layouts.admin')]
 class ResultMakerDashboard extends Component
 {
     public function mount(): void
@@ -53,6 +53,10 @@ class ResultMakerDashboard extends Component
             'pendingSalary' => $pending,
             'paidSalary' => $paid,
             'eligibleActions' => $eligibleActions,
+        ])->layout('components.layouts.admin', [
+            'navGroups' => StaffPortalNavigation::resultMaker(),
+            'portalLabel' => 'Result Updater Portal',
+            'roleLabel' => 'Result Updater',
         ]);
     }
 }

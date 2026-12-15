@@ -1,9 +1,26 @@
+{{--
+    Shared shell for every portal (Admin, legacy Staff, and the four
+    role-scoped staff portals) — one sidebar/header/toast/confirm-dialog
+    implementation so the MINI MAX design language stays identical
+    everywhere, while each portal supplies its own small, independent
+    navigation and labels rather than a filtered view of Admin's full menu.
+    Admin and legacy Staff pass nothing extra and get their existing
+    behavior (AdminNavigation::forUser()); a role-scoped portal's own
+    dashboard component passes $navGroups/$portalLabel/$roleLabel
+    explicitly via ->layout('components.layouts.admin', [...]) — see
+    App\View\ManagerNavigation and friends.
+--}}
 @php
+    // Plain null-coalescing, not @props: this view is rendered via Livewire's
+    // ->layout('components.layouts.admin', [...]), a bare view() render with
+    // no $attributes bag, not an <x-layouts.admin> component tag — @props
+    // would fault on the undefined $attributes variable that machinery needs.
     /** @var \App\Models\StaffUser $staff */
     $staff = auth('staff')->user();
-    $groups = \App\View\AdminNavigation::forUser($staff);
+    $groups = $navGroups ?? \App\View\AdminNavigation::forUser($staff);
     $context = \App\View\AdminNavigation::current($groups);
-    $portal = \App\View\AdminNavigation::portalLabel($staff);
+    $portal = $portalLabel ?? \App\View\AdminNavigation::portalLabel($staff);
+    $roleLabelText = $roleLabel ?? \App\View\AdminNavigation::roleLabel($staff);
     $portalKey = \App\Support\Portal::for($staff);
     $modePreference = \App\Support\ThemeMode::preference($staff, $portalKey);
     $initials = collect(preg_split('/\s+/', trim($staff->display_name)))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
@@ -192,7 +209,7 @@
                         <p class="truncate text-xs text-fg-3">{{ '@'.$staff->username }}</p>
                         <dl class="mt-3 space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-3"><dt class="text-fg-3">Portal</dt><dd class="font-medium text-fg-2">{{ $portal }}</dd></div>
-                            <div class="flex items-center justify-between gap-3"><dt class="text-fg-3">Access</dt><dd class="truncate font-medium text-fg-2">{{ \App\View\AdminNavigation::roleLabel($staff) }}</dd></div>
+                            <div class="flex items-center justify-between gap-3"><dt class="text-fg-3">Access</dt><dd class="truncate font-medium text-fg-2">{{ $roleLabelText }}</dd></div>
                         </dl>
                     </div>
                     <div class="border-t border-line py-1.5">

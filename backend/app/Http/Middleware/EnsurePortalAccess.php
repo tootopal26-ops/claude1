@@ -10,10 +10,12 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The hard boundary between the Admin and Staff portals. Super-admin accounts
- * belong to /admin/*, every other account to /staff/*; a signed-in account
- * addressing the other portal is refused here, server-side, whatever the
- * navigation happens to show. Runs after `auth:staff` and before the per-page
+ * The hard boundary between all six portals (Admin, the four role-scoped
+ * staff portals, and legacy_staff) — see App\Support\Portal. A super-admin
+ * account belongs to the admin portal, a Manager-role account only to the
+ * manager portal, and so on; a signed-in account addressing any other
+ * portal's hostname is refused here, server-side, whatever the navigation
+ * happens to show. Runs after `auth:staff` and before the per-page
  * `permission:` gate, and is applied to Livewire updates too (see
  * AppServiceProvider), so a stale page can't be driven across the boundary.
  */
@@ -40,9 +42,7 @@ class EnsurePortalAccess
                 'path' => $request->path(),
             ], $request->ip());
 
-            abort(403, $portal === Portal::ADMIN
-                ? 'This area is reserved for administrators. Your account works in the Staff portal.'
-                : 'This area is reserved for staff accounts. Administrators work in the Admin portal.');
+            abort(403, 'This area is reserved for the '.Portal::label($portal).'. Your account works in the '.Portal::label($own).'.');
         }
 
         return $next($request);

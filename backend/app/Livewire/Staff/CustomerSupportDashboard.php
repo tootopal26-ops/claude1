@@ -7,19 +7,18 @@ use App\Models\AuditLog;
 use App\Models\StaffSalaryEvent;
 use App\Models\StaffSalarySettlement;
 use App\Models\StaffUser;
+use App\View\StaffPortalNavigation;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * A Customer Support account's own dashboard: quick links to the existing Players/
- * Notifications pages it already has permission for, its own activity history, and its
- * salary. Wallet adjustment itself happens on the existing player detail page (Admin >
- * Players > a player) via CustomerSupportWalletAdjustmentAction, which enforces the 25-coin
- * daily limit for this role specifically.
+ * The Customer Support portal's home page (support.{root}/home): quick links to its
+ * own Players/Notifications pages (routes/support.php), its own activity history,
+ * and its salary. Wallet adjustment itself happens on the existing player detail
+ * page via CustomerSupportWalletAdjustmentAction, which enforces the 25-coin daily
+ * limit for this role specifically.
  */
-#[Layout('components.layouts.admin')]
 class CustomerSupportDashboard extends Component
 {
     use WithPagination;
@@ -57,6 +56,10 @@ class CustomerSupportDashboard extends Component
             'pendingSalary' => $pending,
             'paidSalary' => $paid,
             'eligibleActions' => $eligibleActions,
+        ])->layout('components.layouts.admin', [
+            'navGroups' => StaffPortalNavigation::customerSupport(),
+            'portalLabel' => 'Customer Support Portal',
+            'roleLabel' => 'Customer Support',
         ]);
     }
 }

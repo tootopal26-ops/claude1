@@ -118,10 +118,13 @@ class CustomerSupportRoleTest extends TestCase
 
     public function test_wallet_adjustment_via_the_player_page_is_denied_without_wallet_manage_permission(): void
     {
-        $worker = StaffUser::factory()->create(['role' => RolePermissions::WORKER]);
+        // Manager reaches the Users page (users.view) but, unlike Customer Support,
+        // was never granted wallet.manage — Worker/Result Maker have no route to this
+        // page at all on their own portals, so they're not a meaningful case here.
+        $manager = StaffUser::factory()->create(['role' => RolePermissions::MANAGER]);
         $user = User::factory()->create();
 
-        Livewire::actingAs($worker, 'staff')
+        Livewire::actingAs($manager, 'staff')
             ->test(UserShow::class, ['user' => $user])
             ->set('adjustAmount', '10')
             ->set('adjustReason', 'test')

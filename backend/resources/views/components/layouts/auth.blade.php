@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="{{ $portal === 'staff' ? 'rgb(23, 19, 31)' : 'rgb(10, 8, 16)' }}">
+    <meta name="theme-color" content="{{ $portal === \App\Support\Portal::ADMIN ? 'rgb(10, 8, 16)' : 'rgb(23, 19, 31)' }}">
     <title>{{ $title }}</title>
     <x-theme-boot :brand-locked="true" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])

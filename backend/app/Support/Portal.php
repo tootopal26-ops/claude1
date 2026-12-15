@@ -6,18 +6,50 @@ use App\Models\StaffUser;
 use Illuminate\Http\Request;
 
 /**
- * Mini Max has two web portals that share one Laravel app, one `staff` guard
- * and one set of pages, but never share a session boundary: super-admin
- * accounts work in the Admin portal (/admin/*), every other account works in
- * the Staff portal (/staff/*). The EnsurePortalAccess middleware enforces that
- * on the server; this class only answers "which portal am I in?" so links,
- * redirects and login pages point at the right one.
+ * Mini Max has six web portals, each a genuinely separate hostname (not a
+ * URL path) with its own session cookie, sharing one Laravel app, one
+ * `staff` guard and one financial-logic codebase so wallet/tournament/
+ * payment rules can never drift between portals — see the root README's
+ * "Why one Laravel app" for the reasoning.
+ *
+ * | Portal            | Who                                     |
+ * |-------------------|------------------------------------------|
+ * | admin             | is_super_admin = true                     |
+ * | manager           | role = manager (RolePermissions)          |
+ * | worker            | role = worker                             |
+ * | result_maker      | role = result_maker                       |
+ * | customer_support  | role = customer_support                   |
+ * | staff (legacy)    | role = null, is_super_admin = false        |
+ *                        (a pre-existing permission-preset account that
+ *                        predates the four fixed roles — see
+ *                        StaffUser::hasPermission(). Keeps the value
+ *                        "staff" rather than something new so every
+ *                        existing staff.* route name, test and link
+ *                        keeps working unchanged; LEGACY_STAFF is just
+ *                        this class's name for that same portal.)
+ *
+ * Each portal's routes live in their own routes/*.php file, constrained to
+ * their own hostname via Route::domain(config('minimax.portal_hosts.'.$portal))
+ * — see bootstrap/app.php. EnsurePortalAccess enforces the boundary on the
+ * server; this class only answers "which portal is this account/request
+ * for?" so links, redirects and login pages point at the right host.
  */
 final class Portal
 {
     public const ADMIN = 'admin';
 
-    public const STAFF = 'staff';
+    public const LEGACY_STAFF = 'staff';
+
+    /**
+     * Every portal key, admin and legacy_staff included — the full set
+     * EnsurePortalAccess and route registration may bind to.
+     *
+     * @return list<string>
+     */
+    public static function all(): array
+    {
+        return [self::ADMIN, ...RolePermissions::ALL_ROLES, self::LEGACY_STAFF];
+    }
 
     public static function for(?StaffUser $user): ?string
     {
@@ -25,7 +57,11 @@ final class Portal
             return null;
         }
 
-        return $user->is_super_admin ? self::ADMIN : self::STAFF;
+        if ($user->is_super_admin) {
+            return self::ADMIN;
+        }
+
+        return $user->role ?? self::LEGACY_STAFF;
     }
 
     /**
@@ -37,34 +73,40 @@ final class Portal
         return self::for(auth('staff')->user()) ?? self::fromRequest();
     }
 
+    /**
+     * Which portal a request is addressed to, by Host header — not by path
+     * or route name, since every portal now has its own hostname. Falls
+     * back to legacy_staff for an unrecognized host (e.g. local development
+     * before every subdomain is configured) rather than guessing Admin.
+     */
     public static function fromRequest(?Request $request = null): string
     {
         $request ??= request();
+        $host = $request->getHost();
 
-        $name = (string) $request->route()?->getName();
-
-        if (str_starts_with($name, self::STAFF.'.') || $request->is(self::STAFF, self::STAFF.'/*')) {
-            return self::STAFF;
+        foreach (self::all() as $portal) {
+            if (self::hostFor($portal) === $host) {
+                return $portal;
+            }
         }
 
-        if (str_starts_with($name, self::ADMIN.'.') || $request->is(self::ADMIN, self::ADMIN.'/*')) {
-            return self::ADMIN;
-        }
-
-        // Livewire's update endpoint has no portal of its own; it carries the
-        // page the component lives on.
-        $referrerPath = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
-
-        if (is_string($referrerPath) && preg_match('#^/'.self::STAFF.'(/|$)#', $referrerPath)) {
-            return self::STAFF;
-        }
-
-        return self::ADMIN;
+        // Livewire's update endpoint is always same-host as the page that
+        // issued it, so the Host header above already resolves it directly —
+        // this referrer fallback only matters for a host that matches none
+        // of the configured portals, which "chooses" the request can't make
+        // correctly anyway; legacy_staff is the most conservative guess
+        // (the least-privileged portal) rather than defaulting to Admin.
+        return self::LEGACY_STAFF;
     }
 
     public static function isPortal(string $portal): bool
     {
-        return in_array($portal, [self::ADMIN, self::STAFF], true);
+        return in_array($portal, self::all(), true);
+    }
+
+    public static function hostFor(string $portal): ?string
+    {
+        return config("minimax.portal_hosts.{$portal}");
     }
 
     /**
@@ -101,13 +143,23 @@ final class Portal
 
     public static function label(string $portal): string
     {
-        return $portal === self::STAFF ? 'Staff portal' : 'Admin portal';
+        return match ($portal) {
+            self::ADMIN => 'Admin portal',
+            self::LEGACY_STAFF => 'Staff portal',
+            default => RolePermissions::isValidRole($portal) ? RolePermissions::label($portal).' portal' : ucfirst($portal).' portal',
+        };
     }
 
     /**
-     * A same-site path inside the given portal that is safe to send a user to
-     * after sign-in, or null. Rejects other hosts, other portals, the login and
-     * logout endpoints, and anything that is not a plain GET page path.
+     * A same-host path safe to send a user to after sign-in, or null. Since
+     * every portal is now its own fixed hostname (Portal::hostFor($portal)),
+     * "safe" means "the exact host this portal is configured for" — not
+     * whatever host happened to serve the current request — rejecting any
+     * other host or scheme, path traversal/backslash tricks, and the
+     * login/logout endpoints themselves. $request is only consulted for the
+     * port (so a local dev port like :8000 round-trips correctly); pass one
+     * explicitly in tests, since the ambient request() may not even be on
+     * this portal's host (e.g. a CLI/queued context).
      */
     public static function safeIntendedUrl(?string $url, string $portal, ?Request $request = null): ?string
     {
@@ -122,8 +174,10 @@ final class Portal
             return null;
         }
 
+        $expectedHost = self::hostFor($portal);
+
         if (isset($parts['scheme']) || isset($parts['host']) || isset($parts['port']) || isset($parts['user'])) {
-            if (($parts['host'] ?? null) !== $request->getHost() || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
+            if (($parts['host'] ?? null) !== $expectedHost || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
                 return null;
             }
 
@@ -132,13 +186,13 @@ final class Portal
             }
         }
 
-        $path = $parts['path'] ?? '';
+        $path = $parts['path'] ?? '/';
 
-        if (! preg_match('#^/'.$portal.'/#', $path) || str_contains($path, '..') || str_starts_with($path, '//')) {
+        if (str_contains($path, '..') || str_starts_with($path, '//')) {
             return null;
         }
 
-        if (preg_match('#^/'.$portal.'/(login|logout)(/|$)#', $path)) {
+        if (preg_match('#^/(login|logout)(/|$)#', $path)) {
             return null;
         }
 

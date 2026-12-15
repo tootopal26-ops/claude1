@@ -8,17 +8,19 @@ use App\Models\StaffSalarySettlement;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\WithdrawalRequest;
+use App\View\StaffPortalNavigation;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * A Manager's own dashboard: tournament/withdrawal/notification management reuse the existing
- * admin pages directly (see RolePermissions — a Manager simply holds those pages'
- * permissions), so this page itself only covers what's genuinely new to Manager: the global
- * automatic-tournament-generation switch and this account's own salary overview.
+ * The Manager portal's home page (manager.{root}/home) — a Manager's own dashboard.
+ * Tournament/withdrawal/notification management reuse the existing admin Livewire
+ * components directly (see RolePermissions — a Manager simply holds those pages'
+ * permissions, now mounted under routes/manager.php instead of inside the Admin
+ * portal), so this page itself only covers what's genuinely new to Manager: the
+ * global automatic-tournament-generation switch and this account's own salary
+ * overview.
  */
-#[Layout('components.layouts.admin')]
 class ManagerDashboard extends Component
 {
     public bool $autoGenerationEnabled = true;
@@ -64,6 +66,10 @@ class ManagerDashboard extends Component
             'pendingWithdrawals' => WithdrawalRequest::where('status', 'pending')->count(),
             'upcomingTournaments' => Tournament::where('status', 'upcoming')->count(),
             'ongoingTournaments' => Tournament::where('status', 'ongoing')->count(),
+        ])->layout('components.layouts.admin', [
+            'navGroups' => StaffPortalNavigation::manager(),
+            'portalLabel' => 'Manager Portal',
+            'roleLabel' => 'Manager',
         ]);
     }
 }

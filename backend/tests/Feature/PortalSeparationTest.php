@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\Login as AdminLogin;
+use App\Livewire\CustomerSupportPortal\Login as CustomerSupportLogin;
+use App\Livewire\Manager\Login as ManagerLogin;
+use App\Livewire\Results\Login as ResultMakerLogin;
 use App\Livewire\Staff\Login as StaffLogin;
+use App\Livewire\Worker\Login as WorkerLogin;
 use App\Models\Permission;
 use App\Models\PermissionPreset;
 use App\Models\StaffUser;
 use App\Support\Portal;
+use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -16,10 +21,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The Admin portal (/admin/*) is for super-admin accounts and the Staff portal
- * (/staff/*) for everyone else. These tests pin the server-side boundary, the
- * sign-in behaviour of each portal, and the redirect/rate-limit protections —
- * none of which depend on what the navigation happens to show.
+ * Six genuinely separate portals, six separate hostnames (see
+ * App\Support\Portal): Admin (admin.{root}), the legacy permission-preset
+ * Staff portal (still /staff/* on the app's main host, unchanged), and the
+ * four role-scoped staff portals (manager./worker./results./support.{root}).
+ * These tests pin the server-side boundary, the sign-in behaviour of each
+ * portal, and the redirect/rate-limit protections — none of which depend on
+ * what the navigation happens to show.
  */
 class PortalSeparationTest extends TestCase
 {
@@ -33,7 +41,8 @@ class PortalSeparationTest extends TestCase
     }
 
     /**
-     * A staff account holding every permission — the most any non-admin can be.
+     * A legacy (permission-preset) staff account holding every permission —
+     * the most any non-admin, non-role account can be.
      */
     private function powerfulStaff(string $username = 'ops_member'): StaffUser
     {
@@ -66,7 +75,7 @@ class PortalSeparationTest extends TestCase
     }
 
     /**
-     * @return list<string> parameter-free GET page routes registered for a portal
+     * @return list<string> parameter-free GET page route names registered for a portal
      */
     private function pageRoutes(string $portal): array
     {
@@ -81,11 +90,17 @@ class PortalSeparationTest extends TestCase
             ->all();
     }
 
+    private function roleStaff(string $role): StaffUser
+    {
+        return StaffUser::factory()->create(['role' => $role, 'is_active' => true]);
+    }
+
     // --- Identity ------------------------------------------------------------
 
     public function test_the_two_portals_have_their_own_urls_titles_and_copy(): void
     {
-        $this->assertSame('/admin/login', route('admin.login', absolute: false));
+        // Admin is its own hostname now, not a /admin path — see App\Support\Portal.
+        $this->assertSame('/login', route('admin.login', absolute: false));
         $this->assertSame('/staff/login', route('staff.login', absolute: false));
 
         $this->get(route('admin.login'))
@@ -130,12 +145,29 @@ class PortalSeparationTest extends TestCase
             ->assertDontSee('ADMINISTRATOR ACCESS');
     }
 
+    public function test_each_role_scoped_portal_has_its_own_login_copy(): void
+    {
+        $expectations = [
+            'manager.login' => ['MANAGER ACCESS', 'Open Manager Portal'],
+            'worker.login' => ['WORKER ACCESS', 'Open Worker Portal'],
+            'result_maker.login' => ['RESULT UPDATER ACCESS', 'Open Result Updater Portal'],
+            'customer_support.login' => ['CUSTOMER SUPPORT ACCESS', 'Open Customer Support Portal'],
+        ];
+
+        foreach ($expectations as $routeName => [$badge, $button]) {
+            $this->get(route($routeName))
+                ->assertOk()
+                ->assertSee($badge)
+                ->assertSee($button);
+        }
+    }
+
     public function test_the_login_pages_expose_no_unauthenticated_data_and_are_not_indexable(): void
     {
         StaffUser::factory()->create(['display_name' => 'Secretive Person', 'username' => 'secretive_one']);
 
-        foreach (['admin', 'staff'] as $portal) {
-            $this->get(route($portal.'.login'))
+        foreach (['admin.login', 'staff.login', 'manager.login', 'worker.login', 'result_maker.login', 'customer_support.login'] as $routeName) {
+            $this->get(route($routeName))
                 ->assertOk()
                 ->assertSee('noindex', false)
                 ->assertDontSee('Secretive Person')
@@ -145,8 +177,8 @@ class PortalSeparationTest extends TestCase
 
     public function test_the_login_pages_do_not_offer_unsupported_controls(): void
     {
-        foreach (['admin', 'staff'] as $portal) {
-            $this->get(route($portal.'.login'))
+        foreach (['admin.login', 'staff.login', 'manager.login', 'worker.login', 'result_maker.login', 'customer_support.login'] as $routeName) {
+            $this->get(route($routeName))
                 ->assertOk()
                 ->assertDontSee('Remember me')
                 ->assertDontSee('Forgot password')
@@ -187,6 +219,34 @@ class PortalSeparationTest extends TestCase
         $this->assertAuthenticatedAs($staff, 'staff');
     }
 
+    /**
+     * @return array<string, array{0: class-string, 1: string, 2: string}>
+     */
+    public static function roleLoginComponents(): array
+    {
+        return [
+            'manager' => [ManagerLogin::class, RolePermissions::MANAGER, 'manager.home'],
+            'worker' => [WorkerLogin::class, RolePermissions::WORKER, 'worker.home'],
+            'result_maker' => [ResultMakerLogin::class, RolePermissions::RESULT_MAKER, 'result_maker.home'],
+            'customer_support' => [CustomerSupportLogin::class, RolePermissions::CUSTOMER_SUPPORT, 'customer_support.home'],
+        ];
+    }
+
+    #[DataProvider('roleLoginComponents')]
+    public function test_a_role_scoped_account_signs_in_through_its_own_portal_and_lands_on_its_own_dashboard(string $loginComponent, string $role, string $homeRoute): void
+    {
+        $staff = StaffUser::factory()->create(['username' => 'role_account', 'password' => bcrypt('secret123'), 'role' => $role]);
+
+        Livewire::test($loginComponent)
+            ->set('username', 'role_account')
+            ->set('password', 'secret123')
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect(route($homeRoute));
+
+        $this->assertAuthenticatedAs($staff, 'staff');
+    }
+
     public function test_a_staff_account_cannot_sign_in_through_the_admin_portal(): void
     {
         $this->powerfulStaff();
@@ -212,6 +272,30 @@ class PortalSeparationTest extends TestCase
             ->assertHasErrors(['form' => self::GENERIC_FAILURE]);
 
         $this->assertGuest('staff');
+    }
+
+    #[DataProvider('roleLoginComponents')]
+    public function test_a_role_scoped_account_cannot_sign_in_through_a_different_portal(string $_loginComponent, string $ownRole, string $_homeRoute): void
+    {
+        StaffUser::factory()->create(['username' => 'role_account', 'password' => bcrypt('secret123'), 'role' => $ownRole]);
+
+        // Try every OTHER login component — admin, legacy staff, and every role but its own.
+        $others = [AdminLogin::class, StaffLogin::class];
+        foreach (self::roleLoginComponents() as $otherRole => [$loginComponent]) {
+            if ($otherRole !== $ownRole) {
+                $others[] = $loginComponent;
+            }
+        }
+
+        foreach ($others as $otherLoginComponent) {
+            Livewire::test($otherLoginComponent)
+                ->set('username', 'role_account')
+                ->set('password', 'secret123')
+                ->call('login')
+                ->assertHasErrors(['form' => self::GENERIC_FAILURE]);
+
+            $this->assertGuest('staff');
+        }
     }
 
     public function test_every_failure_reads_the_same_so_nothing_reveals_which_accounts_exist(): void
@@ -337,7 +421,48 @@ class PortalSeparationTest extends TestCase
         $this->assertNotEmpty($this->pageRoutes('staff'));
     }
 
-    public function test_each_portal_serves_the_same_page_set_to_its_own_accounts(): void
+    /**
+     * Every pairing of (role-scoped portal) x (every other portal, role-scoped
+     * or not): the exact "Manager cannot open Worker/Result Updater routes",
+     * "Worker cannot access unassigned [portal's] routes" family of checks.
+     */
+    public function test_a_role_scoped_account_cannot_open_any_other_portals_pages(): void
+    {
+        $portalsWithPages = [
+            RolePermissions::MANAGER => $this->pageRoutes('manager'),
+            RolePermissions::WORKER => $this->pageRoutes('worker'),
+            RolePermissions::RESULT_MAKER => $this->pageRoutes('result_maker'),
+            RolePermissions::CUSTOMER_SUPPORT => $this->pageRoutes('customer_support'),
+        ];
+
+        foreach ($portalsWithPages as $role => $_) {
+            $this->assertNotEmpty($portalsWithPages[$role], "{$role} portal should have at least one page registered");
+        }
+
+        foreach (RolePermissions::ALL_ROLES as $accountRole) {
+            $staff = $this->roleStaff($accountRole);
+
+            foreach ($portalsWithPages as $targetRole => $routeNames) {
+                if ($targetRole === $accountRole) {
+                    continue;
+                }
+
+                foreach ($routeNames as $name) {
+                    $this->actingAs($staff, 'staff')->get(route($name))->assertForbidden();
+                }
+            }
+
+            // Nor Admin, nor the legacy Staff portal.
+            foreach ($this->pageRoutes('admin') as $name) {
+                $this->actingAs($staff, 'staff')->get(route($name))->assertForbidden();
+            }
+            foreach ($this->pageRoutes('staff') as $name) {
+                $this->actingAs($staff, 'staff')->get(route($name))->assertForbidden();
+            }
+        }
+    }
+
+    public function test_each_legacy_portal_serves_the_same_page_set_to_its_own_accounts(): void
     {
         $this->assertEqualsCanonicalizing(
             array_map(fn (string $n) => substr($n, strlen('admin.')), $this->pageRoutes('admin')),
@@ -360,7 +485,7 @@ class PortalSeparationTest extends TestCase
         $this->actingAs($staff, 'staff')
             ->get(route('admin.settings.index'))
             ->assertForbidden()
-            ->assertSee('reserved for administrators', false)
+            ->assertSee('reserved for the Admin portal', false)
             ->assertSee(route('staff.home'), false)
             ->assertDontSee(route('admin.home'), false);
     }
@@ -373,20 +498,41 @@ class PortalSeparationTest extends TestCase
         $adminHtml = $this->actingAs($admin, 'staff')->get(route('admin.home'))->assertOk()->getContent();
         $staffHtml = $this->actingAs($staff, 'staff')->get(route('staff.home'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('/admin/tournaments', $adminHtml);
+        $this->assertStringContainsString(route('admin.tournaments.index'), $adminHtml);
         $this->assertStringNotContainsString('/staff/tournaments', $adminHtml);
         $this->assertStringContainsString('/staff/tournaments', $staffHtml);
-        $this->assertStringNotContainsString('/admin/tournaments', $staffHtml);
+        $this->assertStringNotContainsString(route('admin.tournaments.index'), $staffHtml);
         $this->assertStringContainsString('Admin Console', $adminHtml);
         $this->assertStringContainsString('Staff Portal', $staffHtml);
     }
 
+    public function test_a_role_scoped_portals_navigation_only_shows_its_own_pages(): void
+    {
+        $manager = $this->roleStaff(RolePermissions::MANAGER);
+
+        $html = $this->actingAs($manager, 'staff')->get(route('manager.home'))->assertOk()->getContent();
+
+        $this->assertStringContainsString(route('manager.tournaments.index'), $html);
+        $this->assertStringContainsString(route('manager.withdrawals.index'), $html);
+        // None of Admin's, legacy Staff's, or another role's own pages.
+        $this->assertStringNotContainsString('/staff/tournaments', $html);
+        $this->assertStringNotContainsString(route('worker.home'), $html);
+        $this->assertStringNotContainsString('Staff Management', $html);
+        $this->assertStringContainsString('Manager Portal', $html);
+    }
+
     public function test_guests_are_sent_to_the_login_of_the_portal_they_asked_for(): void
     {
-        $this->get('/admin/tournaments')->assertRedirect(route('admin.login'));
-        $this->get('/staff/tournaments')->assertRedirect(route('staff.login'));
-        $this->get('/admin')->assertRedirect(route('admin.login'));
-        $this->get('/staff')->assertRedirect(route('staff.login'));
+        // Every call here is a fully absolute URL deliberately: a bare relative path
+        // (e.g. '/staff/...') resolves against whichever host the PREVIOUS call in this
+        // test last bound to the container, not a fixed base — see
+        // Illuminate\Foundation\Testing\Concerns\MakesHttpRequests::prepareUrlForRequest().
+        // Mixing hosts in one test via bare paths silently 404s on the wrong host.
+        $this->get(route('admin.tournaments.index'))->assertRedirect(route('admin.login'));
+        $this->get('http://localhost/staff/tournaments')->assertRedirect(route('staff.login'));
+        $this->get(route('manager.tournaments.index'))->assertRedirect(route('manager.login'));
+        $this->get(route('admin.home'))->assertRedirect(route('admin.login'));
+        $this->get('http://localhost/staff')->assertRedirect(route('staff.login'));
     }
 
     public function test_a_signed_in_account_opening_a_login_page_lands_in_its_own_portal(): void
@@ -425,20 +571,20 @@ class PortalSeparationTest extends TestCase
     {
         $this->powerfulStaff();
 
-        $this->get('/staff/tournaments')->assertRedirect(route('staff.login'));
+        $this->get('http://localhost/staff/tournaments')->assertRedirect(route('staff.login'));
 
         Livewire::test(StaffLogin::class)
             ->set('username', 'ops_member')
             ->set('password', 'secret123')
             ->call('login')
-            ->assertRedirect(url('/staff/tournaments'));
+            ->assertRedirect('http://localhost/staff/tournaments');
     }
 
-    public function test_an_intended_url_pointing_at_the_other_portal_is_ignored(): void
+    public function test_an_intended_url_pointing_at_a_different_host_is_ignored(): void
     {
         $this->powerfulStaff();
 
-        $this->withSession(['url.intended' => url('/admin/settings')]);
+        $this->withSession(['url.intended' => route('admin.settings.index')]);
 
         Livewire::test(StaffLogin::class)
             ->set('username', 'ops_member')
@@ -455,7 +601,8 @@ class PortalSeparationTest extends TestCase
         return [
             'same-site page' => ['http://localhost/staff/tournaments?page=2', 'staff', '/staff/tournaments?page=2'],
             'relative path' => ['/staff/users/5', 'staff', '/staff/users/5'],
-            'other portal' => ['http://localhost/admin/home', 'staff', null],
+            // No longer path-prefixed — a different portal now means a different HOST entirely.
+            'different host (admin)' => ['http://admin.localhost/settings', 'staff', null],
             'other host' => ['https://evil.example/staff/home', 'staff', null],
             'protocol relative' => ['//evil.example/staff/home', 'staff', null],
             'userinfo trick' => ['http://localhost@evil.example/staff/home', 'staff', null],
@@ -464,17 +611,16 @@ class PortalSeparationTest extends TestCase
             'backslash trick' => ['/staff\\@evil.example', 'staff', null],
             'control characters' => ["/staff/home\r\nSet-Cookie: x=1", 'staff', null],
             'path traversal' => ['/staff/../admin/home', 'staff', null],
-            'login loop' => ['http://localhost/staff/login', 'staff', null],
-            'logout' => ['/staff/logout', 'staff', null],
+            'login loop' => ['http://localhost/login', 'staff', null],
+            'logout' => ['/logout', 'staff', null],
             'empty' => ['', 'staff', null],
             'null' => [null, 'staff', null],
-            'admin page for admin' => ['/admin/tournaments', 'admin', '/admin/tournaments'],
+            'admin page for admin' => ['http://admin.localhost/tournaments', 'admin', '/tournaments'],
+            'manager page for manager' => ['http://manager.localhost/withdrawals', 'manager', '/withdrawals'],
+            'manager page for worker is rejected' => ['http://manager.localhost/withdrawals', 'worker', null],
         ];
     }
 
-    /**
-     * @dataProvider intendedUrls
-     */
     #[DataProvider('intendedUrls')]
     public function test_intended_urls_are_only_followed_when_they_are_safe(?string $url, string $portal, ?string $expected): void
     {
