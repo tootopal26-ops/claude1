@@ -36,8 +36,9 @@ class AuthController extends Controller
 
             // Lets a genuinely invalid/ineligible code roll back the whole registration
             // with a specific error, rather than silently dropping it — a null/empty code,
-            // or the referral system being off, is always a safe no-op (see
-            // ReferralService::applyReferral).
+            // or the referral system being off, is always a safe no-op. Nothing is
+            // credited yet: this only records a pending row (see
+            // ReferralService::applyReferral/releaseIfPending).
             $referral = $referrals->applyReferral($user, $referralCode);
 
             return [$user, $referral];

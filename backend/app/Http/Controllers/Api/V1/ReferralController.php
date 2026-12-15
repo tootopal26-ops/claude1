@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 
 /**
  * The signed-in player's own referral code, stats and history. Nothing here ever moves a
- * balance — that only ever happens inside ReferralService::applyReferral, called from
- * AuthController::register.
+ * balance — a referral is only ever created (pending) inside
+ * ReferralService::applyReferral, called from AuthController::register, and only ever
+ * released inside ReferralService::releaseIfPending, called from
+ * DepositService::markPaid() on the referred player's first deposit.
  */
 class ReferralController extends Controller
 {

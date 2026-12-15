@@ -9,6 +9,7 @@ import { fetchReferralHistory, fetchReferralMe } from '../src/api/referrals';
 import { AmbientGlow } from '../src/components/AmbientGlow';
 import { CoinAmount } from '../src/components/CoinAmount';
 import { EmptyState, ErrorState, Skeleton } from '../src/components/states/States';
+import { StatusChip } from '../src/components/StatusChip';
 import { Icon } from '../src/theme/icons';
 import { makeStyles, useTheme } from '../src/theme/ThemeContext';
 import { glassPanel } from '../src/theme/glass';
@@ -120,7 +121,7 @@ export default function ReferralScreen() {
                   <CoinAmount value={me.new_player_reward} size={16} />
                 </View>
               </View>
-              <Text style={styles.inviteNote}>Both rewards are credited to your Deposit Wallet.</Text>
+              <Text style={styles.inviteNote}>Both rewards unlock once your friend makes their first deposit, then land in your Deposit Wallet.</Text>
             </View>
           )}
 
@@ -157,6 +158,12 @@ export default function ReferralScreen() {
                 <CoinAmount value={me.total_coins_earned} size={18} textStyle={styles.statValue} />
                 <Text style={styles.statLabel}>Coins earned</Text>
               </View>
+              {me.pending_referrals > 0 ? (
+                <View style={styles.statCard}>
+                  <Text style={styles.statValue}>{me.pending_referrals}</Text>
+                  <Text style={styles.statLabel}>Awaiting first deposit</Text>
+                </View>
+              ) : null}
             </View>
           )}
 
@@ -177,7 +184,13 @@ export default function ReferralScreen() {
                     </Text>
                     <Text style={styles.historyDate}>{formatDate(item.created_at)}</Text>
                   </View>
-                  <CoinAmount value={item.referrer_reward} size={16} />
+                  {item.status === 'pending' ? (
+                    <StatusChip label="Awaiting deposit" tone="warning" />
+                  ) : item.status === 'failed' ? (
+                    <StatusChip label="Failed" tone="danger" />
+                  ) : (
+                    <CoinAmount value={item.referrer_reward} size={16} />
+                  )}
                 </View>
               ))}
             </View>

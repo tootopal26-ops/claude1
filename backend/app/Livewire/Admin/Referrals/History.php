@@ -11,7 +11,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
- * Referral Management > History: every completed referral, searchable by either player's
+ * Referral Management > History: every referral — pending (the new player hasn't made
+ * their first deposit yet) or completed — searchable by either player's
  * username/mobile/email or the referral code used.
  */
 #[Layout('components.layouts.admin')]

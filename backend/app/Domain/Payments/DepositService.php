@@ -3,6 +3,7 @@
 namespace App\Domain\Payments;
 
 use App\Domain\Notifications\NotificationService;
+use App\Domain\Referrals\ReferralService;
 use App\Domain\Wallet\WalletService;
 use App\Models\AuditLog;
 use App\Models\DepositOrder;
@@ -31,6 +32,7 @@ class DepositService
         private readonly WalletService $wallet,
         private readonly NotificationService $notifications,
         private readonly DepositBonusService $depositBonus,
+        private readonly ReferralService $referrals,
     ) {}
 
     /**
@@ -214,8 +216,9 @@ class DepositService
     private function markPaid(DepositOrder $order, ?string $utr, ?string $gatewayTxnId, ?string $reportedAmount): void
     {
         $bonusAmount = null;
+        $releasedReferral = null;
 
-        $credited = DB::transaction(function () use ($order, $utr, $gatewayTxnId, $reportedAmount, &$bonusAmount) {
+        $credited = DB::transaction(function () use ($order, $utr, $gatewayTxnId, $reportedAmount, &$bonusAmount, &$releasedReferral) {
             $locked = DepositOrder::query()->lockForUpdate()->find($order->id);
 
             if ($locked === null || $locked->status === 'success') {
@@ -265,6 +268,11 @@ class DepositService
                 $bonusAmount = $award->amount;
             }
 
+            // Releases a locked referral reward on this player's first deposit, if they
+            // joined with a code — a no-op for every other deposit (see
+            // ReferralService::releaseIfPending).
+            $releasedReferral = $this->referrals->releaseIfPending($locked->user);
+
             return true;
         });
 
@@ -284,6 +292,10 @@ class DepositService
                 data: ['deposit_order_id' => (string) $order->id, 'deposit_bonus_amount' => $bonusAmount],
                 idempotencyKey: "deposit.notify:{$order->id}",
             );
+
+            if ($releasedReferral !== null) {
+                $this->referrals->notifyReleased($releasedReferral);
+            }
         }
     }
 }

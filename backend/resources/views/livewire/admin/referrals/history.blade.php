@@ -1,7 +1,7 @@
 <div>
     <x-ui.flash />
 
-    <x-ui.page-header title="Referral Management" description="Every completed referral — both players and both reward amounts." />
+    <x-ui.page-header title="Referral Management" description="Every referral, pending or completed — both players and both reward amounts. A reward stays pending until the new player's first deposit." />
 
     @include('livewire.admin.referrals._nav')
 

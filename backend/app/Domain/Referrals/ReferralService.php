@@ -14,13 +14,17 @@ use Illuminate\Validation\ValidationException;
 /**
  * The two-sided referral reward: a new player who enters a valid code at signup, and the
  * existing player whose code it was. Both reward amounts are admin-configured
- * (PlatformSettingsService group 'referral') and read fresh, inside the crediting
- * transaction, every time — never trusted from the client, never hardcoded.
+ * (PlatformSettingsService group 'referral') and snapshotted onto the Referral row at
+ * signup — never re-read from current settings afterwards, never trusted from the client.
+ *
+ * Neither side is paid at signup: applyReferral() only records a 'pending' row, and
+ * releaseIfPending() — called from DepositService::markPaid() — credits both rewards the
+ * first time the referred player's deposit is confirmed, never before. A signup that
+ * never deposits never pays out on either side.
  *
  * Every referral code is generated for every user at account creation regardless of
  * whether this system is enabled (see User::booted()) — a harmless account attribute.
- * This service only ever decides whether a SIGNUP should turn into a credited Referral
- * row; it never changes a code or a `referred_by_user_id` once set.
+ * This service never changes a code or a `referred_by_user_id` once set.
  */
 class ReferralService
 {
@@ -98,6 +102,12 @@ class ReferralService
      * rolls back and the player sees a clear, specific error rather than silently losing
      * their referral.
      *
+     * Nothing is credited here: the row is created 'pending', with both reward amounts
+     * snapshotted from the current settings, and only released once the new player's
+     * first deposit clears — see releaseIfPending(), called from
+     * DepositService::markPaid(). This keeps a referral-farming signup (one that never
+     * deposits) from ever paying out on either side.
+     *
      * Idempotent by construction: `referred_user_id` is unique in the `referrals` table and
      * `referred_by_user_id` is set once, on a brand-new user row, inside this same call —
      * there is no way to invoke this twice for the same new account.
@@ -116,7 +126,7 @@ class ReferralService
             return null;
         }
 
-        $referral = DB::transaction(function () use ($newUser, $code) {
+        return DB::transaction(function () use ($newUser, $code) {
             $referrer = $this->assertValidCode($code);
 
             if ($referrer->id === $newUser->id) {
@@ -134,31 +144,6 @@ class ReferralService
             $referrer = User::query()->lockForUpdate()->findOrFail($referrer->id);
             $this->assertEligible($referrer);
 
-            $newPlayerReward = (string) $this->settings->get('referral_new_player_reward');
-            $referrerReward = (string) $this->settings->get('referral_referrer_reward');
-
-            $newPlayerEntry = bccomp($newPlayerReward, '0.00', 2) > 0
-                ? $this->wallet->creditReward(
-                    $newUser,
-                    $newPlayerReward,
-                    'referral_received',
-                    "referral:new_player:{$newUser->id}",
-                    null,
-                    "Referral signup bonus (code {$code})",
-                )
-                : null;
-
-            $referrerEntry = bccomp($referrerReward, '0.00', 2) > 0
-                ? $this->wallet->creditReward(
-                    $referrer,
-                    $referrerReward,
-                    'referral_given',
-                    "referral:referrer:{$newUser->id}",
-                    null,
-                    'Referral reward for inviting a new player',
-                )
-                : null;
-
             $newUser->referred_by_user_id = $referrer->id;
             $newUser->save();
 
@@ -166,43 +151,98 @@ class ReferralService
                 'referrer_user_id' => $referrer->id,
                 'referred_user_id' => $newUser->id,
                 'referral_code_used' => $code,
-                'new_player_reward' => $newPlayerReward,
-                'referrer_reward' => $referrerReward,
-                'status' => 'completed',
-                'new_player_wallet_ledger_entry_id' => $newPlayerEntry?->id,
-                'referrer_wallet_ledger_entry_id' => $referrerEntry?->id,
+                'new_player_reward' => (string) $this->settings->get('referral_new_player_reward'),
+                'referrer_reward' => (string) $this->settings->get('referral_referrer_reward'),
+                'status' => 'pending',
             ]);
         });
+    }
 
-        // Sent only once the whole registration transaction has actually committed — the
-        // same ordering DepositService uses for its own post-credit notification — and only
-        // when a reward was really credited (referrer_reward could be configured as 0.00).
-        // The referrer finds out immediately, not only by later checking their own Referral
-        // screen; the new player's equivalent moment is the one-shot welcome popup shown
-        // right after their own signup succeeds (see ReferralWelcomePopup.tsx).
-        if ($referral->referrer_wallet_ledger_entry_id !== null) {
-            $this->notifications->notify(
-                recipients: [$referral->referrer],
-                type: 'referral.earned',
-                title: 'Your referral earned you coins!',
-                body: "Your friend joined using your referral code! You received {$referral->referrer_reward} Coins.",
-                data: ['referral_id' => (string) $referral->id],
-                idempotencyKey: "referral.notify:{$referral->id}",
-            );
+    /**
+     * Releases a pending referral's rewards once the referred player's first deposit has
+     * been credited. Called from inside DepositService::markPaid()'s own locked
+     * transaction, after the deposit itself is credited — a referral can only ever be
+     * 'pending' up to a player's first deposit, so finding one here always means this is
+     * it; a player with no referral, or whose referral already released, is a no-op.
+     *
+     * Only performs the DB work (credit both wallets, mark the row 'completed') — the
+     * caller sends the referrer's notification once its own transaction has committed,
+     * the same way DepositService sends its own deposit-success notification. Returns the
+     * released row so the caller can do that, or null when there was nothing to release.
+     */
+    public function releaseIfPending(User $newUser): ?Referral
+    {
+        $referral = Referral::query()->where('referred_user_id', $newUser->id)->where('status', 'pending')->lockForUpdate()->first();
+
+        if ($referral === null) {
+            return null;
         }
+
+        $newPlayerEntry = bccomp((string) $referral->new_player_reward, '0.00', 2) > 0
+            ? $this->wallet->creditReward(
+                $newUser,
+                (string) $referral->new_player_reward,
+                'referral_received',
+                "referral:new_player:{$newUser->id}",
+                null,
+                "Referral signup bonus (code {$referral->referral_code_used})",
+            )
+            : null;
+
+        $referrerEntry = bccomp((string) $referral->referrer_reward, '0.00', 2) > 0
+            ? $this->wallet->creditReward(
+                $referral->referrer,
+                (string) $referral->referrer_reward,
+                'referral_given',
+                "referral:referrer:{$newUser->id}",
+                null,
+                'Referral reward for inviting a new player',
+            )
+            : null;
+
+        $referral->update([
+            'status' => 'completed',
+            'new_player_wallet_ledger_entry_id' => $newPlayerEntry?->id,
+            'referrer_wallet_ledger_entry_id' => $referrerEntry?->id,
+        ]);
 
         return $referral;
     }
 
     /**
-     * @return array{referral_code: string, successful_referrals: int, total_coins_earned: string, referrer_reward: string, new_player_reward: string}
+     * Tells the referrer their reward just released. Call only after the transaction that
+     * ran releaseIfPending() has actually committed, and only when it returned a row — the
+     * new player's equivalent moment is the one-shot welcome popup shown right after their
+     * own first deposit succeeds (see ReferralWelcomePopup.tsx).
+     */
+    public function notifyReleased(Referral $referral): void
+    {
+        if ($referral->referrer_wallet_ledger_entry_id === null) {
+            return;
+        }
+
+        $this->notifications->notify(
+            recipients: [$referral->referrer],
+            type: 'referral.earned',
+            title: 'Your referral earned you coins!',
+            body: "Your friend made their first deposit! You received {$referral->referrer_reward} Coins.",
+            data: ['referral_id' => (string) $referral->id],
+            idempotencyKey: "referral.notify:{$referral->id}",
+        );
+    }
+
+    /**
+     * @return array{referral_code: string, successful_referrals: int, pending_referrals: int, total_coins_earned: string, referrer_reward: string, new_player_reward: string}
      */
     public function stats(User $user): array
     {
         return [
             'referral_code' => $user->referral_code,
-            'successful_referrals' => $user->referralsMade()->count(),
-            'total_coins_earned' => (string) $user->referralsMade()->sum('referrer_reward'),
+            'successful_referrals' => $user->referralsMade()->where('status', 'completed')->count(),
+            // Friends who joined with this code but haven't made their first deposit yet —
+            // their reward is still locked (see releaseIfPending).
+            'pending_referrals' => $user->referralsMade()->where('status', 'pending')->count(),
+            'total_coins_earned' => (string) $user->referralsMade()->where('status', 'completed')->sum('referrer_reward'),
             ...$this->currentRewardAmounts(),
         ];
     }

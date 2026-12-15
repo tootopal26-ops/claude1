@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Referrals;
 
+use App\Domain\Payments\DepositService;
 use App\Domain\Referrals\ReferralService;
 use App\Domain\Settings\PlatformSettingsService;
+use App\Models\DepositOrder;
 use App\Models\Notification;
 use App\Models\Referral;
 use App\Models\StaffUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -17,6 +21,13 @@ use Tests\TestCase;
 class ReferralTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.alpha_upi.webhook_secret' => 'test-webhook-secret']);
+    }
 
     private function enableReferrals(string $newPlayerReward = '20.00', string $referrerReward = '30.00', ?int $maxPerReferrer = null): void
     {
@@ -40,6 +51,30 @@ class ReferralTest extends TestCase
         ], $overrides);
     }
 
+    /** Simulates the new player's first (or next) successful deposit via the real webhook path. */
+    private function deposit(User $user, string $amount = '100.00'): DepositOrder
+    {
+        Http::fake(['alphaupi.site/api/create-order' => fn (HttpRequest $request) => Http::response([
+            'status' => true,
+            'message' => 'Order Created Successfully',
+            'result' => ['orderId' => $request['order_id'], 'payment_url' => 'https://alphaupi.site/pay/token123'],
+        ], 200)]);
+
+        $order = app(DepositService::class)->initiate($user, $amount);
+
+        $payload = json_encode([
+            'event' => 'payment.success',
+            'order_id' => $order->our_order_id,
+            'amount' => (float) $amount,
+            'utr' => 'UTR'.$order->id,
+        ]);
+        $signature = hash_hmac('sha256', $payload, (string) config('services.alpha_upi.webhook_secret'));
+
+        app(DepositService::class)->handleWebhook($payload, $signature);
+
+        return $order->fresh();
+    }
+
     public function test_every_registered_user_gets_a_unique_referral_code(): void
     {
         $users = User::factory()->count(20)->create();
@@ -48,7 +83,7 @@ class ReferralTest extends TestCase
         $users->each(fn (User $user) => $this->assertNotNull($user->referral_code));
     }
 
-    public function test_a_valid_referral_code_credits_both_players_on_signup(): void
+    public function test_a_valid_referral_code_records_a_pending_referral_and_credits_nothing_yet(): void
     {
         $this->enableReferrals('20.00', '30.00');
         $referrer = User::factory()->create();
@@ -63,13 +98,64 @@ class ReferralTest extends TestCase
         $newUser = User::where('username', $response->json('data.user.username'))->first();
 
         $this->assertSame((string) $referrer->id, (string) $newUser->referred_by_user_id);
-        $this->assertSame('20.00', (string) $newUser->wallet->deposit_balance);
-        $this->assertSame('30.00', (string) $referrer->refresh()->wallet->deposit_balance);
+        // Neither side is paid until the new player's first deposit.
+        $this->assertSame('0.00', (string) $newUser->wallet->deposit_balance);
+        $this->assertSame('0.00', (string) $referrer->refresh()->wallet->deposit_balance);
 
         $referral = Referral::where('referred_user_id', $newUser->id)->first();
         $this->assertNotNull($referral);
-        $this->assertSame('completed', $referral->status);
+        $this->assertSame('pending', $referral->status);
         $this->assertSame($referrer->id, $referral->referrer_user_id);
+        $this->assertNull($referral->new_player_wallet_ledger_entry_id);
+        $this->assertNull($referral->referrer_wallet_ledger_entry_id);
+    }
+
+    public function test_the_new_players_first_deposit_releases_both_rewards(): void
+    {
+        $this->enableReferrals('20.00', '30.00');
+        $referrer = User::factory()->create();
+        $response = $this->postJson('/api/v1/auth/register', $this->registerPayload([
+            'referral_code' => $referrer->referral_code,
+        ]))->assertCreated();
+        $newUser = User::where('username', $response->json('data.user.username'))->first();
+
+        $this->deposit($newUser, '100.00');
+
+        $this->assertSame('120.00', (string) $newUser->fresh()->wallet->deposit_balance); // 100 deposit + 20 referral reward
+        $this->assertSame('30.00', (string) $referrer->fresh()->wallet->deposit_balance);
+
+        $referral = Referral::where('referred_user_id', $newUser->id)->first();
+        $this->assertSame('completed', $referral->status);
+        $this->assertNotNull($referral->new_player_wallet_ledger_entry_id);
+        $this->assertNotNull($referral->referrer_wallet_ledger_entry_id);
+    }
+
+    public function test_a_second_deposit_never_releases_the_reward_again(): void
+    {
+        $this->enableReferrals('20.00', '30.00');
+        $referrer = User::factory()->create();
+        $response = $this->postJson('/api/v1/auth/register', $this->registerPayload([
+            'referral_code' => $referrer->referral_code,
+        ]))->assertCreated();
+        $newUser = User::where('username', $response->json('data.user.username'))->first();
+
+        $this->deposit($newUser, '100.00');
+        $this->deposit($newUser, '100.00');
+
+        // 200 deposited + the 20 referral reward exactly once.
+        $this->assertSame('220.00', (string) $newUser->fresh()->wallet->deposit_balance);
+        $this->assertSame('30.00', (string) $referrer->fresh()->wallet->deposit_balance);
+    }
+
+    public function test_a_deposit_from_a_player_with_no_referral_is_unaffected(): void
+    {
+        $this->enableReferrals();
+        $user = User::factory()->create();
+
+        $this->deposit($user, '100.00');
+
+        $this->assertSame('100.00', (string) $user->fresh()->wallet->deposit_balance);
+        $this->assertSame(0, Referral::count());
     }
 
     public function test_referrals_me_shows_the_current_configured_reward_amounts_and_updates_live(): void
@@ -101,9 +187,15 @@ class ReferralTest extends TestCase
         ]));
         $response->assertCreated();
 
+        // Nothing is sent at signup — only once the new player's first deposit releases the reward.
+        $this->assertSame(0, Notification::where('user_id', $referrer->id)->count());
+
+        $newUser = User::where('username', $response->json('data.user.username'))->first();
+        $this->deposit($newUser, '100.00');
+
         $notification = Notification::where('user_id', $referrer->id)->sole();
         $this->assertSame('Your referral earned you coins!', $notification->title);
-        $this->assertStringContainsString('Your friend joined using your referral code! You received 30.00 Coins.', $notification->body);
+        $this->assertStringContainsString('Your friend made their first deposit! You received 30.00 Coins.', $notification->body);
     }
 
     public function test_no_referrer_notification_when_the_referrer_reward_is_configured_at_zero(): void
@@ -111,9 +203,12 @@ class ReferralTest extends TestCase
         $this->enableReferrals('20.00', '0.00');
         $referrer = User::factory()->create();
 
-        $this->postJson('/api/v1/auth/register', $this->registerPayload([
+        $response = $this->postJson('/api/v1/auth/register', $this->registerPayload([
             'referral_code' => $referrer->referral_code,
         ]))->assertCreated();
+
+        $newUser = User::where('username', $response->json('data.user.username'))->first();
+        $this->deposit($newUser, '100.00');
 
         $this->assertSame(0, Notification::where('user_id', $referrer->id)->count());
     }
@@ -178,7 +273,74 @@ class ReferralTest extends TestCase
         $this->assertNull($second);
 
         $this->assertSame(1, Referral::count());
-        $this->assertSame('30.00', (string) $referrer->refresh()->wallet->deposit_balance);
+        // Nothing is credited until a deposit releases the pending reward.
+        $this->assertSame('0.00', (string) $referrer->refresh()->wallet->deposit_balance);
+    }
+
+    public function test_release_if_pending_is_a_no_op_for_a_user_with_no_referral(): void
+    {
+        $this->enableReferrals();
+        $user = User::factory()->create();
+
+        $released = app(ReferralService::class)->releaseIfPending($user);
+
+        $this->assertNull($released);
+    }
+
+    public function test_release_if_pending_is_a_no_op_once_already_released(): void
+    {
+        $this->enableReferrals('20.00', '30.00');
+        $referrer = User::factory()->create();
+        $newUser = User::factory()->create();
+        app(ReferralService::class)->applyReferral($newUser, $referrer->referral_code);
+
+        $first = app(ReferralService::class)->releaseIfPending($newUser->refresh());
+        $this->assertNotNull($first);
+
+        $second = app(ReferralService::class)->releaseIfPending($newUser->refresh());
+        $this->assertNull($second);
+
+        // The reward was only ever credited once.
+        $this->assertSame('20.00', (string) $newUser->fresh()->wallet->deposit_balance);
+        $this->assertSame('30.00', (string) $referrer->fresh()->wallet->deposit_balance);
+    }
+
+    public function test_stats_separates_pending_from_completed_referrals(): void
+    {
+        $this->enableReferrals('20.00', '30.00');
+        $referrer = User::factory()->create();
+        $stillPending = User::factory()->create();
+        $released = User::factory()->create();
+
+        app(ReferralService::class)->applyReferral($stillPending, $referrer->referral_code);
+        app(ReferralService::class)->applyReferral($released, $referrer->referral_code);
+        $this->deposit($released, '100.00');
+
+        $stats = app(ReferralService::class)->stats($referrer->refresh());
+
+        $this->assertSame(1, $stats['successful_referrals']);
+        $this->assertSame(1, $stats['pending_referrals']);
+        $this->assertSame(0, bccomp($stats['total_coins_earned'], '30.00', 2));
+    }
+
+    public function test_referrals_history_endpoint_reflects_pending_then_completed_status(): void
+    {
+        $this->enableReferrals('20.00', '30.00');
+        $referrer = User::factory()->create();
+
+        $response = $this->postJson('/api/v1/auth/register', $this->registerPayload([
+            'referral_code' => $referrer->referral_code,
+        ]))->assertCreated();
+        $newUser = User::where('username', $response->json('data.user.username'))->first();
+
+        $history = $this->actingAs($referrer)->getJson('/api/v1/referrals/history');
+        $history->assertOk();
+        $history->assertJsonPath('data.0.status', 'pending');
+
+        $this->deposit($newUser, '100.00');
+
+        $history = $this->actingAs($referrer)->getJson('/api/v1/referrals/history');
+        $history->assertJsonPath('data.0.status', 'completed');
     }
 
     public function test_changing_reward_amounts_does_not_affect_past_referrals(): void

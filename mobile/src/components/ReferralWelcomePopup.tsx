@@ -9,11 +9,12 @@ import { makeStyles } from '../theme/ThemeContext';
 import { SPACE, TYPE } from '../theme/tokens';
 
 /**
- * Shown once, right after a signup that used a valid referral code — the reward was already
- * credited server-side before this ever renders (see ReferralService::applyReferral, called
- * inside AuthController::register's own transaction); this only announces it. The login
- * screen itself can't show this: it unmounts the instant AuthContext sets `user` (see
- * AppGate in app/_layout.tsx), so Home reads the one-shot `pendingReferralReward` instead.
+ * Shown once, right after a signup that used a valid referral code. The reward is NOT
+ * credited yet at this point — it only unlocks once this player makes their first deposit
+ * (see ReferralService::applyReferral/releaseIfPending) — so this only sets expectations,
+ * it never claims the coins are already in the wallet. The login screen itself can't show
+ * this: it unmounts the instant AuthContext sets `user` (see AppGate in app/_layout.tsx),
+ * so Home reads the one-shot `pendingReferralReward` instead.
  */
 export function ReferralWelcomePopup() {
   const styles = useStyles();
@@ -22,9 +23,9 @@ export function ReferralWelcomePopup() {
   return (
     <Sheet visible={pendingReferralReward !== null} onClose={clearPendingReferralReward} title="Welcome to Mini Max!" hideClose variant="center">
       <View style={styles.body}>
-        <Text style={styles.title}>Referral Successful!</Text>
+        <Text style={styles.title}>Referral applied!</Text>
         <CoinAmount value={pendingReferralReward ?? '0.00'} size={32} textStyle={styles.amount} style={styles.amountRow} />
-        <Text style={styles.subtitle}>You received this for joining with a friend's referral code.</Text>
+        <Text style={styles.subtitle}>Make your first deposit to unlock this coin bonus from your friend&apos;s referral code.</Text>
         <Button label="Continue" onPress={clearPendingReferralReward} style={styles.continueButton} />
       </View>
     </Sheet>

@@ -20,10 +20,10 @@ return new class extends Migration
             // later admin change never rewrites history.
             $table->decimal('new_player_reward', 10, 2);
             $table->decimal('referrer_reward', 10, 2);
-            // In this design a row only ever exists once both rewards have been credited
-            // inside the same registration transaction, so 'completed' is the only value
-            // this reaches in practice; 'failed' exists only for the (should-be-impossible)
-            // case a reward credit throws after the relationship is validated.
+            // A row starts 'pending' at signup (see the later migration widening this
+            // enum) and only moves to 'completed' once the referred player's first
+            // deposit releases both rewards; 'failed' exists only for the
+            // (should-be-impossible) case a reward credit throws after release.
             $table->enum('status', ['completed', 'failed'])->default('completed');
             $table->foreignId('new_player_wallet_ledger_entry_id')->nullable()->constrained('wallet_ledger_entries')->nullOnDelete();
             $table->foreignId('referrer_wallet_ledger_entry_id')->nullable()->constrained('wallet_ledger_entries')->nullOnDelete();
