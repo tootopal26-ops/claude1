@@ -12,6 +12,9 @@
     </x-ui.page-header>
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
+        <div class="w-full max-w-xs">
+            <x-ui.input type="search" label="Search" wire:model.live.debounce.300ms="search" placeholder="Order ID, UTR, gateway ref or player" />
+        </div>
         <div class="w-full sm:w-56">
             <label for="deposit-status" class="mb-1.5 block text-xs font-medium text-fg-2">Status</label>
             <select id="deposit-status" wire:model.live="statusFilter" class="mm-control">
@@ -22,15 +25,16 @@
                 <option value="expired">Expired</option>
             </select>
         </div>
-        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter" role="status"><span class="sr-only">Filtering…</span></span>
+        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter,search" role="status"><span class="sr-only">Filtering…</span></span>
     </div>
 
-    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter">
+    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter,search">
         <x-slot:head>
             <tr>
                 <th>Player</th>
                 <th>Amount</th>
                 <th>Order ID</th>
+                <th>Provider</th>
                 <th>Status</th>
                 <th>UTR</th>
                 <th>Created</th>
@@ -43,7 +47,13 @@
                 <td class="whitespace-nowrap">
                     <span class="inline-flex items-center gap-1.5 tabular-nums text-fg"><x-coin-asset :size="16" />{{ $deposit->amount }}</span>
                 </td>
-                <td><span class="block max-w-[14rem] truncate font-mono text-xs" title="{{ $deposit->our_order_id }}">{{ $deposit->our_order_id }}</span></td>
+                <td>
+                    <span class="block max-w-[14rem] truncate font-mono text-xs" title="{{ $deposit->our_order_id }}">{{ $deposit->our_order_id }}</span>
+                    @if ($deposit->gateway_txn_id)
+                        <span class="block max-w-[14rem] truncate font-mono text-[11px] text-fg-3" title="{{ $deposit->gateway_txn_id }}">Gateway: {{ $deposit->gateway_txn_id }}</span>
+                    @endif
+                </td>
+                <td class="whitespace-nowrap text-fg-2">{{ \Illuminate\Support\Str::headline($deposit->provider) }}</td>
                 <td><x-ui.badge :status="$deposit->status" /></td>
                 <td>
                     @if ($deposit->utr)
@@ -52,15 +62,20 @@
                         <span class="text-fg-3">—</span>
                     @endif
                 </td>
-                <td class="whitespace-nowrap">{{ $deposit->created_at->format('d M, H:i') }}</td>
+                <td class="whitespace-nowrap">
+                    {{ $deposit->created_at->format('d M, H:i') }}
+                    @if ($deposit->paid_at)
+                        <span class="block text-xs text-fg-3">Paid {{ $deposit->paid_at->format('d M, H:i') }}</span>
+                    @endif
+                </td>
             </tr>
         @empty
-            @if ($statusFilter !== '')
-                <x-ui.table-empty :colspan="6" icon="filter" title="No deposits with this status" description="Try another status, or clear the filter to see every deposit.">
-                    <x-ui.button variant="outline" size="sm" wire:click="$set('statusFilter', '')">Clear filter</x-ui.button>
+            @if ($statusFilter !== '' || trim($search) !== '')
+                <x-ui.table-empty :colspan="7" icon="filter" title="No deposits match" description="Try another search term or status, or clear the filters to see every deposit.">
+                    <x-ui.button variant="outline" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
                 </x-ui.table-empty>
             @else
-                <x-ui.table-empty :colspan="6" icon="deposit" title="No deposits yet" description="Deposits appear here as soon as a player starts a payment." />
+                <x-ui.table-empty :colspan="7" icon="deposit" title="No deposits yet" description="Deposits appear here as soon as a player starts a payment." />
             @endif
         @endforelse
 

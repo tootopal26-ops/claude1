@@ -6,6 +6,9 @@
     />
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
+        <div class="w-full max-w-xs">
+            <x-ui.input type="search" label="Search" wire:model.live.debounce.300ms="search" placeholder="UPI ID, settlement ref or player" />
+        </div>
         <div class="w-full sm:w-56">
             <label for="withdrawal-status" class="mb-1.5 block text-xs font-medium text-fg-2">Status</label>
             <select id="withdrawal-status" wire:model.live="statusFilter" class="mm-control">
@@ -18,16 +21,18 @@
                 <option value="failed">Failed</option>
             </select>
         </div>
-        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter" role="status"><span class="sr-only">Filtering…</span></span>
+        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter,search" role="status"><span class="sr-only">Filtering…</span></span>
     </div>
 
-    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter">
+    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter,search">
         <x-slot:head>
             <tr>
                 <th>Player</th>
                 <th>Amount</th>
                 <th>UPI ID</th>
                 <th>Status</th>
+                <th>Reviewed by</th>
+                <th>Settlement</th>
                 <th>Requested</th>
                 <th><span class="sr-only">Actions</span></th>
             </tr>
@@ -41,18 +46,34 @@
                 </td>
                 <td><span class="block max-w-[16rem] truncate" title="{{ $withdrawal->upi_id }}">{{ $withdrawal->upi_id }}</span></td>
                 <td><x-ui.badge :status="$withdrawal->status" /></td>
+                <td class="whitespace-nowrap">
+                    @if ($withdrawal->reviewedByStaff)
+                        <span class="block max-w-[10rem] truncate" title="{{ $withdrawal->reviewedByStaff->display_name }}">{{ $withdrawal->reviewedByStaff->display_name }}</span>
+                        <span class="block text-xs text-fg-3">{{ $withdrawal->reviewed_at?->format('d M, H:i') }}</span>
+                    @else
+                        <span class="text-fg-3">—</span>
+                    @endif
+                </td>
+                <td class="whitespace-nowrap">
+                    @if ($withdrawal->settlement_reference)
+                        <span class="block max-w-[10rem] truncate font-mono text-xs" title="{{ $withdrawal->settlement_reference }}">{{ $withdrawal->settlement_reference }}</span>
+                        <span class="block text-xs text-fg-3">{{ $withdrawal->settledByStaff?->display_name ?? 'Unknown' }} · {{ $withdrawal->settled_at?->format('d M, H:i') }}</span>
+                    @else
+                        <span class="text-fg-3">—</span>
+                    @endif
+                </td>
                 <td class="whitespace-nowrap">{{ $withdrawal->created_at->format('d M, H:i') }}</td>
                 <td class="text-right">
                     <x-ui.button :href="portal_route('withdrawals.show', $withdrawal)" variant="ghost" size="sm" icon="chevron-right">Review</x-ui.button>
                 </td>
             </tr>
         @empty
-            @if ($statusFilter !== '')
-                <x-ui.table-empty :colspan="6" icon="filter" title="No withdrawals with this status" description="Try another status, or clear the filter to see every request.">
-                    <x-ui.button variant="outline" size="sm" wire:click="$set('statusFilter', '')">Clear filter</x-ui.button>
+            @if ($statusFilter !== '' || trim($search) !== '')
+                <x-ui.table-empty :colspan="8" icon="filter" title="No withdrawals match" description="Try another search term or status, or clear the filters to see every request.">
+                    <x-ui.button variant="outline" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
                 </x-ui.table-empty>
             @else
-                <x-ui.table-empty :colspan="6" icon="withdrawal" title="No withdrawal requests" description="Requests appear here when a player asks to cash out their winnings." />
+                <x-ui.table-empty :colspan="8" icon="withdrawal" title="No withdrawal requests" description="Requests appear here when a player asks to cash out their winnings." />
             @endif
         @endforelse
 

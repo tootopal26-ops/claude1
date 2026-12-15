@@ -133,4 +133,32 @@ class AdminWithdrawalUiTest extends TestCase
             ->assertSee('pending_player')
             ->assertDontSee('rejected_player');
     }
+
+    public function test_the_list_can_be_searched_by_upi_id_settlement_reference_or_player(): void
+    {
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+
+        $findable = User::factory()->create(['username' => 'findable_withdrawer']);
+        $this->fundWinnings($findable, '100.00');
+        $findableRequest = app(WithdrawalService::class)->request($findable, '40.00', 'findable@upi');
+        app(WithdrawalService::class)->approve($findableRequest, $admin);
+        app(WithdrawalService::class)->markProcessing($findableRequest, $admin);
+        app(WithdrawalService::class)->markPaid($findableRequest, 'SETTLE-FINDME-1', $admin);
+
+        $other = User::factory()->create(['username' => 'someone_else']);
+        $this->fundWinnings($other, '100.00');
+        app(WithdrawalService::class)->request($other, '40.00', 'other@upi');
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(WithdrawalList::class)
+            ->set('search', 'findable_withdrawer')
+            ->assertSee('findable@upi')
+            ->assertDontSee('other@upi')
+            ->set('search', 'findable@upi')
+            ->assertSee('findable_withdrawer')
+            ->assertDontSee('someone_else')
+            ->set('search', 'SETTLE-FINDME-1')
+            ->assertSee('findable_withdrawer')
+            ->assertDontSee('someone_else');
+    }
 }
