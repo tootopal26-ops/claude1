@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Admin\Ads\Concerns;
+namespace App\Livewire\Admin\Concerns;
 
 use App\Domain\Settings\PlatformSettingsService;
 use App\Models\AuditLog;

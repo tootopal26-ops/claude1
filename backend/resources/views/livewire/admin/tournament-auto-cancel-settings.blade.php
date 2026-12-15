@@ -21,9 +21,9 @@
     <form wire:submit="save" novalidate>
         @error('values')<x-ui.alert variant="danger" class="mb-4">{{ $message }}</x-ui.alert>@enderror
         <x-ui.form-section title="Settings" description="On by default. A change only affects tournaments that haven't already been cancelled.">
-            @include('livewire.admin.ads._setting', ['key' => 'tournament_auto_cancel_enabled', 'wide' => true])
-            @include('livewire.admin.ads._setting', ['key' => 'tournament_credentials_grace_minutes', 'hint' => 'Minutes after the scheduled start time that Room ID and Room Password may still be missing before this cancels the tournament.'])
-            @include('livewire.admin.ads._setting', ['key' => 'tournament_history_retention_hours', 'hint' => 'How long a completed or cancelled tournament stays in the Completed history before it is hidden. Nothing is ever deleted — refunds, wallet records and audit logs are kept permanently.'])
+            @include('livewire.admin.settings._setting', ['key' => 'tournament_auto_cancel_enabled', 'wide' => true])
+            @include('livewire.admin.settings._setting', ['key' => 'tournament_credentials_grace_minutes', 'hint' => 'Minutes after the scheduled start time that Room ID and Room Password may still be missing before this cancels the tournament.'])
+            @include('livewire.admin.settings._setting', ['key' => 'tournament_history_retention_hours', 'hint' => 'How long a completed or cancelled tournament stays in the Completed history before it is hidden. Nothing is ever deleted — refunds, wallet records and audit logs are kept permanently.'])
         </x-ui.form-section>
         <div class="mb-6 flex justify-end"><x-ui.button type="submit" loading="save" icon="check">Save settings</x-ui.button></div>
     </form>
@@ -74,5 +74,5 @@
         <x-slot:footer>{{ $autoCancelled->links() }}</x-slot:footer>
     </x-ui.table>
 
-    @include('livewire.admin.ads._history')
+    @include('livewire.admin.settings._history')
 </div>

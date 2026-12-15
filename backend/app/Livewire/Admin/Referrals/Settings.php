@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Referrals;
 
 use App\Domain\Settings\PlatformSettingsService;
-use App\Livewire\Admin\Ads\Concerns\EditsSettings;
+use App\Livewire\Admin\Concerns\EditsSettings;
 use App\Livewire\Admin\Referrals\Concerns\ReferralsPage;
 use App\Models\Referral;
 use Livewire\Attributes\Layout;

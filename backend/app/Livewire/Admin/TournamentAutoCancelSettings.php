@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Domain\Settings\PlatformSettingsService;
-use App\Livewire\Admin\Ads\Concerns\EditsSettings;
+use App\Livewire\Admin\Concerns\EditsSettings;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;

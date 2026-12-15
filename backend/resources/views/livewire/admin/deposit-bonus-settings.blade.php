@@ -17,11 +17,11 @@
     <form wire:submit="save" novalidate>
         @error('values')<x-ui.alert variant="danger" class="mb-4">{{ $message }}</x-ui.alert>@enderror
         <x-ui.form-section title="Settings" description="Off by default. The amount and minimum eligible deposit take effect immediately for any deposit confirmed after saving — awards already made are never rewritten.">
-            @include('livewire.admin.ads._setting', ['key' => 'deposit_bonus_enabled'])
-            @include('livewire.admin.ads._setting', ['key' => 'deposit_bonus_first_deposit_only', 'hint' => 'On: at most one bonus per player, ever. Off: a player can receive the bonus on further deposits up to the lifetime cap below.'])
-            @include('livewire.admin.ads._setting', ['key' => 'deposit_bonus_amount', 'hint' => 'Coins credited to the Deposit Wallet per eligible deposit.'])
-            @include('livewire.admin.ads._setting', ['key' => 'deposit_bonus_min_deposit', 'hint' => 'A deposit below this amount never qualifies.'])
-            @include('livewire.admin.ads._setting', ['key' => 'deposit_bonus_max_per_player', 'hint' => 'Lifetime cap on bonus coins per player — leave blank for no cap. Only applies when "first eligible deposit only" is off.'])
+            @include('livewire.admin.settings._setting', ['key' => 'deposit_bonus_enabled'])
+            @include('livewire.admin.settings._setting', ['key' => 'deposit_bonus_first_deposit_only', 'hint' => 'On: at most one bonus per player, ever. Off: a player can receive the bonus on further deposits up to the lifetime cap below.'])
+            @include('livewire.admin.settings._setting', ['key' => 'deposit_bonus_amount', 'hint' => 'Coins credited to the Deposit Wallet per eligible deposit.'])
+            @include('livewire.admin.settings._setting', ['key' => 'deposit_bonus_min_deposit', 'hint' => 'A deposit below this amount never qualifies.'])
+            @include('livewire.admin.settings._setting', ['key' => 'deposit_bonus_max_per_player', 'hint' => 'Lifetime cap on bonus coins per player — leave blank for no cap. Only applies when "first eligible deposit only" is off.'])
         </x-ui.form-section>
         <div class="mb-6 flex justify-end"><x-ui.button type="submit" loading="save" icon="check">Save settings</x-ui.button></div>
     </form>
@@ -44,5 +44,5 @@
         <div class="mt-4">{{ $awards->links() }}</div>
     @endif
 
-    @include('livewire.admin.ads._history')
+    @include('livewire.admin.settings._history')
 </div>

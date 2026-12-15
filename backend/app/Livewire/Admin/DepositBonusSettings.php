@@ -4,7 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Domain\Payments\DepositBonusService;
 use App\Domain\Settings\PlatformSettingsService;
-use App\Livewire\Admin\Ads\Concerns\EditsSettings;
+use App\Livewire\Admin\Concerns\EditsSettings;
 use App\Models\StaffUser;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
