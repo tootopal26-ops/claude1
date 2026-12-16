@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\TournamentCredentialRevision;
+use App\Support\RolePermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,9 +18,17 @@ use Illuminate\Validation\ValidationException;
  * Logs a distinct action ('tournament.credentials_updated', not '...released') specifically so
  * this can never generate a second salary event for the same tournament — see
  * GenerateStaffSalaryEventsAction, which only pays a Worker's rule for the original release.
+ *
+ * A Worker-role account may only correct a mistaken Room ID/Password during the first 5
+ * minutes after the credential row was first created (its created_at, which editing itself
+ * never touches). Past that window a Worker is blocked outright — the spec's "authorized
+ * Admin/Manager exceptional correction" path is a separate, not-yet-built flow, so this
+ * restriction is scoped to the Worker role rather than to every caller.
  */
 class UpdateTournamentCredentialAction
 {
+    public const int WORKER_EDIT_WINDOW_MINUTES = 5;
+
     public function __construct(private readonly NotificationService $notifications) {}
 
     /**
@@ -34,6 +43,16 @@ class UpdateTournamentCredentialAction
                 throw ValidationException::withMessages([
                     'tournament' => 'Credentials have not been released yet for this tournament.',
                 ]);
+            }
+
+            if ($actor->role === RolePermissions::WORKER) {
+                $deadline = $credential->created_at->copy()->addMinutes(self::WORKER_EDIT_WINDOW_MINUTES);
+
+                if (now()->greaterThan($deadline)) {
+                    throw ValidationException::withMessages([
+                        'tournament' => 'The '.self::WORKER_EDIT_WINDOW_MINUTES.'-minute window to correct the Room ID/Password has passed. Ask an Admin or Manager to make this correction.',
+                    ]);
+                }
             }
 
             TournamentCredentialRevision::create([

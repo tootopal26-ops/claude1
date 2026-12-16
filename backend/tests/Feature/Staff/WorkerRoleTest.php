@@ -3,6 +3,7 @@
 namespace Tests\Feature\Staff;
 
 use App\Domain\StaffSalary\GenerateStaffSalaryEventsAction;
+use App\Domain\Tournament\UpdateTournamentCredentialAction;
 use App\Livewire\Staff\WorkerDashboard;
 use App\Models\StaffGameAssignment;
 use App\Models\StaffSalaryEvent;
@@ -12,12 +13,19 @@ use App\Models\Tournament;
 use App\Models\TournamentCredentialRevision;
 use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class WorkerRoleTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     private function worker(): StaffUser
     {
@@ -141,5 +149,77 @@ class WorkerRoleTest extends TestCase
             ->set('updateRoomId', 'ROOM1')
             ->call('update')
             ->assertSet('formError', 'Credentials have not been released yet for this tournament.');
+    }
+
+    public function test_a_worker_can_still_correct_credentials_within_the_5_minute_window(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $worker = $this->worker();
+        $tournament = Tournament::factory()->create(['status' => 'upcoming']);
+        $this->assign($worker, $tournament);
+
+        Livewire::actingAs($worker, 'staff')->test(WorkerDashboard::class)
+            ->call('openPublish', $tournament->id)
+            ->set('roomId', 'ROOM1')
+            ->set('roomPassword', 'pass1')
+            ->call('publish');
+
+        Carbon::setTestNow('2026-01-01 10:04:59');
+
+        Livewire::actingAs($worker, 'staff')->test(WorkerDashboard::class)
+            ->call('openUpdate', $tournament->id)
+            ->set('updateRoomId', 'ROOM2')
+            ->call('update')
+            ->assertSet('formError', null);
+
+        $this->assertSame('ROOM2', $tournament->fresh()->credential->room_id);
+    }
+
+    public function test_a_worker_cannot_correct_credentials_after_the_5_minute_window(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $worker = $this->worker();
+        $tournament = Tournament::factory()->create(['status' => 'upcoming']);
+        $this->assign($worker, $tournament);
+
+        Livewire::actingAs($worker, 'staff')->test(WorkerDashboard::class)
+            ->call('openPublish', $tournament->id)
+            ->set('roomId', 'ROOM1')
+            ->set('roomPassword', 'pass1')
+            ->call('publish');
+
+        Carbon::setTestNow('2026-01-01 10:05:01');
+
+        Livewire::actingAs($worker, 'staff')->test(WorkerDashboard::class)
+            ->call('openUpdate', $tournament->id)
+            ->set('updateRoomId', 'ROOM2')
+            ->call('update')
+            ->assertSet('formError', fn ($error) => str_contains($error, '5-minute window'));
+
+        $this->assertSame('ROOM1', $tournament->fresh()->credential->room_id);
+    }
+
+    public function test_the_5_minute_window_does_not_bind_a_non_worker_actor(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $worker = $this->worker();
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['status' => 'upcoming']);
+        $this->assign($worker, $tournament);
+
+        Livewire::actingAs($worker, 'staff')->test(WorkerDashboard::class)
+            ->call('openPublish', $tournament->id)
+            ->set('roomId', 'ROOM1')
+            ->set('roomPassword', 'pass1')
+            ->call('publish');
+
+        Carbon::setTestNow('2026-01-01 11:00:00');
+
+        app(UpdateTournamentCredentialAction::class)->execute($tournament->fresh(), 'ROOM2', null, $admin);
+
+        $this->assertSame('ROOM2', $tournament->fresh()->credential->room_id);
     }
 }
