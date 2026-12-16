@@ -58,6 +58,21 @@
                     'customTo' => $rangeEnd->copy()->subSecond()->timezone('Asia/Kolkata')->toDateString(),
                 ])
                 : portal_route('reports.profit-loss', ['range' => 'all_time']);
+
+            // "Today" is always literally today (Asia/Kolkata), independent of whatever range
+            // is selected above — matching the "today_amount"/"today_count" figures these two
+            // cards show, which are never scoped to the selected filter either.
+            [$todayStart, $todayEnd] = \App\Domain\Reports\DashboardDateRange::resolve('today', null, null);
+            $todayDepositHref = portal_route('deposits.index', [
+                'statusFilter' => 'success',
+                'from' => $todayStart->toISOString(),
+                'to' => $todayEnd->toISOString(),
+            ]);
+            $todayWithdrawalHref = portal_route('withdrawals.index', [
+                'statusFilter' => 'paid',
+                'from' => $todayStart->toISOString(),
+                'to' => $todayEnd->toISOString(),
+            ]);
         @endphp
 
         <x-ui.card class="mb-6">
@@ -141,7 +156,7 @@
                 :value="$coin($deposits['today_amount'])"
                 coin
                 tone="success"
-                :href="portal_route('deposits.index', ['statusFilter' => 'success'])"
+                :href="$todayDepositHref"
                 :hint="$num($deposits['today_count']).' successful order(s) today — independent of the filter above.'"
             />
             <x-ui.stat
@@ -149,7 +164,7 @@
                 :value="$coin($withdrawals['today_amount'])"
                 coin
                 tone="danger"
-                :href="portal_route('withdrawals.index', ['statusFilter' => 'paid'])"
+                :href="$todayWithdrawalHref"
                 :hint="$num($withdrawals['today_count']).' paid today — independent of the filter above.'"
             />
         </div>
