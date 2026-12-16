@@ -12,6 +12,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · Mini Max</title>
+    <x-font-preload />
     <x-theme-boot />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

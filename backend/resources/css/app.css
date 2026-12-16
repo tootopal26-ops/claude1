@@ -198,7 +198,8 @@
     }
 
     .mm-table th {
-        @apply whitespace-nowrap bg-surface-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
+        /* top-14 clears the app header's own sticky h-14 bar so the two don't overlap. */
+        @apply sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
     }
 
     .mm-table td {

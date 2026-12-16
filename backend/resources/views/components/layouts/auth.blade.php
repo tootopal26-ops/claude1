@@ -9,6 +9,7 @@
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="rgb(23, 17, 31)">
     <title>{{ $title }}</title>
+    <x-font-preload />
     <x-theme-boot />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
