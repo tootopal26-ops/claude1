@@ -2,15 +2,82 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\AuditLog;
 use App\Models\Tournament;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+/**
+ * The flat "every tournament" list, shared by Admin and Manager. Includes the spec's Copy
+ * tournament feature: a fresh duplicate with a new ID and the same applicable configuration,
+ * but a new date/time chosen by the staff member and none of the original's Room ID/Password,
+ * participants, results or payment records — Tournament::create() only ever reads its own
+ * #[Fillable] columns, so none of those ever gets copied even by accident.
+ */
 #[Layout('components.layouts.admin')]
 class TournamentList extends Component
 {
     use WithPagination;
+
+    public ?Tournament $copyingTournament = null;
+
+    public string $copyScheduledAt = '';
+
+    public function openCopy(int $tournamentId): void
+    {
+        abort_unless(Auth::guard('staff')->user()->hasPermission('tournaments.manage'), 403);
+
+        $tournament = Tournament::findOrFail($tournamentId);
+        $this->copyingTournament = $tournament;
+        $this->copyScheduledAt = $tournament->scheduled_start_at->copy()->addDay()->format('Y-m-d\TH:i');
+        $this->resetErrorBag('copyScheduledAt');
+    }
+
+    public function cancelCopy(): void
+    {
+        $this->copyingTournament = null;
+        $this->resetErrorBag('copyScheduledAt');
+    }
+
+    public function confirmCopy(): void
+    {
+        abort_unless(Auth::guard('staff')->user()->hasPermission('tournaments.manage'), 403);
+
+        if ($this->copyingTournament === null) {
+            return;
+        }
+
+        $validated = $this->validate(['copyScheduledAt' => ['required', 'date', 'after:now']], [], ['copyScheduledAt' => 'date and time']);
+
+        $source = $this->copyingTournament;
+
+        $copy = Tournament::create([
+            'game_id' => $source->game_id,
+            'title' => $source->title,
+            'description' => $source->description,
+            'rules' => $source->rules,
+            'image_path' => $source->image_path,
+            'mode' => $source->mode,
+            'entry_fee' => $source->entry_fee,
+            'required_ad_tickets' => $source->required_ad_tickets,
+            'per_kill_reward' => $source->per_kill_reward,
+            'prize_pool' => $source->prize_pool,
+            'total_slots' => $source->total_slots,
+            'min_players' => $source->min_players,
+            'scheduled_start_at' => $validated['copyScheduledAt'],
+            'status' => 'upcoming',
+        ]);
+
+        AuditLog::record('tournament.copied', Auth::guard('staff')->user(), $copy, [
+            'source_tournament_id' => $source->id,
+            'title' => $copy->title,
+        ]);
+
+        $this->copyingTournament = null;
+        session()->flash('status', "\"{$source->title}\" copied to a new tournament on {$copy->scheduled_start_at->format('d M, H:i')}.");
+    }
 
     public function render()
     {

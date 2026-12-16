@@ -52,8 +52,11 @@
                     @endif
                 </td>
                 <td class="whitespace-nowrap">{{ $tournament->scheduled_start_at->format('d M, H:i') }}</td>
-                <td class="text-right">
+                <td class="text-right whitespace-nowrap">
                     <x-ui.button :href="portal_route('tournaments.entries', $tournament)" variant="ghost" size="sm" icon="users">View entries</x-ui.button>
+                    @if (auth('staff')->user()->hasPermission('tournaments.manage'))
+                        <x-ui.button wire:click="openCopy({{ $tournament->id }})" variant="ghost" size="sm" icon="copy">Copy</x-ui.button>
+                    @endif
                 </td>
             </tr>
         @empty
@@ -66,4 +69,19 @@
 
         <x-slot:footer>{{ $tournaments->links() }}</x-slot:footer>
     </x-ui.table>
+
+    <div x-data x-effect="$wire.copyingTournament ? $dispatch('open-modal', 'copy-tournament') : $dispatch('close-modal', 'copy-tournament')">
+        <x-ui.modal name="copy-tournament" title="Copy tournament" description="Creates a fresh tournament with the same configuration and a new ID. Room ID/Password, participants, results and payments are never copied.">
+            @if ($copyingTournament)
+                <form wire:submit="confirmCopy" class="space-y-4" novalidate>
+                    <p class="text-sm text-fg-2">Copying <span class="font-medium text-fg">{{ $copyingTournament->title }}</span>.</p>
+                    <x-ui.input label="New date and time" type="datetime-local" wire:model="copyScheduledAt" required hint="Must be in the future." />
+                    <div class="flex justify-end gap-2">
+                        <x-ui.button type="button" wire:click="cancelCopy" variant="secondary">Cancel</x-ui.button>
+                        <x-ui.button type="submit" loading="confirmCopy">Confirm</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </x-ui.modal>
+    </div>
 </div>

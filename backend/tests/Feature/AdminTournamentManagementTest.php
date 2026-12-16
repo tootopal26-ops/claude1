@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Livewire\Admin\TournamentCreate;
+use App\Livewire\Admin\TournamentList;
 use App\Models\Game;
 use App\Models\StaffUser;
 use App\Models\Tournament;
+use App\Models\TournamentCredential;
 use App\Models\TournamentEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,5 +102,62 @@ class AdminTournamentManagementTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseMissing('tournaments', ['title' => 'Should Not Save']);
+    }
+
+    public function test_copying_a_tournament_creates_a_fresh_one_with_a_new_date_and_no_old_room_credentials_or_entries(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $source = Tournament::factory()->create([
+            'title' => 'Weekly Showdown',
+            'total_slots' => 32,
+            'entry_fee' => '5.00',
+            'prize_pool' => '100.00',
+            'status' => 'completed',
+        ]);
+        TournamentCredential::create(['tournament_id' => $source->id, 'room_id' => 'SECRET1', 'room_password' => 'pw123']);
+        TournamentEntry::factory()->create(['tournament_id' => $source->id]);
+
+        $newDate = now()->addDays(3)->format('Y-m-d\TH:i');
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('openCopy', $source->id)
+            ->set('copyScheduledAt', $newDate)
+            ->call('confirmCopy')
+            ->assertHasNoErrors();
+
+        $copy = Tournament::where('title', 'Weekly Showdown')->where('id', '!=', $source->id)->firstOrFail();
+
+        $this->assertSame('upcoming', $copy->status);
+        $this->assertSame('32', (string) $copy->total_slots);
+        $this->assertSame('5.00', (string) $copy->entry_fee);
+        $this->assertSame('100.00', (string) $copy->prize_pool);
+        $this->assertNull($copy->credential);
+        $this->assertSame(0, $copy->entries()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'tournament.copied']);
+    }
+
+    public function test_copying_a_tournament_requires_a_future_date(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $source = Tournament::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('openCopy', $source->id)
+            ->set('copyScheduledAt', now()->subDay()->format('Y-m-d\TH:i'))
+            ->call('confirmCopy')
+            ->assertHasErrors('copyScheduledAt');
+    }
+
+    public function test_copying_is_denied_without_tournaments_manage_even_via_a_direct_livewire_call(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => false]);
+        $source = Tournament::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('openCopy', $source->id)
+            ->assertForbidden();
     }
 }
