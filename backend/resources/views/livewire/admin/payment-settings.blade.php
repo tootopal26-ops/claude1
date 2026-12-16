@@ -43,6 +43,15 @@
         @endforeach
     </div>
 
+    <x-ui.form-section title="Payment limits" description="Applied to every deposit and withdrawal request, enforced on the backend.">
+        @include('livewire.admin.settings._setting', ['key' => 'payment_minimum_deposit_amount', 'hint' => 'The smallest amount a player may deposit.'])
+        @include('livewire.admin.settings._setting', ['key' => 'payment_maximum_withdrawal_amount', 'hint' => 'The most a player may withdraw in a single request.'])
+
+        <div class="flex justify-end sm:col-span-2">
+            <x-ui.button wire:click="saveLimits" loading="saveLimits">Save limits</x-ui.button>
+        </div>
+    </x-ui.form-section>
+
     <x-ui.form-section title="Webhook" description="The gateway signs every payment notification so we can tell real ones from forged ones.">
         <div class="sm:col-span-2">
             <label class="mb-1.5 block text-sm font-medium text-fg-2">Webhook URL</label>

@@ -107,6 +107,9 @@ class PlatformSettingsService
         'deposit_bonus_min_deposit' => ['label' => 'Minimum required deposit — how much must the player deposit to unlock the bonus? (coins)', 'type' => 'decimal', 'group' => 'deposit_bonus', 'min' => 0, 'max' => 100000],
         'deposit_bonus_max_per_player' => ['label' => 'Maximum bonus coins per player, lifetime (blank = unlimited)', 'type' => 'decimal', 'group' => 'deposit_bonus', 'min' => 0, 'max' => 1000000, 'nullable' => true],
         'deposit_bonus_first_deposit_only' => ['label' => 'Only the first eligible deposit qualifies', 'type' => 'bool', 'group' => 'deposit_bonus'],
+
+        'payment_minimum_deposit_amount' => ['label' => 'Minimum Deposit Amount — the smallest amount a player may deposit (coins)', 'type' => 'decimal', 'group' => 'payment', 'min' => 0.01, 'max' => 1000000],
+        'payment_maximum_withdrawal_amount' => ['label' => 'Maximum Withdrawal Amount — the most a player may withdraw per request (coins)', 'type' => 'decimal', 'group' => 'payment', 'min' => 0.01, 'max' => 1000000],
     ];
 
     public function get(string $key): mixed

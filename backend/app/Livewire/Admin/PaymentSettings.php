@@ -4,6 +4,8 @@ namespace App\Livewire\Admin;
 
 use App\Domain\Payments\GatewayCredentialCatalog;
 use App\Domain\Payments\PaymentGatewayCredentialService;
+use App\Domain\Settings\PlatformSettingsService;
+use App\Livewire\Admin\Concerns\EditsSettings;
 use App\Models\AuditLog;
 use App\Models\PaymentProviderConfig;
 use App\Models\StaffUser;
@@ -17,10 +19,17 @@ use Livewire\Component;
  * for its credentials, and a Test Connection button. Credential values never round-trip through
  * this component as plain text except the one the admin is actively typing into `formValues`
  * for the open gateway — see PaymentGatewayCredentialService for how they're stored and masked.
+ *
+ * Below the gateway cards, the platform-wide deposit/withdrawal limits
+ * (payment_minimum_deposit_amount/payment_maximum_withdrawal_amount) use the same
+ * EditsSettings trait as every other settings page — enforced server-side in
+ * RequestDepositRequest/RequestWithdrawalRequest, never only in the app.
  */
 #[Layout('components.layouts.admin')]
 class PaymentSettings extends Component
 {
+    use EditsSettings;
+
     public bool $isActive = true;
 
     public string $webhookSignatureHeader = '';
@@ -31,9 +40,28 @@ class PaymentSettings extends Component
     /** @var array<string, string> */
     public array $formValues = [];
 
-    public function mount(): void
+    protected function settingKeys(): array
+    {
+        return ['payment_minimum_deposit_amount', 'payment_maximum_withdrawal_amount'];
+    }
+
+    protected function actor(): StaffUser
+    {
+        /** @var StaffUser $staff */
+        $staff = Auth::guard('staff')->user();
+
+        return $staff;
+    }
+
+    public function mount(PlatformSettingsService $settings): void
     {
         $this->loadActiveState();
+        $this->loadSettings($settings);
+    }
+
+    public function saveLimits(PlatformSettingsService $settings): void
+    {
+        $this->saveSettings($settings, 'Payment limits saved.');
     }
 
     private function loadActiveState(): void

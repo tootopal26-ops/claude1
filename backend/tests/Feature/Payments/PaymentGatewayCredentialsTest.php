@@ -219,4 +219,29 @@ class PaymentGatewayCredentialsTest extends TestCase
     {
         $this->assertStringEndsWith('/api/webhooks/alpha-upi', route('webhooks.alpha-upi'));
     }
+
+    public function test_an_admin_can_update_the_minimum_deposit_and_maximum_withdrawal_limits(): void
+    {
+        Livewire::actingAs($this->admin(), 'staff')
+            ->test(PaymentSettings::class)
+            ->set('values.payment_minimum_deposit_amount', '25.00')
+            ->set('values.payment_maximum_withdrawal_amount', '75000.00')
+            ->call('saveLimits')
+            ->assertHasNoErrors();
+
+        $this->assertSame('25.00', (string) config('minimax.payment_minimum_deposit_amount'));
+        $this->assertSame('75000.00', (string) config('minimax.payment_maximum_withdrawal_amount'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'platform_settings.updated']);
+    }
+
+    public function test_saving_payment_limits_is_denied_without_the_payments_manage_permission(): void
+    {
+        $staff = $this->unprivilegedStaff();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(PaymentSettings::class)
+            ->set('values.payment_minimum_deposit_amount', '25.00')
+            ->call('saveLimits')
+            ->assertForbidden();
+    }
 }

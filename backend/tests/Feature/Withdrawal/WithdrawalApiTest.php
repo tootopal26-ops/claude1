@@ -41,6 +41,18 @@ class WithdrawalApiTest extends TestCase
         $response->assertStatus(422)->assertJsonValidationErrors('amount');
     }
 
+    public function test_requesting_more_than_the_configured_maximum_returns_a_validation_error(): void
+    {
+        config(['minimax.payment_maximum_withdrawal_amount' => '5000.00']);
+        $user = User::factory()->create();
+        $this->fundWinnings($user, '20000.00');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/withdrawals', ['amount' => '5001.00', 'upi_id' => 'player@upi']);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('amount');
+    }
+
     public function test_an_invalid_upi_id_is_rejected(): void
     {
         $user = User::factory()->create();

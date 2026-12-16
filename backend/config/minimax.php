@@ -435,6 +435,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Payment limits (Admin-editable)
+    |--------------------------------------------------------------------------
+    |
+    | Set from Admin > Payment Gateway, below the gateway configurations.
+    | Enforced server-side in RequestDepositRequest/RequestWithdrawalRequest —
+    | never only in the app.
+    |
+    */
+    'payment_minimum_deposit_amount' => '10.00',
+    'payment_maximum_withdrawal_amount' => '50000.00',
+
+    /*
+    |--------------------------------------------------------------------------
     | Portal hostnames
     |--------------------------------------------------------------------------
     |

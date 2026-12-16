@@ -44,6 +44,16 @@ class DepositApiTest extends TestCase
         $response->assertStatus(422)->assertJsonValidationErrors('amount');
     }
 
+    public function test_a_deposit_below_the_configured_minimum_is_rejected(): void
+    {
+        config(['minimax.payment_minimum_deposit_amount' => '10.00']);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/deposits', ['amount' => '5.00']);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('amount');
+    }
+
     public function test_a_player_only_sees_their_own_deposit_history(): void
     {
         $user = User::factory()->create();

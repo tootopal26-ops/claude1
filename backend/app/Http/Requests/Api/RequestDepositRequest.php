@@ -18,7 +18,7 @@ class RequestDepositRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'gt:0'],
+            'amount' => ['required', 'numeric', 'gt:0', 'min:'.(string) config('minimax.payment_minimum_deposit_amount')],
         ];
     }
 }

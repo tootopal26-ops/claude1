@@ -18,7 +18,7 @@ class RequestWithdrawalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'gt:0'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:'.(string) config('minimax.payment_maximum_withdrawal_amount')],
             'upi_id' => ['required', 'string', 'max:255', 'regex:/^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/'],
         ];
     }
