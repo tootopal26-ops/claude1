@@ -10,13 +10,21 @@ use App\Models\Tournament;
 use App\Models\TournamentCredential;
 use App\Models\TournamentEntry;
 use App\Models\User;
+use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminTournamentManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     public function test_an_admin_can_create_a_solo_tournament(): void
     {
@@ -158,6 +166,59 @@ class AdminTournamentManagementTest extends TestCase
         Livewire::actingAs($staff, 'staff')
             ->test(TournamentList::class)
             ->call('openCopy', $source->id)
+            ->assertForbidden();
+    }
+
+    public function test_an_admin_can_correct_room_credentials_past_the_workers_5_minute_window(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create();
+        TournamentCredential::create(['tournament_id' => $tournament->id, 'room_id' => 'OLDROOM', 'room_password' => 'oldpass']);
+
+        Carbon::setTestNow('2026-01-01 11:00:00');
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(TournamentList::class)
+            ->call('openEditCredentials', $tournament->id)
+            ->set('editRoomId', 'NEWROOM')
+            ->call('confirmEditCredentials')
+            ->assertSet('credentialError', null);
+
+        $this->assertSame('NEWROOM', $tournament->fresh()->credential->room_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'tournament.credentials_updated']);
+    }
+
+    public function test_a_manager_can_also_correct_room_credentials_past_the_workers_5_minute_window(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $manager = StaffUser::factory()->create(['role' => RolePermissions::MANAGER]);
+        $tournament = Tournament::factory()->create();
+        TournamentCredential::create(['tournament_id' => $tournament->id, 'room_id' => 'OLDROOM', 'room_password' => 'oldpass']);
+
+        Carbon::setTestNow('2026-01-01 11:00:00');
+
+        Livewire::actingAs($manager, 'staff')
+            ->test(TournamentList::class)
+            ->call('openEditCredentials', $tournament->id)
+            ->set('editRoomPassword', 'newpass')
+            ->call('confirmEditCredentials')
+            ->assertSet('credentialError', null);
+
+        $this->assertSame('newpass', $tournament->fresh()->credential->room_password);
+    }
+
+    public function test_correcting_room_credentials_is_denied_without_tournaments_manage(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => false]);
+        $tournament = Tournament::factory()->create();
+        TournamentCredential::create(['tournament_id' => $tournament->id, 'room_id' => 'OLDROOM', 'room_password' => 'oldpass']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('openEditCredentials', $tournament->id)
             ->assertForbidden();
     }
 }

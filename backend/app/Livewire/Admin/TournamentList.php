@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Admin;
 
+use App\Domain\Tournament\UpdateTournamentCredentialAction;
 use App\Models\AuditLog;
 use App\Models\Tournament;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,6 +17,12 @@ use Livewire\WithPagination;
  * but a new date/time chosen by the staff member and none of the original's Room ID/Password,
  * participants, results or payment records — Tournament::create() only ever reads its own
  * #[Fillable] columns, so none of those ever gets copied even by accident.
+ *
+ * Also carries the "authorized Admin/Manager exceptional correction" path the spec reserves
+ * for Room ID/Password once a Worker's own 5-minute correction window has passed — gated on
+ * the same tournaments.manage permission as Create/Copy, which a Worker never holds (see
+ * RolePermissions), and reusing UpdateTournamentCredentialAction's own audit trail
+ * (TournamentCredentialRevision + 'tournament.credentials_updated') rather than a separate one.
  */
 #[Layout('components.layouts.admin')]
 class TournamentList extends Component
@@ -24,6 +32,14 @@ class TournamentList extends Component
     public ?Tournament $copyingTournament = null;
 
     public string $copyScheduledAt = '';
+
+    public ?Tournament $editingCredentialsTournament = null;
+
+    public string $editRoomId = '';
+
+    public string $editRoomPassword = '';
+
+    public ?string $credentialError = null;
 
     public function openCopy(int $tournamentId): void
     {
@@ -79,9 +95,48 @@ class TournamentList extends Component
         session()->flash('status', "\"{$source->title}\" copied to a new tournament on {$copy->scheduled_start_at->format('d M, H:i')}.");
     }
 
+    public function openEditCredentials(int $tournamentId): void
+    {
+        abort_unless(Auth::guard('staff')->user()->hasPermission('tournaments.manage'), 403);
+
+        $this->credentialError = null;
+        $this->editRoomId = '';
+        $this->editRoomPassword = '';
+        $this->editingCredentialsTournament = Tournament::with('credential')->findOrFail($tournamentId);
+    }
+
+    public function cancelEditCredentials(): void
+    {
+        $this->editingCredentialsTournament = null;
+        $this->credentialError = null;
+    }
+
+    public function confirmEditCredentials(UpdateTournamentCredentialAction $action): void
+    {
+        abort_unless(Auth::guard('staff')->user()->hasPermission('tournaments.manage'), 403);
+
+        if ($this->editingCredentialsTournament === null) {
+            return;
+        }
+
+        $this->credentialError = null;
+        $tournament = $this->editingCredentialsTournament;
+
+        try {
+            $action->execute($tournament, $this->editRoomId ?: null, $this->editRoomPassword ?: null, Auth::guard('staff')->user());
+        } catch (ValidationException $exception) {
+            $this->credentialError = collect($exception->errors())->flatten()->first();
+
+            return;
+        }
+
+        $this->editingCredentialsTournament = null;
+        session()->flash('status', "Room credentials corrected for \"{$tournament->title}\".");
+    }
+
     public function render()
     {
-        $tournaments = Tournament::with('game')
+        $tournaments = Tournament::with(['game', 'credential'])
             ->withCount(['entries as joined_count' => fn ($query) => $query->where('status', 'confirmed')])
             ->whereNull('history_hidden_at')
             ->orderByDesc('scheduled_start_at')

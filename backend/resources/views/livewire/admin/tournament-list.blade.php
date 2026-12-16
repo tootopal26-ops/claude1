@@ -56,6 +56,9 @@
                     <x-ui.button :href="portal_route('tournaments.entries', $tournament)" variant="ghost" size="sm" icon="users">View entries</x-ui.button>
                     @if (auth('staff')->user()->hasPermission('tournaments.manage'))
                         <x-ui.button wire:click="openCopy({{ $tournament->id }})" variant="ghost" size="sm" icon="copy">Copy</x-ui.button>
+                        @if ($tournament->credential)
+                            <x-ui.button wire:click="openEditCredentials({{ $tournament->id }})" variant="ghost" size="sm" icon="shield">Correct room details</x-ui.button>
+                        @endif
                     @endif
                 </td>
             </tr>
@@ -79,6 +82,23 @@
                     <div class="flex justify-end gap-2">
                         <x-ui.button type="button" wire:click="cancelCopy" variant="secondary">Cancel</x-ui.button>
                         <x-ui.button type="submit" loading="confirmCopy">Confirm</x-ui.button>
+                    </div>
+                </form>
+            @endif
+        </x-ui.modal>
+    </div>
+
+    <div x-data x-effect="$wire.editingCredentialsTournament ? $dispatch('open-modal', 'edit-credentials') : $dispatch('close-modal', 'edit-credentials')">
+        <x-ui.modal name="edit-credentials" title="Correct room details" description="An exceptional, fully audited correction — the Worker's own 5-minute window applies to them only, not to this.">
+            @if ($editingCredentialsTournament)
+                @if ($credentialError)<x-ui.alert variant="danger" class="mb-4">{{ $credentialError }}</x-ui.alert>@endif
+                <form wire:submit="confirmEditCredentials" class="space-y-4" novalidate>
+                    <p class="text-sm text-fg-2">Correcting <span class="font-medium text-fg">{{ $editingCredentialsTournament->title }}</span>.</p>
+                    <x-ui.input label="New Room ID" wire:model="editRoomId" optional hint="Leave blank to keep the current Room ID." autocomplete="off" />
+                    <x-ui.input label="New Room Password" wire:model="editRoomPassword" optional hint="Leave blank to keep the current password." autocomplete="off" />
+                    <div class="flex justify-end gap-2">
+                        <x-ui.button type="button" wire:click="cancelEditCredentials" variant="secondary">Cancel</x-ui.button>
+                        <x-ui.button type="submit" loading="confirmEditCredentials">Confirm</x-ui.button>
                     </div>
                 </form>
             @endif
