@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\User;
 use App\Support\MobileNumber;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -13,6 +14,8 @@ class UserList extends Component
 {
     use WithPagination;
 
+    /** Username, email, or mobile number. Bound to the query string so the header search box can link straight here. */
+    #[Url(as: 'q')]
     public string $search = '';
 
     public function updatingSearch(): void

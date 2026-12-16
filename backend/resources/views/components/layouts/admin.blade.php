@@ -9,7 +9,7 @@
     portal's own dashboard component passes
     $navGroups/$portalLabel/$roleLabel explicitly via
     ->layout('components.layouts.admin', [...]) — see
-    App\View\ManagerNavigation and friends.
+    App\View\StaffPortalNavigation.
 --}}
 @php
     // Plain null-coalescing, not @props: this view is rendered via Livewire's
@@ -24,6 +24,19 @@
     $roleLabelText = $roleLabel ?? \App\View\AdminNavigation::roleLabel($staff);
     $portalKey = \App\Support\Portal::for($staff);
     $initials = collect(preg_split('/\s+/', trim($staff->display_name)))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+
+    // The header search box only appears on a portal whose nav actually has a Players page to
+    // search (Admin, the Staff portal, Manager, Customer Support — not Worker/Result Updater,
+    // who have no Users access at all).
+    $searchItem = collect($groups)->flatMap(fn ($group) => $group['items'])->first(fn ($item) => str_ends_with($item['route'], '.users.index'));
+
+    // The header bell surfaces open Risk Alerts — flagged activity awaiting review. Only an
+    // account with audit_logs.view (never any of the four fixed staff roles) sees it at all.
+    $canViewRiskAlerts = $staff->hasPermission('audit_logs.view');
+    $openRiskAlerts = $canViewRiskAlerts
+        ? \App\Models\RiskAlert::query()->whereNull('reviewed_at')->with('targetUser:id,username')->latest()->limit(5)->get()
+        : collect();
+    $openRiskAlertCount = $canViewRiskAlerts ? \App\Models\RiskAlert::query()->whereNull('reviewed_at')->count() : 0;
 @endphp
 <!DOCTYPE html>
 <html lang="en" class="group/html" data-sidebar="expanded" data-portal="{{ $portalKey }}">
@@ -138,6 +151,55 @@
                         </p>
                     @endif
                 </div>
+
+                {{-- Search --}}
+                @if ($searchItem)
+                    <form action="{{ portal_route('users.index') }}" method="GET" class="hidden sm:block">
+                        <label for="mm-header-search" class="sr-only">Search players by username, mobile number or email</label>
+                        <div class="relative">
+                            <x-icon name="search" :size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+                            <input id="mm-header-search" name="q" type="search" placeholder="Search players…" autocomplete="off" class="mm-control w-44 pl-9 lg:w-64">
+                        </div>
+                    </form>
+                    <a href="{{ portal_route('users.index') }}" class="inline-flex size-9 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg sm:hidden" aria-label="Search players">
+                        <x-icon name="search" :size="18" />
+                    </a>
+                @endif
+
+                {{-- Notifications --}}
+                @if ($canViewRiskAlerts)
+                    <x-ui.dropdown width="w-80" label="Notifications" trigger-class="relative inline-flex size-9 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg">
+                        <x-slot:trigger>
+                            <x-icon name="bell" :size="18" />
+                            @if ($openRiskAlertCount > 0)
+                                <span class="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-danger-solid text-[10px] font-semibold leading-none text-on-danger">{{ $openRiskAlertCount > 9 ? '9+' : $openRiskAlertCount }}</span>
+                            @endif
+                        </x-slot:trigger>
+
+                        <div class="px-3 pb-2 pt-1.5">
+                            <p class="text-sm font-semibold text-fg">Risk alerts</p>
+                            <p class="text-xs text-fg-3">{{ $openRiskAlertCount }} awaiting review</p>
+                        </div>
+                        <div class="border-t border-line py-1.5">
+                            @forelse ($openRiskAlerts as $alert)
+                                <div class="flex items-start gap-2.5 rounded-lg px-3 py-2">
+                                    <x-icon name="alert" :size="16" class="mt-0.5 shrink-0 text-warning" />
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-medium text-fg">{{ \Illuminate\Support\Str::headline($alert->type) }}</p>
+                                        <p class="truncate text-xs text-fg-3">{{ $alert->targetUser?->username ?? $alert->subjectLabel() }} &middot; {{ $alert->created_at->diffForHumans() }}</p>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="px-3 py-2 text-sm text-fg-3">Nothing waiting for review.</p>
+                            @endforelse
+                        </div>
+                        <div class="border-t border-line pt-1.5">
+                            <a href="{{ portal_route('risk-alerts.index') }}" class="flex h-9 w-full items-center justify-center rounded-lg text-sm font-medium text-brand-text transition-colors hover:bg-surface-2">
+                                View all risk alerts
+                            </a>
+                        </div>
+                    </x-ui.dropdown>
+                @endif
 
                 {{-- Profile --}}
                 <x-ui.dropdown width="w-72" trigger-class="inline-flex h-9 items-center gap-2.5 rounded-lg pl-1 pr-2 text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg">
