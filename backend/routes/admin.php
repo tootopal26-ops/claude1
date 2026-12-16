@@ -68,16 +68,17 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Admin portal and the legacy Staff portal
+| Admin portal and the custom-permission Staff portal
 |--------------------------------------------------------------------------
 |
 | admin.{root} is the Main Admin portal (super-admin accounts only) — its
 | own hostname, its own session cookie, every one of the 15 Admin sections.
-| The legacy Staff portal (role = null, permission-preset accounts that
-| predate the four fixed staff roles) keeps its original /staff/* path on
-| the app's existing host, unchanged, and shares this exact page set — see
-| App\Support\Portal for why "legacy_staff" is still spelled "staff"
-| everywhere a route name or URL is involved.
+| The Staff portal (role = null, custom-permission-preset accounts — "Custom
+| Admin Accounts" in the nav) is a distinct, still-supported tier below
+| super-admin for access that doesn't fit one of the four fixed staff
+| roles. It keeps its original /staff/* path on the app's existing host and
+| shares this exact page set — see App\Support\Portal for why it is still
+| spelled "staff" everywhere a route name or URL is involved.
 |
 | The four role-scoped staff portals (Manager/Worker/Result Updater/
 | Customer Support) are NOT here — each is its own small route file

@@ -1,13 +1,14 @@
 {{--
-    Shared shell for every portal (Admin, legacy Staff, and the four
-    role-scoped staff portals) — one sidebar/header/toast/confirm-dialog
-    implementation so the MINI MAX design language stays identical
-    everywhere, while each portal supplies its own small, independent
-    navigation and labels rather than a filtered view of Admin's full menu.
-    Admin and legacy Staff pass nothing extra and get their existing
-    behavior (AdminNavigation::forUser()); a role-scoped portal's own
-    dashboard component passes $navGroups/$portalLabel/$roleLabel
-    explicitly via ->layout('components.layouts.admin', [...]) — see
+    Shared shell for every portal (Admin, the custom-permission Staff
+    portal, and the four role-scoped staff portals) — one sidebar/header/
+    toast/confirm-dialog implementation so the MINI MAX design language
+    stays identical everywhere, while each portal supplies its own small,
+    independent navigation and labels rather than a filtered view of
+    Admin's full menu. Admin and the Staff portal pass nothing extra and
+    get their existing behavior (AdminNavigation::forUser()); a role-scoped
+    portal's own dashboard component passes
+    $navGroups/$portalLabel/$roleLabel explicitly via
+    ->layout('components.layouts.admin', [...]) — see
     App\View\ManagerNavigation and friends.
 --}}
 @php

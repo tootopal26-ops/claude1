@@ -1,7 +1,7 @@
 <div>
     <x-ui.flash />
 
-    <x-ui.page-header title="Staff accounts" description="Everyone who can sign in to the Admin Console or Staff Portal, and the access each account has.">
+    <x-ui.page-header title="Custom Admin Accounts" description="Admin assistants with a custom, hand-picked subset of admin sections, for access that doesn't fit one of the four fixed staff roles under Staff Management.">
         <x-slot:actions>
             <x-ui.button :href="portal_route('presets.index')" variant="secondary" icon="presets">Permission presets</x-ui.button>
             @if (auth('staff')->user()->hasPermission('staff.manage'))

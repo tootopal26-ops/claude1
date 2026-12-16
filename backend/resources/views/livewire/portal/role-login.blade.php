@@ -1,10 +1,10 @@
 {{--
     Shared sign-in page for the four role-scoped staff portals (Manager,
     Worker, Result Updater, Customer Support) — same MINI MAX visual
-    language as the Admin and legacy Staff logins (bracket motif, glass
-    card, password field), but each portal's own hostname, own copy and
-    nothing linking back to any other portal: a Manager account has no
-    reason to be shown the way to the Admin or Worker sign-in page.
+    language as the Admin and Staff logins (bracket motif, glass card,
+    password field), but each portal's own hostname, own copy and nothing
+    linking back to any other portal: a Manager account has no reason to
+    be shown the way to the Admin or Worker sign-in page.
 --}}
 <div class="mm-portal relative isolate min-h-dvh overflow-hidden bg-app">
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">

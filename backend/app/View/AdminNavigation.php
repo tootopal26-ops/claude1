@@ -6,18 +6,19 @@ use App\Models\StaffUser;
 use App\Support\Portal;
 
 /**
- * The navigation catalog for the Admin portal and the legacy (permission-
- * preset) Staff portal only — the four role-scoped staff portals
- * (Manager/Worker/Result Updater/Customer Support) each have their own
- * small, independent navigation instead (see e.g.
- * App\View\ManagerNavigation), not a filtered view of this one, since each
- * shows only the handful of tools its role actually has.
+ * The navigation catalog for the Admin portal and the custom-permission
+ * Staff portal only — the four role-scoped staff portals (Manager/Worker/
+ * Result Updater/Customer Support) each have their own small, independent
+ * navigation instead (see e.g. App\View\ManagerNavigation), not a filtered
+ * view of this one, since each shows only the handful of tools its role
+ * actually has.
  *
  * The catalog is written with the Admin portal's route names (admin.*);
  * forUser() re-targets every route and active-pattern to the account's own
- * portal (admin.* or staff.*, the legacy portal). Filtering by permission
- * here only decides what is *shown*. Every route still carries its own
- * `portal:` and `permission:` middleware, which remain the authority.
+ * portal (admin.* or staff.*, the custom-permission portal). Filtering by
+ * permission here only decides what is *shown*. Every route still carries
+ * its own `portal:` and `permission:` middleware, which remain the
+ * authority.
  */
 class AdminNavigation
 {
@@ -63,9 +64,9 @@ class AdminNavigation
             [
                 'label' => 'Team Management',
                 'items' => [
-                    ['label' => 'Staff', 'route' => 'admin.staff.index', 'icon' => 'user', 'permission' => 'staff.manage', 'active' => ['admin.staff.*'], 'description' => 'Legacy permission-preset staff accounts and their access.'],
+                    ['label' => 'Custom Admin Accounts', 'route' => 'admin.staff.index', 'icon' => 'user', 'permission' => 'staff.manage', 'active' => ['admin.staff.*'], 'description' => 'Admin assistants with a custom, hand-picked subset of admin sections — for access that does not fit one of the four fixed staff roles.'],
                     ['label' => 'Staff Management', 'route' => 'admin.staff-management.index', 'icon' => 'users', 'permission' => 'staff.manage', 'active' => ['admin.staff-management.*'], 'description' => 'Create and manage Manager, Worker, Result Updater and Customer Support accounts — each signs in on its own portal, never here.'],
-                    ['label' => 'Permission Presets', 'route' => 'admin.presets.index', 'icon' => 'presets', 'permission' => 'staff.manage', 'active' => ['admin.presets.*'], 'description' => 'Reusable sets of permissions (legacy staff accounts only).'],
+                    ['label' => 'Permission Presets', 'route' => 'admin.presets.index', 'icon' => 'presets', 'permission' => 'staff.manage', 'active' => ['admin.presets.*'], 'description' => 'Reusable permission bundles assigned to Custom Admin Accounts.'],
                     ['label' => 'Salary Settlements', 'route' => 'admin.staff-salary.settlements.index', 'icon' => 'salary', 'permission' => 'salary.view', 'active' => ['admin.staff-salary.settlements.*'], 'description' => 'Weekly staff payouts.'],
                     ['label' => 'Salary Rules', 'route' => 'admin.staff-salary.rules.index', 'icon' => 'presets', 'permission' => 'salary.manage', 'active' => ['admin.staff-salary.rules.*'], 'description' => 'Per-action pay rates.'],
                     ['label' => 'Customer Support Activity', 'route' => 'admin.customer-support-activity.index', 'icon' => 'audit', 'permission' => 'customer_support_activity.view', 'active' => ['admin.customer-support-activity.*'], 'description' => 'Every wallet adjustment and notification sent by Customer Support staff.'],
@@ -151,8 +152,8 @@ class AdminNavigation
     }
 
     /**
-     * Super-admins work in the Admin Console; a legacy (role = null)
-     * account works in the Staff Portal. A role-scoped account never
+     * Super-admins work in the Admin Console; a custom-permission (role =
+     * null) account works in the Staff Portal. A role-scoped account never
      * reaches this — it renders its own portal's layout instead.
      */
     public static function portalLabel(StaffUser $user): string
