@@ -24,10 +24,8 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    @if ($editableUntil && ! $editLocked)
-        <x-ui.alert variant="warning" class="mb-4">Editable for {{ now()->diffForHumans($editableUntil, true) }} more (until {{ $editableUntil->format('H:i') }}).</x-ui.alert>
-    @elseif ($editLocked)
-        <x-ui.alert variant="danger" class="mb-4">The 30-minute edit window has passed — these results are now locked.</x-ui.alert>
+    @if ($editLocked)
+        <x-ui.alert variant="danger" class="mb-4">Results are final once published — ask an Admin to make an exceptional correction.</x-ui.alert>
     @endif
 
     <x-ui.card title="Overview">

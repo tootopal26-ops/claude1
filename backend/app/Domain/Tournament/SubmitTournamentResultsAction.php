@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\TournamentResult;
+use App\Support\RolePermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +28,12 @@ use Illuminate\Validation\ValidationException;
  * withdrawn those winnings, the whole submission is rejected rather than
  * partially applied — the prior result stays in force until finance
  * resolves it and the correction is retried.
+ *
+ * A Result Maker-role account may publish a tournament's result exactly once — the spec's
+ * "results are final" rule — and is blocked outright from ever revising it afterward,
+ * regardless of elapsed time. Every other actor (Admin, Manager, or a custom-permission Staff
+ * member explicitly granted results.submit) may still revise, since the spec reserves the
+ * correction path for "authorized Admin intervention", not for the Result Maker itself.
  */
 class SubmitTournamentResultsAction
 {
@@ -52,13 +59,14 @@ class SubmitTournamentResultsAction
                 ]);
             }
 
-            // The 30-minute edit window only applies once results already exist — the
-            // original publish is never time-limited. Measured from completed_at, which is
-            // set exactly once, the first time this tournament's results are published (see
-            // below), and never reset by a later revision.
-            if ($locked->completed_at !== null && now()->greaterThan($locked->completed_at->copy()->addMinutes(30))) {
+            // A Result Maker may publish once; any further call for the same tournament,
+            // however soon, is a revision and is blocked outright for that role. completed_at
+            // alone isn't a safe signal here (it's never reset by a later revision), so this
+            // checks for an existing result row directly.
+            if ($actor->role === RolePermissions::RESULT_MAKER
+                && TournamentResult::where('tournament_id', $locked->id)->exists()) {
                 throw ValidationException::withMessages([
-                    'results' => 'Results can no longer be edited — the 30-minute window after publishing has passed.',
+                    'results' => 'Results are final once published — ask an Admin to make this correction.',
                 ]);
             }
 

@@ -201,11 +201,14 @@ class TournamentResults extends Component
 
     public function render()
     {
-        $editableUntil = $this->tournament->completed_at?->copy()->addMinutes(30);
-        $editLocked = $editableUntil !== null && now()->greaterThan($editableUntil);
+        /** @var StaffUser $staff */
+        $staff = Auth::guard('staff')->user();
+
+        // Only a Result Maker is ever locked out of its own just-submitted result — every
+        // other actor may still revise (the spec's "authorized Admin intervention" path).
+        $editLocked = $staff->role === RolePermissions::RESULT_MAKER && $this->tournament->completed_at !== null;
 
         return view('livewire.admin.tournament-results', [
-            'editableUntil' => $editableUntil,
             'editLocked' => $editLocked,
         ]);
     }

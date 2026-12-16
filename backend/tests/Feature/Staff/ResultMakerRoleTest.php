@@ -104,7 +104,32 @@ class ResultMakerRoleTest extends TestCase
         $this->assertSame('Two players were disqualified for teaming.', $tournament->fresh()->result_notice);
     }
 
-    public function test_the_30_minute_edit_window_binds_both_admin_and_result_maker(): void
+    public function test_a_result_maker_can_never_revise_a_result_it_already_published_even_moments_later(): void
+    {
+        Carbon::setTestNow('2026-01-01 10:00:00');
+
+        $resultMaker = $this->resultMaker();
+        $tournament = Tournament::factory()->create(['status' => 'ongoing', 'prize_pool' => '100.00']);
+        $this->assign($resultMaker, $tournament);
+        TournamentEntry::factory()->create(['tournament_id' => $tournament->id]);
+
+        Livewire::actingAs($resultMaker, 'staff')
+            ->test(TournamentResults::class, ['tournament' => $tournament])
+            ->set('rows.0.prize_awarded', '10.00')
+            ->call('submit');
+
+        Carbon::setTestNow('2026-01-01 10:00:05');
+
+        Livewire::actingAs($resultMaker, 'staff')
+            ->test(TournamentResults::class, ['tournament' => $tournament->fresh()])
+            ->set('rows.0.prize_awarded', '20.00')
+            ->call('submit')
+            ->assertSet('submitError', fn ($error) => str_contains($error, 'final'));
+
+        $this->assertSame('10.00', $tournament->fresh()->entries()->first()->currentResult()->prize_awarded);
+    }
+
+    public function test_an_admin_can_still_revise_a_result_a_result_maker_already_published_at_any_time(): void
     {
         Carbon::setTestNow('2026-01-01 10:00:00');
 
@@ -119,19 +144,15 @@ class ResultMakerRoleTest extends TestCase
             ->set('rows.0.prize_awarded', '10.00')
             ->call('submit');
 
-        Carbon::setTestNow('2026-01-01 10:31:00');
+        Carbon::setTestNow('2026-01-02 10:00:00');
 
         Livewire::actingAs($admin, 'staff')
             ->test(TournamentResults::class, ['tournament' => $tournament->fresh()])
             ->set('rows.0.prize_awarded', '20.00')
             ->call('submit')
-            ->assertSet('submitError', fn ($error) => str_contains($error, '30-minute window'));
+            ->assertSet('submitError', null);
 
-        Livewire::actingAs($resultMaker, 'staff')
-            ->test(TournamentResults::class, ['tournament' => $tournament->fresh()])
-            ->set('rows.0.prize_awarded', '20.00')
-            ->call('submit')
-            ->assertSet('submitError', fn ($error) => str_contains($error, '30-minute window'));
+        $this->assertSame('20.00', $tournament->fresh()->entries()->first()->currentResult()->prize_awarded);
     }
 
     public function test_salary_is_paid_once_on_first_publish_but_never_on_a_revision(): void
