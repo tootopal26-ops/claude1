@@ -135,13 +135,16 @@ class DashboardAnalyticsService
     }
 
     /**
-     * Referral coins are credited to the Deposit Wallet at registration under the current
-     * implementation — this service reports exactly that, honestly, rather than showing a
-     * locked/unlocked split the data doesn't actually support.
+     * A referral row is created 'pending' at registration with nothing credited yet — see
+     * ReferralService::applyReferral() — and only becomes 'completed' (both wallets credited)
+     * once the referred player's first deposit clears. So 'pending' rewards are exactly the
+     * spec's "Locked Referral Rewards" and 'completed' rewards are the "Unlocked" ones; no
+     * separate locked/unlocked bookkeeping is needed because the referral's own status already
+     * is that distinction.
      *
-     * @return array{registrations: int, coins_distributed: string}
+     * @return array{registrations: int, completed_count: int, pending_count: int, unlocked_coins: string, locked_coins: string, coins_distributed: string}
      */
-    private function referralStats(?Carbon $start, ?Carbon $end): array
+    public function referralStats(?Carbon $start, ?Carbon $end): array
     {
         $query = Referral::query()
             ->when($start !== null, fn ($q) => $q->where('created_at', '>=', $start))
@@ -150,13 +153,29 @@ class DashboardAnalyticsService
         $registrations = (clone $query)->count();
 
         $completed = (clone $query)->where('status', 'completed');
-        $coins = bcadd(
+        $pending = (clone $query)->where('status', 'pending');
+
+        $unlockedCoins = bcadd(
             (string) ((clone $completed)->sum('new_player_reward')),
             (string) ((clone $completed)->sum('referrer_reward')),
             2,
         );
 
-        return ['registrations' => $registrations, 'coins_distributed' => bcadd($coins, '0.00', 2)];
+        $lockedCoins = bcadd(
+            (string) ((clone $pending)->sum('new_player_reward')),
+            (string) ((clone $pending)->sum('referrer_reward')),
+            2,
+        );
+
+        return [
+            'registrations' => $registrations,
+            'completed_count' => (clone $completed)->count(),
+            'pending_count' => (clone $pending)->count(),
+            'unlocked_coins' => bcadd($unlockedCoins, '0.00', 2),
+            'locked_coins' => bcadd($lockedCoins, '0.00', 2),
+            // Kept for backward compatibility with existing callers: identical to unlocked_coins.
+            'coins_distributed' => bcadd($unlockedCoins, '0.00', 2),
+        ];
     }
 
     /**

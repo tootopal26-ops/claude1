@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Referrals;
 
+use App\Domain\Reports\DashboardAnalyticsService;
 use App\Livewire\Admin\Referrals\Concerns\ReferralsPage;
 use App\Models\Referral;
 use App\Support\MobileNumber;
@@ -28,7 +29,7 @@ class History extends Component
         $this->resetPage();
     }
 
-    public function render()
+    public function render(DashboardAnalyticsService $dashboard)
     {
         $term = trim($this->search);
         $normalizedMobile = MobileNumber::isValid($term) ? MobileNumber::normalize($term) : null;
@@ -43,7 +44,9 @@ class History extends Component
             ->latest('id')
             ->paginate(20);
 
-        return view('livewire.admin.referrals.history', compact('referrals'));
+        $stats = $dashboard->referralStats(null, null);
+
+        return view('livewire.admin.referrals.history', compact('referrals', 'stats'));
     }
 
     private function matchPlayer(Builder $query, string $term, ?string $normalizedMobile): void

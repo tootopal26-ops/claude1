@@ -5,6 +5,14 @@
 
     @include('livewire.admin.referrals._nav')
 
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <x-ui.stat label="Total registrations" :value="number_format($stats['registrations'])" icon="users" tone="info" />
+        <x-ui.stat label="Successful referrals" :value="number_format($stats['completed_count'])" icon="check-circle" tone="success" />
+        <x-ui.stat label="Pending first deposit" :value="number_format($stats['pending_count'])" icon="clock" tone="warning" />
+        <x-ui.stat label="Unlocked rewards" :value="number_format((float) $stats['unlocked_coins'], 2)" coin tone="success" />
+        <x-ui.stat label="Locked rewards" :value="number_format((float) $stats['locked_coins'], 2)" coin tone="neutral" />
+    </div>
+
     <x-ui.input type="search" wire:model.live.debounce.400ms="search" placeholder="Search by username, mobile, email or referral code" class="mb-4 max-w-sm" aria-label="Search referrals" />
 
     <x-ui.table label="Referral history">

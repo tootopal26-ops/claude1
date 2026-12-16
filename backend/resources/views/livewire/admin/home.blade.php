@@ -134,7 +134,7 @@
                 icon="users"
                 tone="info"
                 :href="portal_route('referrals.history')"
-                :hint="$coin($referrals['coins_distributed']).' coins distributed · '.$vsLabel($pct((string) $referrals['registrations'], isset($previous['referrals_count']) ? (string) $previous['referrals_count'] : null))"
+                :hint="$coin($referrals['unlocked_coins']).' unlocked · '.$coin($referrals['locked_coins']).' locked · '.$vsLabel($pct((string) $referrals['registrations'], isset($previous['referrals_count']) ? (string) $previous['referrals_count'] : null))"
             />
             <x-ui.stat
                 label="Today's deposits"
