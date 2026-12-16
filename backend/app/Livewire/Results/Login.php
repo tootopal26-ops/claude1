@@ -28,6 +28,7 @@ class Login extends Component
             'subtitle' => 'Publish results and pay out winners for your assigned tournaments.',
             'badgeLabel' => 'RESULT UPDATER ACCESS',
             'buttonLabel' => 'Open Result Updater Portal',
+            'motif' => 'podium',
         ])->layout('components.layouts.auth', [
             'portal' => RolePermissions::RESULT_MAKER,
             'title' => 'Result Updater sign in · Mini Max',

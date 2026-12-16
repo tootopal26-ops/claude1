@@ -42,6 +42,10 @@ class NoRawCurrencyOrAdHocCoinSvgTest extends TestCase
             // Purely decorative sign-in artwork (no coin or currency imagery).
             resource_path('views/components/portal/arena-rings.blade.php'),
             resource_path('views/components/portal/bracket-motif.blade.php'),
+            resource_path('views/components/portal/checklist-motif.blade.php'),
+            resource_path('views/components/portal/podium-motif.blade.php'),
+            resource_path('views/components/portal/conversation-motif.blade.php'),
+            resource_path('views/components/portal/control-strip-motif.blade.php'),
             // Laravel's default framework stub, decorative only, unrelated
             // to the product's coin/currency UI.
             resource_path('views/welcome.blade.php'),

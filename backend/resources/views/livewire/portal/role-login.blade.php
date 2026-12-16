@@ -1,25 +1,19 @@
 {{--
-    Shared sign-in page for the four role-scoped staff portals (Manager,
-    Worker, Result Updater, Customer Support) — same MINI MAX visual
-    language as the Admin and Staff logins (bracket motif, glass card,
-    password field), but each portal's own hostname, own copy and nothing
-    linking back to any other portal: a Manager account has no reason to
-    be shown the way to the Admin or Worker sign-in page.
+    Shared sign-in page for the three centered role-scoped staff portals
+    (Worker, Result Updater, Customer Support) — same MINI MAX visual
+    language as every other portal's login (glass card, password field,
+    rise-in animation), but each portal's own hostname, own copy, own
+    decorative motif reflecting what that role actually does, and nothing
+    linking back to any other portal: a Worker account has no reason to be
+    shown the way to the Admin or Manager sign-in page. Manager gets its
+    own split-layout view (manager-login.blade.php) instead of this one,
+    since it's the broadest of the four roles.
 --}}
 <div class="mm-portal relative isolate min-h-dvh overflow-hidden bg-app">
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <div class="absolute inset-0" style="background: radial-gradient(55% 45% at 50% -5%, color-mix(in oklab, var(--mm-brand) 13%, transparent), transparent 72%), radial-gradient(40% 35% at 0% 100%, color-mix(in oklab, var(--mm-brand) 7%, transparent), transparent 75%);"></div>
 
-        <x-portal.bracket-motif />
-
-        <div class="absolute inset-x-0 bottom-0 hidden h-40 items-end justify-center gap-3 px-10 opacity-[0.5] sm:flex" style="-webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent);">
-            @foreach ([[36, 70], [52, 40], [28, 88], [60, 52], [44, 64], [72, 34], [30, 80], [56, 46], [40, 74]] as [$h, $w])
-                <div class="flex flex-1 flex-col justify-end gap-2" style="max-width: 9rem;">
-                    <div class="h-1.5 rounded-full bg-surface-3" style="width: {{ $w }}%"></div>
-                    <div class="rounded-md border border-line bg-surface-2/60" style="height: {{ $h * 2 }}px"></div>
-                </div>
-            @endforeach
-        </div>
+        <x-dynamic-component :component="'portal.'.$motif.'-motif'" />
     </div>
 
     <main id="main" class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col items-center px-5 py-8 sm:py-12">

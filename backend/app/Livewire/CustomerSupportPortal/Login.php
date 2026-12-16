@@ -28,6 +28,7 @@ class Login extends Component
             'subtitle' => 'Look up players, adjust wallets and send notifications.',
             'badgeLabel' => 'CUSTOMER SUPPORT ACCESS',
             'buttonLabel' => 'Open Customer Support Portal',
+            'motif' => 'conversation',
         ])->layout('components.layouts.auth', [
             'portal' => RolePermissions::CUSTOMER_SUPPORT,
             'title' => 'Customer Support sign in · Mini Max',

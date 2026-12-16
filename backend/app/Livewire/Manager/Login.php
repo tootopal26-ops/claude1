@@ -20,14 +20,7 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.portal.role-login', [
-            'tag' => 'Manager',
-            'eyebrow' => 'MINI MAX · MANAGER PORTAL',
-            'heading' => 'Run the Operation.',
-            'subtitle' => 'Tournaments, withdrawals, players and notifications — all in one place.',
-            'badgeLabel' => 'MANAGER ACCESS',
-            'buttonLabel' => 'Open Manager Portal',
-        ])->layout('components.layouts.auth', [
+        return view('livewire.portal.manager-login')->layout('components.layouts.auth', [
             'portal' => RolePermissions::MANAGER,
             'title' => 'Manager sign in · Mini Max',
         ]);

@@ -27,6 +27,7 @@ class Login extends Component
             'subtitle' => 'Publish Room ID and Password for your assigned tournaments the moment they go live.',
             'badgeLabel' => 'WORKER ACCESS',
             'buttonLabel' => 'Open Worker Portal',
+            'motif' => 'checklist',
         ])->layout('components.layouts.auth', [
             'portal' => RolePermissions::WORKER,
             'title' => 'Worker sign in · Mini Max',
