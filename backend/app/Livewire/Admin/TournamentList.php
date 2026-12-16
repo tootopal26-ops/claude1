@@ -134,10 +134,39 @@ class TournamentList extends Component
         session()->flash('status', "Room credentials corrected for \"{$tournament->title}\".");
     }
 
+    /**
+     * "Where safe" per the spec: upcoming, and no one has joined at all yet (any entry status,
+     * not only confirmed ones — a pending or cancelled entry row still means something has
+     * already happened that a delete would silently wipe out via its cascading foreign key).
+     * Any tournament that already has a joined player is cancelled instead, through the
+     * existing auto-cancel/refund system — deleting it here would skip that refund entirely.
+     */
+    public function deleteTournament(int $tournamentId): void
+    {
+        abort_unless(Auth::guard('staff')->user()->hasPermission('tournaments.manage'), 403);
+
+        $tournament = Tournament::findOrFail($tournamentId);
+
+        abort_unless(
+            $tournament->status === 'upcoming' && ! $tournament->entries()->exists(),
+            403,
+            'Only an upcoming tournament with no joined players can be deleted.',
+        );
+
+        AuditLog::record('tournament.deleted', Auth::guard('staff')->user(), $tournament, ['title' => $tournament->title]);
+
+        $tournament->delete();
+
+        session()->flash('status', "Tournament \"{$tournament->title}\" deleted.");
+    }
+
     public function render()
     {
         $tournaments = Tournament::with(['game', 'credential'])
-            ->withCount(['entries as joined_count' => fn ($query) => $query->where('status', 'confirmed')])
+            ->withCount([
+                'entries as joined_count' => fn ($query) => $query->where('status', 'confirmed'),
+                'entries as entries_count',
+            ])
             ->whereNull('history_hidden_at')
             ->orderByDesc('scheduled_start_at')
             ->paginate(15);

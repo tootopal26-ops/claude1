@@ -221,4 +221,135 @@ class AdminTournamentManagementTest extends TestCase
             ->call('openEditCredentials', $tournament->id)
             ->assertForbidden();
     }
+
+    public function test_editing_an_upcoming_tournament_prefills_its_current_values_and_saves_changes(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $game = Game::factory()->create();
+        $tournament = Tournament::factory()->create([
+            'game_id' => $game->id,
+            'title' => 'Old Title',
+            'status' => 'upcoming',
+            'total_slots' => 32,
+            'required_ad_tickets' => 0,
+        ]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentCreate::class, ['tournament' => $tournament])
+            ->assertSet('title', 'Old Title')
+            ->assertSet('total_slots', 32)
+            ->set('title', 'New Title')
+            ->set('total_slots', 64)
+            ->call('save')
+            ->assertRedirect(route('admin.tournaments.index'));
+
+        $tournament->refresh();
+        $this->assertSame('New Title', $tournament->title);
+        $this->assertSame(64, $tournament->total_slots);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'tournament.edited']);
+    }
+
+    public function test_editing_a_tournament_with_joined_entries_locks_entry_fee_tickets_and_prize_pool(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create([
+            'status' => 'upcoming',
+            'entry_fee' => '10.00',
+            'required_ad_tickets' => 0,
+            'prize_pool' => '50.00',
+            'title' => 'Has Players',
+        ]);
+        TournamentEntry::factory()->create(['tournament_id' => $tournament->id]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentCreate::class, ['tournament' => $tournament])
+            ->assertSet('entry_mode', 'paid')
+            ->set('title', 'Renamed')
+            ->set('entry_fee', 999)
+            ->set('prize_pool', 999)
+            ->call('save')
+            ->assertRedirect(route('admin.tournaments.index'));
+
+        $tournament->refresh();
+        $this->assertSame('Renamed', $tournament->title);
+        $this->assertSame('10.00', (string) $tournament->entry_fee);
+        $this->assertSame('50.00', (string) $tournament->prize_pool);
+    }
+
+    public function test_a_non_upcoming_tournament_cannot_be_edited(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['status' => 'completed']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentCreate::class, ['tournament' => $tournament])
+            ->assertForbidden();
+    }
+
+    public function test_editing_is_denied_without_tournaments_manage_even_via_a_direct_livewire_call(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => false]);
+        $tournament = Tournament::factory()->create(['status' => 'upcoming', 'title' => 'Untouched', 'required_ad_tickets' => 0]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentCreate::class, ['tournament' => $tournament])
+            ->set('title', 'Should Not Save')
+            ->call('save')
+            ->assertForbidden();
+
+        $this->assertSame('Untouched', $tournament->fresh()->title);
+    }
+
+    public function test_deleting_an_upcoming_tournament_with_no_entries_removes_it(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['status' => 'upcoming', 'title' => 'Doomed']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('deleteTournament', $tournament->id);
+
+        $this->assertDatabaseMissing('tournaments', ['id' => $tournament->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'tournament.deleted']);
+    }
+
+    public function test_an_upcoming_tournament_with_a_joined_entry_cannot_be_deleted(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['status' => 'upcoming']);
+        TournamentEntry::factory()->create(['tournament_id' => $tournament->id]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('deleteTournament', $tournament->id)
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tournaments', ['id' => $tournament->id]);
+    }
+
+    public function test_a_non_upcoming_tournament_cannot_be_deleted(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $tournament = Tournament::factory()->create(['status' => 'completed']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('deleteTournament', $tournament->id)
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tournaments', ['id' => $tournament->id]);
+    }
+
+    public function test_deleting_is_denied_without_tournaments_manage_even_via_a_direct_livewire_call(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => false]);
+        $tournament = Tournament::factory()->create(['status' => 'upcoming']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(TournamentList::class)
+            ->call('deleteTournament', $tournament->id)
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tournaments', ['id' => $tournament->id]);
+    }
 }

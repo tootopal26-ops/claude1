@@ -115,6 +115,10 @@ $registerSharedAdminPages = function (string $portal): void {
             ->name('tournaments.create')
             ->middleware('permission:tournaments.manage');
 
+        Route::get('/tournaments/{tournament}/edit', TournamentCreate::class)
+            ->name('tournaments.edit')
+            ->middleware('permission:tournaments.manage');
+
         Route::get('/tournaments/{tournament}/entries', TournamentEntries::class)
             ->name('tournaments.entries')
             ->middleware('permission:tournaments.view');

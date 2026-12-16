@@ -1,12 +1,16 @@
 <div>
     <x-ui.page-header
-        title="Create tournament"
-        description="Schedule a one-off tournament. Players can join as soon as it is created."
+        :title="$tournament ? 'Edit tournament' : 'Create tournament'"
+        :description="$tournament ? 'Changes apply immediately — players already see the updated listing.' : 'Schedule a one-off tournament. Players can join as soon as it is created.'"
         :breadcrumbs="[
             ['label' => 'Tournaments', 'url' => portal_route('tournaments.index')],
-            ['label' => 'Create'],
+            ['label' => $tournament ? 'Edit' : 'Create'],
         ]"
     />
+
+    @if ($hasJoinedEntries)
+        <x-ui.alert variant="info" class="mb-4">Players have already joined — the entry requirement and prize pool are locked and can no longer be changed.</x-ui.alert>
+    @endif
 
     <form wire:submit="save" novalidate>
         <x-ui.form-section title="Basic details" description="What players will see on the tournament page.">
@@ -35,13 +39,13 @@
         </x-ui.form-section>
 
         <x-ui.form-section title="Entry and rewards" description="What it costs to join and what can be paid out.">
-            <x-ui.select label="Entry" wire:model.live="entry_mode" required hint="Free tournaments can ask for rewarded-ad tickets; paid ones use the wallet entry fee only.">
+            <x-ui.select label="Entry" wire:model.live="entry_mode" required :disabled="$hasJoinedEntries" hint="Free tournaments can ask for rewarded-ad tickets; paid ones use the wallet entry fee only.">
                 <option value="free">Free</option>
                 <option value="paid">Paid</option>
             </x-ui.select>
 
             @if ($entry_mode === 'paid')
-                <x-ui.input label="Entry fee (coins)" type="number" step="0.01" min="0.01" wire:model="entry_fee" required hint="Taken from the player's wallet when they join." />
+                <x-ui.input label="Entry fee (coins)" type="number" step="0.01" min="0.01" wire:model="entry_fee" required :disabled="$hasJoinedEntries" hint="Taken from the player's wallet when they join." />
             @else
                 <x-ui.input
                     label="Choose ticket — rewarded ads per player"
@@ -50,11 +54,12 @@
                     max="{{ config('minimax.tickets_max_per_tournament') }}"
                     wire:model="required_ad_tickets"
                     required
+                    :disabled="$hasJoinedEntries"
                     hint="Each ticket is one complete rewarded ad, verified by the ad network. 0 = no tickets. The app shows progress such as 0/{{ max(1, $required_ad_tickets) }}; reaching it never joins a player automatically."
                 />
             @endif
 
-            <x-ui.input label="Prize pool (coins)" type="number" step="0.01" min="0" wire:model="prize_pool" required hint="The most that can be paid out when results are published." />
+            <x-ui.input label="Prize pool (coins)" type="number" step="0.01" min="0" wire:model="prize_pool" required :disabled="$hasJoinedEntries" hint="The most that can be paid out when results are published." />
 
             <x-ui.input label="Per-kill reward (coins)" type="number" step="0.01" min="0" wire:model="per_kill_reward" required hint="Reward per kill shown for this tournament." />
         </x-ui.form-section>
@@ -74,7 +79,7 @@
 
         <div class="mm-glass-bar sticky bottom-0 z-10 -mx-4 mt-2 flex items-center justify-end gap-2 border-t border-line px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
             <x-ui.button :href="portal_route('tournaments.index')" variant="ghost">Cancel</x-ui.button>
-            <x-ui.button type="submit" loading="save">Create tournament</x-ui.button>
+            <x-ui.button type="submit" loading="save">{{ $tournament ? 'Save changes' : 'Create tournament' }}</x-ui.button>
         </div>
     </form>
 </div>

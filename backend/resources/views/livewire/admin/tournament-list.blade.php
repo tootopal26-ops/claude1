@@ -55,9 +55,18 @@
                 <td class="text-right whitespace-nowrap">
                     <x-ui.button :href="portal_route('tournaments.entries', $tournament)" variant="ghost" size="sm" icon="users">View entries</x-ui.button>
                     @if (auth('staff')->user()->hasPermission('tournaments.manage'))
+                        @if ($tournament->status === 'upcoming')
+                            <x-ui.button :href="portal_route('tournaments.edit', $tournament)" variant="ghost" size="sm" icon="edit">Edit</x-ui.button>
+                        @endif
                         <x-ui.button wire:click="openCopy({{ $tournament->id }})" variant="ghost" size="sm" icon="copy">Copy</x-ui.button>
                         @if ($tournament->credential)
                             <x-ui.button wire:click="openEditCredentials({{ $tournament->id }})" variant="ghost" size="sm" icon="shield">Correct room details</x-ui.button>
+                        @endif
+                        @if ($tournament->status === 'upcoming' && $tournament->entries_count === 0)
+                            <x-ui.button type="button" wire:click="deleteTournament({{ $tournament->id }})" loading="deleteTournament" variant="danger-ghost" size="sm" icon="trash" confirm="Delete &quot;{{ $tournament->title }}&quot;? This cannot be undone." confirm-title="Delete tournament" confirm-label="Delete">Delete</x-ui.button>
+                        @endif
+                        @if ($tournament->status === 'upcoming' && $tournament->entries_count > 0)
+                            <span class="text-xs text-fg-3" title="Cancel the tournament instead — it has joined players.">Delete unavailable</span>
                         @endif
                     @endif
                 </td>

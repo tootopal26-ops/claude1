@@ -64,6 +64,10 @@ Route::domain(config('minimax.portal_hosts.manager'))
                 ->name('tournaments.create')
                 ->middleware('permission:tournaments.manage');
 
+            Route::get('/tournaments/{tournament}/edit', TournamentCreate::class)
+                ->name('tournaments.edit')
+                ->middleware('permission:tournaments.manage');
+
             Route::get('/tournaments/{tournament}/entries', TournamentEntries::class)
                 ->name('tournaments.entries')
                 ->middleware('permission:tournaments.view');
