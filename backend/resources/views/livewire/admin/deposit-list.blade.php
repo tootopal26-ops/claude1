@@ -5,11 +5,21 @@
         :breadcrumbs="($from || $to) ? [['label' => 'Dashboard', 'url' => portal_route('home')], ['label' => 'Deposits']] : []"
     >
         <x-slot:actions>
+            <x-ui.button wire:click="exportCsv" variant="secondary" icon="download">Export CSV</x-ui.button>
             @if (auth('staff')->user()->hasPermission('payments.manage'))
                 <x-ui.button :href="portal_route('payment-settings')" variant="outline" icon="settings">Payment settings</x-ui.button>
             @endif
         </x-slot:actions>
     </x-ui.page-header>
+
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <x-ui.stat label="Total amount" :value="number_format((float) $stats['total_amount'], 2)" coin tone="success" />
+        <x-ui.stat label="Successful" :value="number_format($stats['successful_count'])" icon="check-circle" tone="success" />
+        <x-ui.stat label="Pending" :value="number_format($stats['pending_count'])" icon="clock" tone="warning" />
+        <x-ui.stat label="Failed" :value="number_format($stats['failed_count'])" icon="x-circle" tone="danger" />
+        <x-ui.stat label="Today" :value="number_format((float) $stats['today_amount'], 2)" coin tone="brand" :hint="$stats['today_count'].' order(s)'" />
+        <x-ui.stat label="Average" :value="number_format((float) $stats['average_amount'], 2)" coin tone="neutral" />
+    </div>
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
         <div class="w-full max-w-xs">
@@ -25,13 +35,25 @@
                 <option value="expired">Expired</option>
             </select>
         </div>
-        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter,search" role="status"><span class="sr-only">Filtering…</span></span>
+        <div class="w-full sm:w-56">
+            <label for="deposit-provider" class="mb-1.5 block text-xs font-medium text-fg-2">Gateway</label>
+            <select id="deposit-provider" wire:model.live="providerFilter" class="mm-control">
+                <option value="">All gateways</option>
+                @foreach ($providers as $provider)
+                    <option value="{{ $provider }}">{{ \Illuminate\Support\Str::headline($provider) }}</option>
+                @endforeach
+            </select>
+        </div>
+        <span class="mm-spinner mb-2 text-fg-3" wire:loading wire:target="statusFilter,providerFilter,search" role="status"><span class="sr-only">Filtering…</span></span>
     </div>
 
-    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter,search">
+    <x-ui.table wire:loading.class="opacity-60" wire:target="statusFilter,providerFilter,search">
         <x-slot:head>
             <tr>
+                <th>#</th>
                 <th>Player</th>
+                <th>User ID</th>
+                <th>Mobile</th>
                 <th>Amount</th>
                 <th>Order ID</th>
                 <th>Provider</th>
@@ -43,7 +65,10 @@
 
         @forelse ($deposits as $deposit)
             <tr wire:key="deposit-{{ $deposit->id }}">
+                <td class="tabular-nums text-fg-3">{{ $loop->iteration + ($deposits->currentPage() - 1) * $deposits->perPage() }}</td>
                 <td class="mm-cell-primary"><span class="block max-w-[14rem] truncate" title="{{ $deposit->user->username }}">{{ $deposit->user->username }}</span></td>
+                <td class="tabular-nums text-fg-3">{{ $deposit->user_id }}</td>
+                <td class="whitespace-nowrap text-fg-2">{{ $deposit->user->mobile }}</td>
                 <td class="whitespace-nowrap">
                     <span class="inline-flex items-center gap-1.5 tabular-nums text-fg"><x-coin-asset :size="16" />{{ $deposit->amount }}</span>
                 </td>
@@ -70,12 +95,12 @@
                 </td>
             </tr>
         @empty
-            @if ($statusFilter !== '' || trim($search) !== '')
-                <x-ui.table-empty :colspan="7" icon="filter" title="No deposits match" description="Try another search term or status, or clear the filters to see every deposit.">
+            @if ($statusFilter !== '' || $providerFilter !== '' || trim($search) !== '')
+                <x-ui.table-empty :colspan="10" icon="filter" title="No deposits match" description="Try another search term, status or gateway, or clear the filters to see every deposit.">
                     <x-ui.button variant="outline" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
                 </x-ui.table-empty>
             @else
-                <x-ui.table-empty :colspan="7" icon="deposit" title="No deposits yet" description="Deposits appear here as soon as a player starts a payment." />
+                <x-ui.table-empty :colspan="10" icon="deposit" title="No deposits yet" description="Deposits appear here as soon as a player starts a payment." />
             @endif
         @endforelse
 

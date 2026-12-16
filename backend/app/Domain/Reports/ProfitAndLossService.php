@@ -155,15 +155,19 @@ class ProfitAndLossService
         $thisMonth = DepositOrder::query()->where('status', 'success')
             ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfDay()]);
 
+        $successfulCount = (clone $success)->count();
+        $totalAmount = $this->money((clone $success)->sum('amount'));
+
         return [
-            'total_amount' => $this->money((clone $success)->sum('amount')),
-            'successful_count' => (clone $success)->count(),
+            'total_amount' => $totalAmount,
+            'successful_count' => $successfulCount,
             'pending_count' => (clone $pending)->count(),
             'failed_count' => (clone $failed)->count(),
             'today_amount' => $this->money((clone $today)->sum('amount')),
             'today_count' => (clone $today)->count(),
             'this_month_amount' => $this->money((clone $thisMonth)->sum('amount')),
             'this_month_count' => (clone $thisMonth)->count(),
+            'average_amount' => $successfulCount > 0 ? $this->money(bcdiv($totalAmount, (string) $successfulCount, 2)) : '0.00',
         ];
     }
 
@@ -172,6 +176,9 @@ class ProfitAndLossService
      */
     private function withdrawalStats(?Carbon $start, ?Carbon $end): array
     {
+        $all = WithdrawalRequest::query();
+        $this->applyRange($all, $start, $end, 'created_at');
+
         $paid = WithdrawalRequest::query()->where('status', 'paid');
         $this->applyRange($paid, $start, $end, 'settled_at');
 
@@ -197,13 +204,17 @@ class ProfitAndLossService
             'total_amount' => $this->money((clone $paid)->sum('amount')),
             'successful_count' => (clone $paid)->count(),
             'pending_count' => (clone $pending)->count(),
+            'pending_amount' => $this->money((clone $pending)->sum('amount')),
             'in_progress_count' => (clone $inProgress)->count(),
             'rejected_count' => (clone $rejected)->count(),
+            'rejected_amount' => $this->money((clone $rejected)->sum('amount')),
             'failed_count' => (clone $failed)->count(),
             'today_amount' => $this->money((clone $today)->sum('amount')),
             'today_count' => (clone $today)->count(),
             'this_month_amount' => $this->money((clone $thisMonth)->sum('amount')),
             'this_month_count' => (clone $thisMonth)->count(),
+            'requests_count' => (clone $all)->count(),
+            'requested_amount' => $this->money((clone $all)->sum('amount')),
         ];
     }
 

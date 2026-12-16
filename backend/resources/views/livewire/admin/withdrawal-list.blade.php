@@ -3,7 +3,20 @@
         title="Withdrawals"
         description="Payout requests from players, from review through to settlement."
         :breadcrumbs="($from || $to) ? [['label' => 'Dashboard', 'url' => portal_route('home')], ['label' => 'Withdrawals']] : []"
-    />
+    >
+        <x-slot:actions>
+            <x-ui.button wire:click="exportCsv" variant="secondary" icon="download">Export CSV</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <x-ui.stat label="Requested" :value="number_format($stats['requests_count'])" icon="withdrawal" tone="neutral" :hint="number_format((float) $stats['requested_amount'], 2).' coins'" />
+        <x-ui.stat label="Paid" :value="number_format((float) $stats['total_amount'], 2)" coin tone="success" :hint="$stats['successful_count'].' payout(s)'" />
+        <x-ui.stat label="Pending" :value="number_format((float) $stats['pending_amount'], 2)" coin tone="warning" :hint="$stats['pending_count'].' request(s)'" />
+        <x-ui.stat label="Rejected" :value="number_format((float) $stats['rejected_amount'], 2)" coin tone="danger" :hint="$stats['rejected_count'].' request(s)'" />
+        <x-ui.stat label="In progress" :value="number_format($stats['in_progress_count'])" icon="clock" tone="brand" />
+        <x-ui.stat label="Today" :value="number_format((float) $stats['today_amount'], 2)" coin tone="success" :hint="$stats['today_count'].' paid today'" />
+    </div>
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
         <div class="w-full max-w-xs">
@@ -28,6 +41,7 @@
         <x-slot:head>
             <tr>
                 <th>Player</th>
+                <th>User ID</th>
                 <th>Amount</th>
                 <th>UPI ID</th>
                 <th>Status</th>
@@ -41,6 +55,7 @@
         @forelse ($withdrawals as $withdrawal)
             <tr wire:key="withdrawal-{{ $withdrawal->id }}">
                 <td class="mm-cell-primary"><span class="block max-w-[14rem] truncate" title="{{ $withdrawal->user->username }}">{{ $withdrawal->user->username }}</span></td>
+                <td class="tabular-nums text-fg-3">{{ $withdrawal->user_id }}</td>
                 <td class="whitespace-nowrap">
                     <span class="inline-flex items-center gap-1.5 tabular-nums text-fg"><x-coin-asset :size="16" />{{ $withdrawal->amount }}</span>
                 </td>
@@ -69,11 +84,11 @@
             </tr>
         @empty
             @if ($statusFilter !== '' || trim($search) !== '')
-                <x-ui.table-empty :colspan="8" icon="filter" title="No withdrawals match" description="Try another search term or status, or clear the filters to see every request.">
+                <x-ui.table-empty :colspan="9" icon="filter" title="No withdrawals match" description="Try another search term or status, or clear the filters to see every request.">
                     <x-ui.button variant="outline" size="sm" wire:click="clearFilters">Clear filters</x-ui.button>
                 </x-ui.table-empty>
             @else
-                <x-ui.table-empty :colspan="8" icon="withdrawal" title="No withdrawal requests" description="Requests appear here when a player asks to cash out their winnings." />
+                <x-ui.table-empty :colspan="9" icon="withdrawal" title="No withdrawal requests" description="Requests appear here when a player asks to cash out their winnings." />
             @endif
         @endforelse
 
