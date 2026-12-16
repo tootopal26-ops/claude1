@@ -1,14 +1,10 @@
 {{-- Admin portal sign-in: an immersive, split "control center" composition. --}}
-<div class="mm-portal mm-portal--admin relative isolate min-h-dvh overflow-hidden bg-app">
+<div class="mm-portal relative isolate min-h-dvh overflow-hidden bg-app">
     {{-- Background: two restrained purple washes, a fine grid and concentric arena rings. --}}
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <div class="absolute inset-0" style="background: radial-gradient(60% 55% at 8% -8%, color-mix(in oklab, var(--mm-brand) 17%, transparent), transparent 70%), radial-gradient(45% 45% at 100% 105%, color-mix(in oklab, var(--mm-brand) 10%, transparent), transparent 72%);"></div>
         <div class="absolute inset-0 opacity-[0.28]" style="background-image: linear-gradient(var(--mm-border) 1px, transparent 1px), linear-gradient(90deg, var(--mm-border) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(65% 70% at 25% 35%, #000, transparent 78%); mask-image: radial-gradient(65% 70% at 25% 35%, #000, transparent 78%);"></div>
         <x-portal.arena-rings />
-    </div>
-
-    <div class="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
-        <x-ui.mode-toggle />
     </div>
 
     <main id="main" class="mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col justify-center gap-10 px-5 py-8 sm:px-10 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:grid-rows-[1fr_auto] lg:gap-x-16 lg:gap-y-0 lg:px-14 lg:py-12">

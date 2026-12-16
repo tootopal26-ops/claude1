@@ -1,16 +1,15 @@
 @props(['portal' => 'admin', 'title' => 'Sign in · Mini Max'])
 <!DOCTYPE html>
-{{-- Sign-in pages carry the portal's identity, so they ignore a stored theme/font preference; they follow only the Day/Night
-     mode last used in this portal on this device (see components/theme-boot). --}}
-<html lang="en" data-theme="purple-glass" data-font="default-sans" data-portal="{{ $portal }}" data-mode="dark">
+{{-- Sign-in pages, like every other page, render the one fixed MINI MAX palette — no theme/font choice and no Day/Night mode. --}}
+<html lang="en" data-portal="{{ $portal }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="{{ $portal === \App\Support\Portal::ADMIN ? 'rgb(10, 8, 16)' : 'rgb(23, 19, 31)' }}">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="rgb(23, 17, 31)">
     <title>{{ $title }}</title>
-    <x-theme-boot :brand-locked="true" />
+    <x-theme-boot />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>

@@ -256,52 +256,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Theme tokens
-    |--------------------------------------------------------------------------
-    |
-    | The key is the data-theme / data-font attribute value applied to
-    | <html> (see resources/css/themes.css for the actual CSS custom
-    | property values, and resources/js/app.js for the switcher). Mobile
-    | defines the equivalent palettes independently in
-    | mobile/src/theme/tokens.ts — keep the key list and default in sync
-    | by hand if either side's list changes.
-    |
-    */
-    'theme_colors' => [
-        'purple-glass' => 'Purple Glassmorphism',
-        'midnight-emerald' => 'Midnight Emerald',
-        'crimson-arena' => 'Crimson Arena',
-        'cyber-blue' => 'Cyber Blue',
-        'sunset-gold' => 'Sunset Gold',
-        'royal-indigo' => 'Royal Indigo',
-        'monochrome-steel' => 'Monochrome Steel',
-    ],
-
-    /*
-    | Day / Night mode for the Admin and Staff panels, saved per account and
-    | per portal on staff_users.theme_modes (see App\Support\ThemeMode).
-    | "system" follows the device's light/dark setting.
-    */
-    'theme_modes' => [
-        'light' => 'Light',
-        'dark' => 'Dark',
-        'system' => 'System default',
-    ],
-
-    'theme_mode_default' => 'dark',
-
-    'theme_fonts' => [
-        'default-sans' => 'Default Sans',
-        'modern-grotesk' => 'Modern Grotesk',
-        'rounded-friendly' => 'Rounded Friendly',
-        'classic-serif' => 'Classic Serif',
-        'technical-mono' => 'Technical Mono',
-        'condensed-impact' => 'Condensed Impact',
-        'elegant-display' => 'Elegant Display',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Backups
     |--------------------------------------------------------------------------
     |

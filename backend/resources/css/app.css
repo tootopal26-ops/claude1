@@ -32,6 +32,10 @@
     --color-brand-text: var(--mm-brand-text);
     --color-on-brand: var(--mm-on-brand);
 
+    --color-gold: var(--mm-gold);
+    --color-gold-soft: var(--mm-gold-soft);
+    --color-on-gold: var(--mm-on-gold);
+
     --color-success: var(--mm-success);
     --color-success-soft: var(--mm-success-soft);
     --color-warning: var(--mm-warning);
@@ -231,65 +235,6 @@
         backdrop-filter: var(--mm-glass-filter);
     }
 
-    /*
-     * Portal sign-in pages. The Admin and Staff portals share one brand and one
-     * set of tokens; each only nudges the neutral surfaces — Admin deeper and
-     * more austere, Staff a step lighter — and never the brand colour, so
-     * contrast and the purple-as-accent rule hold in both. By day Staff uses
-     * the plain day surfaces and Admin a cooler canvas.
-     */
-    :root:not([data-mode='light']) .mm-portal--admin {
-        --mm-bg: #0a0810;
-        --mm-sidebar: #0e0b14;
-        --mm-surface: #130f1a;
-        --mm-surface-2: #1a1423;
-        --mm-surface-3: #221a2d;
-        --mm-border: #2d2338;
-        --mm-border-strong: #40324f;
-    }
-
-    :root:not([data-mode='light']) .mm-portal--staff {
-        --mm-bg: #17131f;
-        --mm-sidebar: #1b1624;
-        --mm-surface: #211b2b;
-        --mm-surface-2: #272031;
-        --mm-surface-3: #2d2538;
-        --mm-border: #3c3149;
-        --mm-border-strong: #50425f;
-    }
-
-    [data-mode='light'] .mm-portal--admin {
-        --mm-bg: #f1f4f9;
-        --mm-surface-2: #eef2f7;
-        --mm-border: #dde3ec;
-        --mm-border-strong: #c5cedb;
-    }
-
-    /*
-     * Day/Night toggle (header and sign-in pages). Both glyphs are stacked and
-     * the inactive one turns and fades away, so switching never moves layout;
-     * which glyph shows comes from data-mode on <html>, so it is right from the
-     * first paint.
-     */
-    .mm-mode-toggle {
-        position: relative;
-        display: inline-grid;
-        place-items: center;
-    }
-
-    .mm-mode-toggle > svg {
-        grid-area: 1 / 1;
-        transition:
-            opacity 0.25s ease,
-            transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-
-    :root:not([data-mode='light']) .mm-mode-toggle__sun,
-    [data-mode='light'] .mm-mode-toggle__moon {
-        opacity: 0;
-        transform: rotate(-90deg) scale(0.6);
-    }
-
     .mm-eyebrow {
         @apply text-xs font-semibold uppercase tracking-[0.22em] text-brand-text;
     }
@@ -302,27 +247,6 @@
 
     .mm-drift {
         animation: mm-drift 28s ease-in-out infinite alternate;
-    }
-}
-
-/*
- * Switching day/night: colors ease across instead of snapping. Applied to
- * <html> for the length of the switch only, so ordinary hovers keep their own
- * timing, and never when the visitor asks for reduced motion.
- */
-@media (prefers-reduced-motion: no-preference) {
-    .mm-mode-switching,
-    .mm-mode-switching *,
-    .mm-mode-switching *::before,
-    .mm-mode-switching *::after {
-        transition-property: background-color, border-color, color, fill, stroke, box-shadow, outline-color !important;
-        transition-duration: 0.3s !important;
-        transition-timing-function: ease !important;
-    }
-
-    .mm-mode-switching .mm-mode-toggle > svg {
-        transition-property: opacity, transform !important;
-        transition-duration: 0.35s !important;
     }
 }
 

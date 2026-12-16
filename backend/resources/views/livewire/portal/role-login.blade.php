@@ -6,7 +6,7 @@
     nothing linking back to any other portal: a Manager account has no
     reason to be shown the way to the Admin or Worker sign-in page.
 --}}
-<div class="mm-portal mm-portal--staff relative isolate min-h-dvh overflow-hidden bg-app">
+<div class="mm-portal relative isolate min-h-dvh overflow-hidden bg-app">
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <div class="absolute inset-0" style="background: radial-gradient(55% 45% at 50% -5%, color-mix(in oklab, var(--mm-brand) 13%, transparent), transparent 72%), radial-gradient(40% 35% at 0% 100%, color-mix(in oklab, var(--mm-brand) 7%, transparent), transparent 75%);"></div>
 
@@ -20,10 +20,6 @@
                 </div>
             @endforeach
         </div>
-    </div>
-
-    <div class="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
-        <x-ui.mode-toggle />
     </div>
 
     <main id="main" class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col items-center px-5 py-8 sm:py-12">

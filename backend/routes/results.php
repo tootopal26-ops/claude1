@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\ProfileSecurity;
 use App\Livewire\Admin\TournamentResults;
 use App\Livewire\Results\Login as ResultsLogin;
@@ -48,7 +47,6 @@ Route::domain(config('minimax.portal_hosts.result_maker'))
                 ->name('tournaments.results')
                 ->middleware('permission:results.submit');
 
-            Route::put('/appearance/mode', UpdateThemeModeController::class)->name('appearance.mode');
             Route::get('/profile/security', ProfileSecurity::class)->name('profile.security');
         });
     });

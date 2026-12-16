@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\StorageAssetDownloadController;
-use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\AppIntroSlideForm;
 use App\Livewire\Admin\AppIntroSlideList;
 use App\Livewire\Admin\AppReleaseForm;
@@ -107,11 +106,6 @@ $registerSharedAdminPages = function (string $portal): void {
         // preset excludes tournaments.view.
         Route::get('/home', Home::class)->name('home');
 
-        // A personal UI preference, so — like /home — no permission is
-        // needed; the portal middleware above keeps it to the account's
-        // own portal.
-        Route::put('/appearance/mode', UpdateThemeModeController::class)->name('appearance.mode');
-
         Route::get('/tournaments', TournamentList::class)
             ->name('tournaments.index')
             ->middleware('permission:tournaments.view');
@@ -147,8 +141,8 @@ $registerSharedAdminPages = function (string $portal): void {
         Route::get('/storage-assets/{storageAsset}/download', StorageAssetDownloadController::class)
             ->name('storage-assets.download');
 
-        // A personal account action, like /appearance/mode above — no permission needed
-        // beyond being signed in; the portal middleware keeps it to the account's own portal.
+        // A personal account action — no permission needed beyond being signed
+        // in; the portal middleware keeps it to the account's own portal.
         Route::get('/profile/security', ProfileSecurity::class)->name('profile.security');
 
         Route::get('/app-releases', AppReleaseList::class)

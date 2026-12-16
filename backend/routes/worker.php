@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\ProfileSecurity;
 use App\Livewire\Staff\WorkerDashboard;
 use App\Livewire\Worker\Login as WorkerLogin;
@@ -38,7 +37,6 @@ Route::domain(config('minimax.portal_hosts.worker'))
                 ->name('home')
                 ->middleware('permission:worker.dashboard');
 
-            Route::put('/appearance/mode', UpdateThemeModeController::class)->name('appearance.mode');
             Route::get('/profile/security', ProfileSecurity::class)->name('profile.security');
         });
     });

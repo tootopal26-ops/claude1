@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\UpdateThemeModeController;
 use App\Livewire\Admin\NotificationCompose;
 use App\Livewire\Admin\NotificationHistory;
 use App\Livewire\Admin\ProfileSecurity;
@@ -55,7 +54,6 @@ Route::domain(config('minimax.portal_hosts.manager'))
                 ->name('home')
                 ->middleware('permission:manager.dashboard');
 
-            Route::put('/appearance/mode', UpdateThemeModeController::class)->name('appearance.mode');
             Route::get('/profile/security', ProfileSecurity::class)->name('profile.security');
 
             Route::get('/tournaments', TournamentList::class)

@@ -24,7 +24,6 @@ class StaffUser extends Authenticatable
             'is_super_admin' => 'boolean',
             'is_active' => 'boolean',
             'password' => 'hashed',
-            'theme_modes' => 'array',
             'fixed_salary_amount' => 'decimal:2',
         ];
     }

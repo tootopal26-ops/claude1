@@ -22,11 +22,10 @@
     $portal = $portalLabel ?? \App\View\AdminNavigation::portalLabel($staff);
     $roleLabelText = $roleLabel ?? \App\View\AdminNavigation::roleLabel($staff);
     $portalKey = \App\Support\Portal::for($staff);
-    $modePreference = \App\Support\ThemeMode::preference($staff, $portalKey);
     $initials = collect(preg_split('/\s+/', trim($staff->display_name)))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="group/html" data-sidebar="expanded" data-theme="purple-glass" data-portal="{{ $portalKey }}" data-mode="{{ \App\Support\ThemeMode::initial($modePreference) }}" data-mode-pref="{{ $modePreference }}" data-mode-url="{{ portal_route('appearance.mode') }}">
+<html lang="en" class="group/html" data-sidebar="expanded" data-portal="{{ $portalKey }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -137,62 +136,6 @@
                             <span class="font-medium text-fg-2">{{ $context['item'] }}</span>
                         </p>
                     @endif
-                </div>
-
-                {{-- Day / Night --}}
-                <x-ui.mode-toggle />
-
-                {{-- Appearance: mode + theme + font --}}
-                <div x-data="appearance">
-                    <x-ui.dropdown label="Appearance settings" width="w-72">
-                        <x-slot:trigger><x-icon name="appearance" :size="18" /></x-slot:trigger>
-
-                        <div class="px-2.5 pb-3 pt-2">
-                            <p class="text-xs font-semibold text-fg">Mode</p>
-                            <div class="mt-2 grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Mode">
-                                @foreach (config('minimax.theme_modes') as $key => $modeLabel)
-                                    <button type="button" role="radio" :aria-checked="mode === '{{ $key }}'" @click="setMode('{{ $key }}')" aria-label="{{ $modeLabel }}"
-                                        class="flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
-                                        :class="mode === '{{ $key }}' && 'bg-surface text-fg shadow-card'">
-                                        <x-icon :name="['light' => 'sun', 'dark' => 'moon', 'system' => 'monitor'][$key]" :size="14" class="shrink-0" />
-                                        <span class="truncate">{{ \Illuminate\Support\Str::before($modeLabel, ' ') }}</span>
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <div class="border-t border-line px-2.5 pb-1 pt-3">
-                            <p class="text-xs font-semibold text-fg">Color theme</p>
-                            <div class="mt-2 grid grid-cols-1 gap-1" role="radiogroup" aria-label="Color theme">
-                                @foreach (config('minimax.theme_colors') as $key => $themeLabel)
-                                    <button type="button" role="radio" :aria-checked="theme === '{{ $key }}'" @click="setTheme('{{ $key }}')"
-                                        class="flex h-9 items-center gap-3 rounded-lg px-2.5 text-left text-sm text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
-                                        :class="theme === '{{ $key }}' && 'bg-brand-soft text-fg'">
-                                        <span data-theme="{{ $key }}" class="flex size-5 shrink-0 overflow-hidden rounded-full border border-line-strong">
-                                            <span class="w-1/2 bg-surface-3"></span><span class="w-1/2 bg-brand"></span>
-                                        </span>
-                                        <span class="flex-1 truncate">{{ $themeLabel }}</span>
-                                        <x-icon name="check" :size="14" class="text-brand-text" x-show="theme === '{{ $key }}'" x-cloak />
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <div class="mt-1 border-t border-line px-2.5 pb-2 pt-3">
-                            <p class="text-xs font-semibold text-fg">Font</p>
-                            <div class="mt-2 grid grid-cols-1 gap-1" role="radiogroup" aria-label="Font">
-                                @foreach (config('minimax.theme_fonts') as $key => $fontLabel)
-                                    <button type="button" role="radio" :aria-checked="font === '{{ $key }}'" @click="setFont('{{ $key }}')"
-                                        class="flex h-9 items-center gap-3 rounded-lg px-2.5 text-left text-sm text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
-                                        :class="font === '{{ $key }}' && 'bg-brand-soft text-fg'">
-                                        <span data-font="{{ $key }}" class="w-6 shrink-0 text-center text-base font-semibold" style="font-family: var(--mm-font-active)">Aa</span>
-                                        <span class="flex-1 truncate">{{ $fontLabel }}</span>
-                                        <x-icon name="check" :size="14" class="text-brand-text" x-show="font === '{{ $key }}'" x-cloak />
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-                    </x-ui.dropdown>
                 </div>
 
                 {{-- Profile --}}
