@@ -91,18 +91,18 @@ class StaffUser extends Authenticatable
     }
 
     /**
-     * Tournaments this Worker or Result Maker may act on — see
-     * StaffTournamentAssignment. Empty for every other role.
+     * Games this Worker or Result Maker may act on — see StaffGameAssignment. Empty for
+     * every other role. A Worker holds exactly one row; a Result Maker may hold several.
      *
-     * @return HasMany<StaffTournamentAssignment, $this>
+     * @return HasMany<StaffGameAssignment, $this>
      */
-    public function tournamentAssignments(): HasMany
+    public function gameAssignments(): HasMany
     {
-        return $this->hasMany(StaffTournamentAssignment::class);
+        return $this->hasMany(StaffGameAssignment::class);
     }
 
-    public function isAssignedToTournament(int $tournamentId): bool
+    public function isAssignedToGame(int $gameId): bool
     {
-        return $this->tournamentAssignments()->where('tournament_id', $tournamentId)->exists();
+        return $this->gameAssignments()->where('game_id', $gameId)->exists();
     }
 }

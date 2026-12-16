@@ -4,9 +4,9 @@ namespace Tests\Feature\Staff;
 
 use App\Domain\StaffSalary\GenerateStaffSalaryEventsAction;
 use App\Livewire\Admin\TournamentResults;
+use App\Models\StaffGameAssignment;
 use App\Models\StaffSalaryEvent;
 use App\Models\StaffSalaryRule;
-use App\Models\StaffTournamentAssignment;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
@@ -33,9 +33,9 @@ class ResultMakerRoleTest extends TestCase
 
     private function assign(StaffUser $staff, Tournament $tournament): void
     {
-        StaffTournamentAssignment::create([
+        StaffGameAssignment::create([
             'staff_user_id' => $staff->id,
-            'tournament_id' => $tournament->id,
+            'game_id' => $tournament->game_id,
             'assigned_by_staff_id' => StaffUser::factory()->create(['is_super_admin' => true])->id,
         ]);
     }

@@ -7,7 +7,8 @@ use App\Livewire\Staff\CustomerSupportDashboard;
 use App\Livewire\Staff\ManagerDashboard;
 use App\Livewire\Staff\ResultMakerDashboard;
 use App\Livewire\Staff\WorkerDashboard;
-use App\Models\StaffTournamentAssignment;
+use App\Models\Game;
+use App\Models\StaffGameAssignment;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Support\RolePermissions;
@@ -81,9 +82,9 @@ class StaffRoleSecurityTest extends TestCase
         $workerB = StaffUser::factory()->create(['role' => RolePermissions::WORKER]);
         $tournament = Tournament::factory()->create(['status' => 'upcoming']);
 
-        StaffTournamentAssignment::create([
+        StaffGameAssignment::create([
             'staff_user_id' => $workerB->id,
-            'tournament_id' => $tournament->id,
+            'game_id' => $tournament->game_id,
             'assigned_by_staff_id' => StaffUser::factory()->create(['is_super_admin' => true])->id,
         ]);
 
@@ -96,6 +97,7 @@ class StaffRoleSecurityTest extends TestCase
     public function test_creating_a_role_scoped_account_can_never_escalate_to_super_admin_or_a_permission_preset(): void
     {
         $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $game = Game::factory()->create();
 
         Livewire::actingAs($admin, 'staff')
             ->test(RoleForm::class, ['role' => RolePermissions::WORKER])
@@ -103,6 +105,7 @@ class StaffRoleSecurityTest extends TestCase
             ->set('username', 'newworker01')
             ->set('password', 'password123')
             ->set('workerRate', '10.00')
+            ->call('toggleGame', $game->id)
             ->call('save');
 
         $created = StaffUser::where('username', 'newworker01')->firstOrFail();
@@ -123,14 +126,19 @@ class StaffRoleSecurityTest extends TestCase
     public function test_an_account_can_be_created_for_every_one_of_the_four_roles(): void
     {
         $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $game = Game::factory()->create();
 
         $this->createVia($admin, RolePermissions::MANAGER, 'new_manager01', fn ($form) => $form
             ->set('managerSalaryType', 'fixed_monthly')
             ->set('managerFixedAmount', '20000.00'));
 
-        $this->createVia($admin, RolePermissions::WORKER, 'new_worker01', fn ($form) => $form->set('workerRate', '10.00'));
+        $this->createVia($admin, RolePermissions::WORKER, 'new_worker01', fn ($form) => $form
+            ->set('workerRate', '10.00')
+            ->call('toggleGame', $game->id));
 
-        $this->createVia($admin, RolePermissions::RESULT_MAKER, 'new_resultmaker01', fn ($form) => $form->set('resultMakerRate', '15.00'));
+        $this->createVia($admin, RolePermissions::RESULT_MAKER, 'new_resultmaker01', fn ($form) => $form
+            ->set('resultMakerRate', '15.00')
+            ->call('toggleGame', $game->id));
 
         $this->createVia($admin, RolePermissions::CUSTOMER_SUPPORT, 'new_cs01', fn ($form) => $form
             ->set('csAddRate', '2.00')

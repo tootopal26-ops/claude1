@@ -69,7 +69,7 @@ class TournamentResults extends Component
 
     /**
      * A plain results.submit staff member may score any tournament (unchanged); a Result
-     * Maker-role account may only score one it was explicitly assigned to.
+     * Maker-role account may only score a tournament belonging to one of its assigned games.
      */
     private function assertCanAct(): void
     {
@@ -79,7 +79,7 @@ class TournamentResults extends Component
         abort_unless($staff->hasPermission('results.submit'), 403);
 
         if ($staff->role === RolePermissions::RESULT_MAKER) {
-            abort_unless($staff->isAssignedToTournament($this->tournament->id), 403, 'This tournament is not assigned to you.');
+            abort_unless($staff->isAssignedToGame($this->tournament->game_id), 403, 'This tournament is not assigned to you.');
         }
     }
 

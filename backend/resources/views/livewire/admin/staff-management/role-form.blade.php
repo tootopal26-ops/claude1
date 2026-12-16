@@ -41,47 +41,25 @@
                 />
             </x-ui.form-section>
 
-            <x-ui.form-section title="Tournament assignment" description="This account sees and may act on only these tournaments — nothing else.">
-                <div class="sm:col-span-2 flex flex-wrap items-end gap-3">
-                    <x-ui.select label="Filter by game" wire:model.live="gameFilterId" wrapperClass="w-56">
-                        <option value="">All games</option>
-                        @foreach ($games as $game)
-                            <option value="{{ $game->id }}">{{ $game->name }}</option>
-                        @endforeach
-                    </x-ui.select>
-                    <x-ui.input label="Search tournaments" wire:model.live.debounce.400ms="tournamentSearch" wrapperClass="w-64" />
-                </div>
-
-                <div class="sm:col-span-2 max-h-80 overflow-y-auto rounded-lg border border-line divide-y divide-line">
-                    @forelse ($tournaments as $tournament)
+            <x-ui.form-section
+                title="Game assignment"
+                :description="$role === 'worker' ? 'Select the one game this Worker will handle — after login they see and may act on only that game\'s tournaments.' : 'Select every game this Result Updater may publish results for.'"
+            >
+                <div class="sm:col-span-2 rounded-lg border border-line divide-y divide-line">
+                    @forelse ($games as $game)
                         <label class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-surface-2">
-                            <input type="checkbox" wire:click="toggleTournament({{ $tournament->id }})" @checked(in_array($tournament->id, $selectedTournamentIds)) class="size-4 shrink-0 rounded border-line-strong bg-surface-2 accent-brand">
-                            <span class="min-w-0 flex-1">
-                                <span class="block truncate text-sm text-fg">{{ $tournament->title }}</span>
-                                <span class="block text-xs text-fg-3">{{ $tournament->game->name }} · {{ $tournament->scheduled_start_at->format('d M, H:i') }} · <x-ui.badge :status="$tournament->status" /></span>
-                            </span>
+                            <input
+                                type="{{ $role === 'worker' ? 'radio' : 'checkbox' }}"
+                                name="assigned-game"
+                                wire:click="toggleGame({{ $game->id }})"
+                                @checked(in_array($game->id, $selectedGameIds))
+                                class="size-4 shrink-0 rounded border-line-strong bg-surface-2 accent-brand"
+                            >
+                            <span class="text-sm text-fg">{{ $game->name }}</span>
                         </label>
                     @empty
-                        <p class="px-3 py-4 text-sm text-fg-3">No upcoming or ongoing tournaments match.</p>
+                        <p class="px-3 py-4 text-sm text-fg-3">No games exist yet.</p>
                     @endforelse
-                </div>
-
-                <div class="sm:col-span-2">
-                    <p class="mb-1.5 text-xs font-medium text-fg-3">Assigned tournaments ({{ count($selectedTournamentIds) }})</p>
-                    @if ($selectedTournaments->isEmpty())
-                        <p class="text-sm text-fg-3">None selected yet.</p>
-                    @else
-                        <div class="flex flex-wrap gap-2">
-                            @foreach ($selectedTournaments as $tournament)
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-fg">
-                                    {{ $tournament->title }}
-                                    <button type="button" wire:click="toggleTournament({{ $tournament->id }})" class="text-fg-3 hover:text-fg" aria-label="Remove {{ $tournament->title }}">
-                                        <x-icon name="close" :size="12" />
-                                    </button>
-                                </span>
-                            @endforeach
-                        </div>
-                    @endif
                 </div>
             </x-ui.form-section>
         @endif

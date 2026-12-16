@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 /**
- * The Worker portal's home page (worker.{root}/home). A Worker sees and may act on
- * only the tournaments assigned to them (StaffUser::tournamentAssignments) — every
+ * The Worker portal's home page (worker.{root}/home). A Worker sees and may act on only
+ * tournaments belonging to their one assigned game (StaffUser::gameAssignments) — every
  * method here re-checks the assignment itself, not just the worker.dashboard
  * permission, since that permission alone would let a Worker call this on any
  * tournament ID by guessing it.
@@ -47,12 +47,14 @@ class WorkerDashboard extends Component
         $staff = Auth::guard('staff')->user();
         // Re-checked here, not just in mount(): Livewire action methods are reachable
         // directly through Livewire's own update endpoint, which route middleware never
-        // covers — and isAssignedToTournament() alone isn't enough, since a stale assignment
+        // covers — and isAssignedToGame() alone isn't enough, since a stale assignment
         // row could outlive a staff member being moved off the Worker role.
         abort_unless($staff->hasPermission('worker.dashboard'), 403);
-        abort_unless($staff->isAssignedToTournament($tournamentId), 403, 'This tournament is not assigned to you.');
 
-        return Tournament::findOrFail($tournamentId);
+        $tournament = Tournament::findOrFail($tournamentId);
+        abort_unless($staff->isAssignedToGame($tournament->game_id), 403, 'This tournament is not assigned to you.');
+
+        return $tournament;
     }
 
     public function openPublish(int $tournamentId): void
@@ -126,12 +128,12 @@ class WorkerDashboard extends Component
         /** @var StaffUser $staff */
         $staff = Auth::guard('staff')->user();
 
-        $assignedIds = $staff->tournamentAssignments()->pluck('tournament_id');
+        $assignedGameIds = $staff->gameAssignments()->pluck('game_id');
 
         $base = Tournament::query()
             ->with(['game', 'credential'])
             ->withCount(['entries as joined_slots_count' => fn ($query) => $query->where('status', 'confirmed')])
-            ->whereIn('id', $assignedIds)
+            ->whereIn('game_id', $assignedGameIds)
             ->whereIn('status', ['upcoming', 'ongoing']);
 
         $upcoming = (clone $base)->whereNull('credentials_released_at')->orderBy('scheduled_start_at')->get();

@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One Worker or Result Maker assigned to one tournament — the sole source of truth for
- * "assigned tournaments" in both dashboards. See StaffUser::tournamentAssignments().
+ * One Worker or Result Maker assigned to one game — the sole source of truth for "assigned
+ * games" in both dashboards. See StaffUser::gameAssignments().
  */
-#[Fillable(['staff_user_id', 'tournament_id', 'assigned_by_staff_id'])]
-class StaffTournamentAssignment extends Model
+#[Fillable(['staff_user_id', 'game_id', 'assigned_by_staff_id'])]
+class StaffGameAssignment extends Model
 {
     /**
      * @return BelongsTo<StaffUser, $this>
@@ -22,11 +22,11 @@ class StaffTournamentAssignment extends Model
     }
 
     /**
-     * @return BelongsTo<Tournament, $this>
+     * @return BelongsTo<Game, $this>
      */
-    public function tournament(): BelongsTo
+    public function game(): BelongsTo
     {
-        return $this->belongsTo(Tournament::class);
+        return $this->belongsTo(Game::class);
     }
 
     /**

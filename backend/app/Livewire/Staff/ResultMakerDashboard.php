@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 /**
- * The Result Updater portal's home page (results.{root}/home). A Result Maker sees
- * only its assigned tournaments, split the same way as Worker — Upcoming (not yet
- * ongoing) and Ongoing (ready to score). "Update Result" reuses the existing
+ * The Result Updater portal's home page (results.{root}/home). A Result Maker sees only
+ * tournaments belonging to its assigned games, split the same way as Worker — Upcoming
+ * (not yet ongoing) and Ongoing (ready to score). "Update Result" reuses the existing
  * TournamentResults page directly (see its assertCanAct(), which restricts a Result
- * Maker-role account to its own assignments).
+ * Maker-role account to its own assigned games).
  */
 class ResultMakerDashboard extends Component
 {
@@ -29,12 +29,12 @@ class ResultMakerDashboard extends Component
         /** @var StaffUser $staff */
         $staff = Auth::guard('staff')->user();
 
-        $assignedIds = $staff->tournamentAssignments()->pluck('tournament_id');
+        $assignedGameIds = $staff->gameAssignments()->pluck('game_id');
 
         $base = Tournament::query()
             ->with('game')
             ->withCount(['entries as joined_slots_count' => fn ($query) => $query->where('status', 'confirmed')])
-            ->whereIn('id', $assignedIds);
+            ->whereIn('game_id', $assignedGameIds);
 
         $upcoming = (clone $base)->where('status', 'upcoming')->orderBy('scheduled_start_at')->get();
         $ongoing = (clone $base)->where('status', 'ongoing')->orderBy('scheduled_start_at')->get();

@@ -4,10 +4,9 @@ namespace App\Livewire\Admin\StaffManagement;
 
 use App\Domain\Staff\SaveRoleScopedStaffAccountAction;
 use App\Models\Game;
+use App\Models\StaffGameAssignment;
 use App\Models\StaffSalaryRule;
-use App\Models\StaffTournamentAssignment;
 use App\Models\StaffUser;
-use App\Models\Tournament;
 use App\Support\Portal;
 use App\Support\RolePermissions;
 use Illuminate\Support\Facades\Auth;
@@ -19,8 +18,8 @@ use Livewire\Component;
 /**
  * Add/Edit for all four Staff Management roles. The account itself (name, username,
  * password, active status) is identical across roles (SaveRoleScopedStaffAccountAction); what
- * differs is salary configuration and, for Worker/Result Maker, which tournaments they may
- * act on — handled here per role rather than via four near-identical components.
+ * differs is salary configuration and, for Worker/Result Maker, which game(s) they may act
+ * on — handled here per role rather than via four near-identical components.
  */
 #[Layout('components.layouts.admin')]
 class RoleForm extends Component
@@ -44,13 +43,10 @@ class RoleForm extends Component
 
     public string $managerPerTournamentRate = '';
 
-    // Worker / Result Maker: tournament assignment + their one salary rate
-    public ?int $gameFilterId = null;
-
-    public string $tournamentSearch = '';
-
+    // Worker / Result Maker: game assignment (Worker: exactly one; Result Maker: one or
+    // more) + their one salary rate.
     /** @var array<int, int> */
-    public array $selectedTournamentIds = [];
+    public array $selectedGameIds = [];
 
     public string $workerRate = '';
 
@@ -89,10 +85,10 @@ class RoleForm extends Component
             $this->managerPerTournamentRate = (string) ($rule('tournament.created') ?? '');
         } elseif ($role === RolePermissions::WORKER) {
             $this->workerRate = (string) ($rule('tournament.credentials_released') ?? '');
-            $this->selectedTournamentIds = $staffUser->tournamentAssignments()->pluck('tournament_id')->all();
+            $this->selectedGameIds = $staffUser->gameAssignments()->pluck('game_id')->all();
         } elseif ($role === RolePermissions::RESULT_MAKER) {
             $this->resultMakerRate = (string) ($rule('tournament.results_published') ?? '');
-            $this->selectedTournamentIds = $staffUser->tournamentAssignments()->pluck('tournament_id')->all();
+            $this->selectedGameIds = $staffUser->gameAssignments()->pluck('game_id')->all();
         } elseif ($role === RolePermissions::CUSTOMER_SUPPORT) {
             $this->csAddRate = (string) ($rule('customer_support.coins_added') ?? '');
             $this->csDeductRate = (string) ($rule('customer_support.coins_deducted') ?? '');
@@ -100,14 +96,21 @@ class RoleForm extends Component
         }
     }
 
-    public function toggleTournament(int $tournamentId): void
+    public function toggleGame(int $gameId): void
     {
         abort_unless(Auth::guard('staff')->user()->hasPermission('staff.manage'), 403);
 
-        if (in_array($tournamentId, $this->selectedTournamentIds, true)) {
-            $this->selectedTournamentIds = array_values(array_diff($this->selectedTournamentIds, [$tournamentId]));
+        if ($this->role === RolePermissions::WORKER) {
+            // A Worker may be assigned to exactly one game — picking a new one replaces it.
+            $this->selectedGameIds = in_array($gameId, $this->selectedGameIds, true) ? [] : [$gameId];
+
+            return;
+        }
+
+        if (in_array($gameId, $this->selectedGameIds, true)) {
+            $this->selectedGameIds = array_values(array_diff($this->selectedGameIds, [$gameId]));
         } else {
-            $this->selectedTournamentIds[] = $tournamentId;
+            $this->selectedGameIds[] = $gameId;
         }
     }
 
@@ -136,16 +139,30 @@ class RoleForm extends Component
             }
         }
 
-        if ($this->role === RolePermissions::WORKER && ! $this->isPositiveAmount($this->workerRate)) {
-            $this->formError = 'Enter a salary-per-tournament amount greater than zero.';
+        if ($this->role === RolePermissions::WORKER) {
+            if (! $this->isPositiveAmount($this->workerRate)) {
+                $this->formError = 'Enter a salary-per-tournament amount greater than zero.';
 
-            return;
+                return;
+            }
+            if (count($this->selectedGameIds) !== 1) {
+                $this->formError = 'Select exactly one game for this Worker account.';
+
+                return;
+            }
         }
 
-        if ($this->role === RolePermissions::RESULT_MAKER && ! $this->isPositiveAmount($this->resultMakerRate)) {
-            $this->formError = 'Enter a salary-per-result amount greater than zero.';
+        if ($this->role === RolePermissions::RESULT_MAKER) {
+            if (! $this->isPositiveAmount($this->resultMakerRate)) {
+                $this->formError = 'Enter a salary-per-result amount greater than zero.';
 
-            return;
+                return;
+            }
+            if ($this->selectedGameIds === []) {
+                $this->formError = 'Select at least one game for this Result Updater account.';
+
+                return;
+            }
         }
 
         try {
@@ -167,8 +184,8 @@ class RoleForm extends Component
         DB::transaction(function () use ($staff, $actor) {
             match ($this->role) {
                 RolePermissions::MANAGER => $this->saveManagerConfig($staff, $actor),
-                RolePermissions::WORKER => $this->saveSingleRateAndAssignments($staff, 'tournament.credentials_released', $this->workerRate, $actor),
-                RolePermissions::RESULT_MAKER => $this->saveSingleRateAndAssignments($staff, 'tournament.results_published', $this->resultMakerRate, $actor),
+                RolePermissions::WORKER => $this->saveRateAndGameAssignments($staff, 'tournament.credentials_released', $this->workerRate, $actor),
+                RolePermissions::RESULT_MAKER => $this->saveRateAndGameAssignments($staff, 'tournament.results_published', $this->resultMakerRate, $actor),
                 RolePermissions::CUSTOMER_SUPPORT => $this->saveCustomerSupportRates($staff, $actor),
                 default => null,
             };
@@ -191,24 +208,24 @@ class RoleForm extends Component
         }
     }
 
-    private function saveSingleRateAndAssignments(StaffUser $staff, string $actionType, string $rate, StaffUser $actor): void
+    private function saveRateAndGameAssignments(StaffUser $staff, string $actionType, string $rate, StaffUser $actor): void
     {
         $this->upsertRule($staff, $actionType, $rate, $actor);
 
-        $existing = $staff->tournamentAssignments()->pluck('tournament_id')->all();
-        $toAdd = array_diff($this->selectedTournamentIds, $existing);
-        $toRemove = array_diff($existing, $this->selectedTournamentIds);
+        $existing = $staff->gameAssignments()->pluck('game_id')->all();
+        $toAdd = array_diff($this->selectedGameIds, $existing);
+        $toRemove = array_diff($existing, $this->selectedGameIds);
 
-        foreach ($toAdd as $tournamentId) {
-            StaffTournamentAssignment::create([
+        foreach ($toAdd as $gameId) {
+            StaffGameAssignment::create([
                 'staff_user_id' => $staff->id,
-                'tournament_id' => $tournamentId,
+                'game_id' => $gameId,
                 'assigned_by_staff_id' => $actor->id,
             ]);
         }
 
         if ($toRemove !== []) {
-            $staff->tournamentAssignments()->whereIn('tournament_id', $toRemove)->delete();
+            $staff->gameAssignments()->whereIn('game_id', $toRemove)->delete();
         }
     }
 
@@ -245,26 +262,9 @@ class RoleForm extends Component
 
     public function render()
     {
-        $tournaments = collect();
-
-        if (in_array($this->role, [RolePermissions::WORKER, RolePermissions::RESULT_MAKER], true)) {
-            $tournaments = Tournament::query()
-                ->with('game')
-                ->whereIn('status', ['upcoming', 'ongoing'])
-                ->when($this->gameFilterId, fn ($query) => $query->where('game_id', $this->gameFilterId))
-                ->when($this->tournamentSearch !== '', fn ($query) => $query->where('title', 'like', '%'.$this->tournamentSearch.'%'))
-                ->orderBy('scheduled_start_at')
-                ->limit(100)
-                ->get();
-        }
-
         return view('livewire.admin.staff-management.role-form', [
             'roleLabel' => RolePermissions::label($this->role),
             'games' => Game::orderBy('name')->get(),
-            'tournaments' => $tournaments,
-            'selectedTournaments' => $this->selectedTournamentIds !== []
-                ? Tournament::with('game')->whereIn('id', $this->selectedTournamentIds)->get()
-                : collect(),
         ]);
     }
 }
