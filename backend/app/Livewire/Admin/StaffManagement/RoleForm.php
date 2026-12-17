@@ -120,6 +120,7 @@ class RoleForm extends Component
 
         $this->formError = null;
         $actor = Auth::guard('staff')->user();
+        $isCreate = $this->staffUser === null;
 
         if ($this->role === RolePermissions::MANAGER) {
             if (! in_array($this->managerSalaryType, ['fixed_monthly', 'per_action', 'custom'], true)) {
@@ -192,6 +193,16 @@ class RoleForm extends Component
         });
 
         session()->flash('status', "{$staff->display_name} saved.");
+
+        if ($isCreate) {
+            session()->flash('accountCreated', [
+                'display_name' => $staff->display_name,
+                'role_label' => RolePermissions::label($this->role),
+                'login_url' => Portal::loginUrl($this->role),
+                'username' => $staff->username,
+            ]);
+        }
+
         $this->redirectRoute(Portal::routeName('staff-management.role'), ['role' => $this->role], navigate: false);
     }
 

@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Admin\StaffManagement;
 
+use App\Models\AuditLog;
 use App\Models\StaffSalaryEvent;
 use App\Models\StaffUser;
+use App\Support\Portal;
 use App\Support\RolePermissions;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -25,6 +27,23 @@ class RoleStaffList extends Component
         $this->role = $role;
     }
 
+    public function deleteStaff(int $staffUserId): void
+    {
+        $actor = Auth::guard('staff')->user();
+        abort_unless($actor->hasPermission('staff.manage'), 403);
+
+        $staff = StaffUser::where('role', $this->role)->findOrFail($staffUserId);
+        $displayName = $staff->display_name;
+
+        $staff->invalidateActiveSessions();
+
+        AuditLog::record('staff.role_account_deleted', $actor, $staff, ['role' => $this->role]);
+
+        $staff->delete();
+
+        session()->flash('status', "\"{$displayName}\" was deleted.");
+    }
+
     public function render()
     {
         $staff = StaffUser::where('role', $this->role)
@@ -40,6 +59,7 @@ class RoleStaffList extends Component
             'staff' => $staff,
             'earnedByStaffId' => $earnedByStaffId,
             'roleLabel' => RolePermissions::label($this->role),
+            'loginUrl' => Portal::loginUrl($this->role),
         ]);
     }
 }
