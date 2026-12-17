@@ -15,7 +15,7 @@
     $tone = $variant ?? ($toneByStatus[strtolower((string) $status)] ?? 'neutral');
 
     $tones = [
-        'neutral' => 'bg-surface-3 text-fg-2',
+        'neutral' => 'bg-app-2 text-fg-2',
         'brand' => 'bg-brand-soft text-brand-text',
         'success' => 'bg-success-soft text-success',
         'warning' => 'bg-warning-soft text-warning',

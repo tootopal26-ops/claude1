@@ -15,7 +15,7 @@
 @php
     $variants = [
         'primary' => 'bg-brand text-on-brand hover:bg-brand-pressed active:brightness-90',
-        'secondary' => 'border border-line bg-surface-2 text-fg hover:bg-surface-3',
+        'secondary' => 'border border-line bg-surface-2 text-fg hover:bg-app-2',
         'outline' => 'border border-line-strong text-fg hover:bg-surface-2',
         'success' => 'bg-success-soft text-success hover:brightness-95 active:brightness-90',
         'ghost' => 'text-fg-2 hover:bg-surface-2 hover:text-fg',

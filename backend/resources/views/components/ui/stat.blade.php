@@ -2,14 +2,14 @@
 
 @php
     $iconTone = [
-        'neutral' => 'bg-surface-3 text-fg-2',
+        'neutral' => 'bg-app-2 text-fg-2',
         'brand' => 'bg-brand-soft text-brand-text',
         'success' => 'bg-success-soft text-success',
         'warning' => 'bg-warning-soft text-warning',
         'danger' => 'bg-danger-soft text-danger',
         'info' => 'bg-info-soft text-info',
         'violet' => 'bg-chart-violet/15 text-chart-violet',
-    ][$tone] ?? 'bg-surface-3 text-fg-2';
+    ][$tone] ?? 'bg-app-2 text-fg-2';
     $tag = $href ? 'a' : 'div';
     // "lg" matches the Arctic Glass spec's Dashboard KPI cards ("Filled icon in a tinted 44px
     // icon container"); every other <x-ui.stat> usage keeps the original compact size.

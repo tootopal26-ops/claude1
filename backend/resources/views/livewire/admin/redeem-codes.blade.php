@@ -128,7 +128,7 @@
                 </td>
                 <td>
                     <div class="flex items-center gap-2" x-data="copyText('{{ $campaign->code }}')">
-                        <code class="rounded-md bg-surface-3 px-2 py-1 font-mono text-sm font-semibold tracking-widest text-fg">{{ $campaign->code }}</code>
+                        <code class="rounded-md bg-app-2 px-2 py-1 font-mono text-sm font-semibold tracking-widest text-fg">{{ $campaign->code }}</code>
                         <button type="button" x-on:click="copy()" class="rounded-md p-2 text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg" aria-label="Copy code {{ $campaign->code }}">
                             <x-icon name="check" :size="14" x-show="copied" x-cloak />
                             <x-icon name="copy" :size="14" x-show="! copied" />
@@ -140,7 +140,7 @@
                 <td>
                     <div class="flex items-center gap-3">
                         <span class="w-20 text-xs tabular-nums text-fg">{{ number_format($campaign->redeemed_count) }} / {{ number_format($campaign->total_capacity) }}</span>
-                        <div class="h-1.5 w-16 overflow-hidden rounded-full bg-surface-3" role="img" aria-label="{{ $fill }}% redeemed, {{ number_format($campaign->remaining()) }} remaining"><div class="h-full rounded-full bg-brand" style="width: {{ $fill }}%"></div></div>
+                        <div class="h-1.5 w-16 overflow-hidden rounded-full bg-app-2" role="img" aria-label="{{ $fill }}% redeemed, {{ number_format($campaign->remaining()) }} remaining"><div class="h-full rounded-full bg-brand" style="width: {{ $fill }}%"></div></div>
                     </div>
                     <span class="mt-0.5 block text-xs text-fg-3">{{ number_format($campaign->remaining()) }} remaining</span>
                 </td>

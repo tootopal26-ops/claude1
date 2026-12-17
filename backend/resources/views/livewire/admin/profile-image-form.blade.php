@@ -47,7 +47,7 @@
                         @endif
 
                         <div x-show="uploading" x-cloak class="mm-glass-bar absolute inset-x-0 bottom-0 p-2" role="progressbar" aria-label="Upload progress" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
-                            <div class="h-1.5 overflow-hidden rounded-full bg-surface-3"><div class="h-full rounded-full bg-brand transition-[width]" :style="`width: ${progress}%`"></div></div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-app-2"><div class="h-full rounded-full bg-brand transition-[width]" :style="`width: ${progress}%`"></div></div>
                         </div>
                     </div>
 

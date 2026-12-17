@@ -27,7 +27,7 @@
         <dl class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
             <x-ui.kv label="Teams joined">
                 <span class="text-lg font-semibold tabular-nums">{{ $joined }}/{{ $tournament->total_slots }}</span>
-                <div class="mt-2 h-1.5 w-full max-w-[10rem] overflow-hidden rounded-full bg-surface-3" role="img" aria-label="{{ $fill }}% full">
+                <div class="mt-2 h-1.5 w-full max-w-[10rem] overflow-hidden rounded-full bg-app-2" role="img" aria-label="{{ $fill }}% full">
                     <div class="h-full rounded-full bg-brand" style="width: {{ $fill }}%"></div>
                 </div>
             </x-ui.kv>

@@ -88,7 +88,7 @@
                             <ul class="max-h-48 divide-y divide-line overflow-y-auto rounded-lg border border-line-strong bg-surface-2" aria-label="Matching players">
                                 @foreach ($this->searchResults as $user)
                                     <li wire:key="result-{{ $user->id }}">
-                                        <button type="button" wire:click="addUser({{ $user->id }})" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg">
+                                        <button type="button" wire:click="addUser({{ $user->id }})" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-app-2 hover:text-fg">
                                             <span class="truncate">{{ $user->username }}</span>
                                             <x-icon name="plus" :size="14" class="shrink-0 text-fg-3" />
                                         </button>
@@ -104,7 +104,7 @@
                                     @foreach ($this->selectedUsers as $user)
                                         <li wire:key="selected-{{ $user->id }}" class="inline-flex items-center gap-1 rounded-full bg-brand-soft py-1 pl-3 pr-1 text-xs font-medium text-brand-text">
                                             <span class="max-w-[10rem] truncate">{{ $user->username }}</span>
-                                            <button type="button" wire:click="removeUser({{ $user->id }})" class="inline-flex size-5 items-center justify-center rounded-full hover:bg-surface-3" aria-label="Remove {{ $user->username }}">
+                                            <button type="button" wire:click="removeUser({{ $user->id }})" class="inline-flex size-5 items-center justify-center rounded-full hover:bg-app-2" aria-label="Remove {{ $user->username }}">
                                                 <x-icon name="close" :size="12" />
                                             </button>
                                         </li>

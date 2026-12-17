@@ -71,7 +71,7 @@
                         @foreach ($steps as $key => $label)
                             @php($index = array_search($key, $stepKeys, true))
                             <li class="min-w-0">
-                                <div @class(['h-1 rounded-full', 'bg-brand' => $index <= $currentStep, 'bg-surface-3' => $index > $currentStep])></div>
+                                <div @class(['h-1 rounded-full', 'bg-brand' => $index <= $currentStep, 'bg-app-2' => $index > $currentStep])></div>
                                 <p @class(['mt-2 truncate text-xs font-medium', 'text-fg' => $index <= $currentStep, 'text-fg-3' => $index > $currentStep])>
                                     {{ $label }}
                                     @if ($index === $currentStep)<span class="sr-only">(current)</span>@endif

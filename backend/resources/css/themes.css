@@ -28,9 +28,15 @@
  *                   exact "Input background" rgba(255,255,255,0.82); also
  *                   secondary buttons and nested panels at full opacity
  *                   (the brand's "Solid surface" #FFFFFF)
- *   --mm-surface-3  menus, dialogs, popovers — white, composited at
- *                   --mm-glass-float-opacity to land near the brand's
- *                   "Elevated glass surface" rgba(255,255,255,0.90)
+ *   --mm-surface-3  --mm-float's base (menus, dialogs, popovers) — white,
+ *                   composited at --mm-glass-float-opacity to land near the
+ *                   brand's "Elevated glass surface" rgba(255,255,255,0.90).
+ *                   Kept at pure white (not the brand's literal "Neutral
+ *                   background" #EDF1F6) because semantic status text is
+ *                   tuned to clear 4.5:1 against it with no margin to spare
+ *                   (see test_semantic_text_meets_wcag_aa_on_surfaces_and_
+ *                   its_own_tint) — darkening it even slightly drops every
+ *                   one of success/warning/danger/info text below AA.
  * The brand blue is reserved for actions, selection, focus and links; it is
  * never used as a page or card background (--mm-brand-soft is the tinted
  * "selected" surface — the brand's Information background, since Information

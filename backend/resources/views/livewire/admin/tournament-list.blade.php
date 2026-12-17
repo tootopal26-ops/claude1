@@ -40,7 +40,7 @@
                 <td>
                     <div class="flex items-center gap-3">
                         <span class="w-14 text-xs tabular-nums text-fg">{{ $tournament->joined_count }}/{{ $tournament->total_slots }}</span>
-                        <div class="h-1.5 w-20 overflow-hidden rounded-full bg-surface-3" role="img" aria-label="{{ $fill }}% full">
+                        <div class="h-1.5 w-20 overflow-hidden rounded-full bg-app-2" role="img" aria-label="{{ $fill }}% full">
                             <div class="h-full rounded-full bg-brand" style="width: {{ $fill }}%"></div>
                         </div>
                     </div>

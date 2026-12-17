@@ -23,10 +23,10 @@
                         <p class="truncate text-sm font-medium text-fg-2">{{ $bucketUsage['label'] }}</p>
                         <p class="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-fg">{{ number_format($bucketUsage['total_bytes'] / 1048576, 1) }} <span class="text-sm font-medium text-fg-3">MB</span></p>
                     </div>
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-fg-2"><x-icon name="storage" :size="16" /></span>
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-app-2 text-fg-2"><x-icon name="storage" :size="16" /></span>
                 </div>
 
-                <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label="{{ $bucketUsage['label'] }} quota used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
+                <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-app-2" role="progressbar" aria-label="{{ $bucketUsage['label'] }} quota used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}">
                     <div class="h-full rounded-full {{ $barTone }}" style="width: {{ $percent }}%"></div>
                 </div>
                 <div class="mt-2 flex items-center justify-between gap-3 text-xs text-fg-3">
