@@ -21,6 +21,20 @@
 
     <x-ui.page-header title="Platform settings" description="Platform-wide rules that take effect as soon as they are saved." />
 
+    <x-ui.card class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h3 class="text-base font-semibold text-fg">Your account</h3>
+            <p class="mt-1 text-sm text-fg-2">{{ $staff->display_name }} &middot; {{ '@'.$staff->username }} &middot; {{ \App\View\AdminNavigation::roleLabel($staff) }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-ui.button :href="portal_route('profile.security')" variant="ghost" icon="lock">Change password</x-ui.button>
+            <form method="POST" action="{{ portal_route('logout') }}">
+                @csrf
+                <x-ui.button type="submit" variant="danger-ghost" icon="logout">Log out</x-ui.button>
+            </form>
+        </div>
+    </x-ui.card>
+
     @if ($formError)
         <x-ui.alert variant="danger" title="Settings weren't saved" class="mb-6">{{ $formError }}</x-ui.alert>
     @endif

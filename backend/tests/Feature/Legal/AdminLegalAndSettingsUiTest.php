@@ -80,6 +80,19 @@ class AdminLegalAndSettingsUiTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_the_settings_page_shows_the_signed_in_account_with_password_and_logout_links(): void
+    {
+        $preset = $this->grantPreset(['settings.manage']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false, 'username' => 'opsadmin']);
+
+        $this->actingAs($staff, 'staff')->get(route('staff.settings.index'))
+            ->assertOk()
+            ->assertSee($staff->display_name)
+            ->assertSee('@opsadmin')
+            ->assertSee(route('staff.profile.security'), false)
+            ->assertSee(route('staff.logout'), false);
+    }
+
     public function test_a_staff_user_with_settings_manage_can_save(): void
     {
         $preset = $this->grantPreset(['settings.manage']);

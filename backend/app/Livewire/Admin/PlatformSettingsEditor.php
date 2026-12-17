@@ -67,6 +67,7 @@ class PlatformSettingsEditor extends Component
     {
         return view('livewire.admin.platform-settings-editor', [
             'catalog' => PlatformSettingsService::catalogFor('platform'),
+            'staff' => Auth::guard('staff')->user(),
         ]);
     }
 }
