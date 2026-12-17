@@ -103,7 +103,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/wallet', [WalletController::class, 'show']);
         Route::get('/wallet/ledger', [WalletController::class, 'ledger']);
 
-        Route::post('/redeem', [RedeemController::class, 'store'])->middleware('throttle:redeem');
+        Route::post('/redeem', [RedeemController::class, 'store'])->middleware(['throttle:redeem', 'section.unlocked:redeem_code']);
 
         Route::get('/sections', [SectionController::class, 'index']);
         Route::post('/sections/{key}/unlock', [SectionController::class, 'unlock'])->middleware('throttle:section-unlock');

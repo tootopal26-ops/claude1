@@ -10,7 +10,7 @@ const SECTION_ROUTES: Record<string, string> = {
   leaderboard: '/leaderboard',
 };
 
-const KNOWN_ICONS: IconName[] = ['leaderboard', 'tournaments', 'wallet', 'notifications', 'user', 'image'];
+const KNOWN_ICONS: IconName[] = ['leaderboard', 'tournaments', 'wallet', 'notifications', 'user', 'image', 'redeem'];
 
 export function routeForSection(key: string): string | null {
   return SECTION_ROUTES[key] ?? null;

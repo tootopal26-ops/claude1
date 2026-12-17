@@ -14,10 +14,13 @@ import { StatCard } from '../../src/components/cards/StatCard';
 import { useBottomNavSpace } from '../../src/components/navigation/BottomNav';
 import { RedeemCodeDialog } from '../../src/components/RedeemCodeDialog';
 import { Sheet } from '../../src/components/sheet/Sheet';
+import { UnlockSectionDialog } from '../../src/components/UnlockSectionDialog';
 import { useUnreadCount } from '../../src/notifications/useUnreadCount';
+import { useRefreshSectionsOnFocus, useSections } from '../../src/sections/SectionsContext';
 import { makeStyles } from '../../src/theme/ThemeContext';
 import { MAX_CONTENT_WIDTH, SIZE, SPACE, TYPE } from '../../src/theme/tokens';
 import type { ProfileStats } from '../../src/types';
+import { formatCoins } from '../../src/utils/coins';
 import { pushOnce } from '../../src/utils/navigation';
 import { openSupportLink, SUPPORT_LINK_MESSAGES } from '../../src/utils/supportLink';
 import { useWallet } from '../../src/wallet/WalletContext';
@@ -39,14 +42,28 @@ export default function ProfileScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const { refresh: refreshWallet } = useWallet();
+  const { sections } = useSections();
+  useRefreshSectionsOnFocus();
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [statsFailed, setStatsFailed] = useState(false);
   const [redeemOpen, setRedeemOpen] = useState(false);
+  const [unlockRedeemOpen, setUnlockRedeemOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [supportMessage, setSupportMessage] = useState<string | null>(null);
   const [openingSupport, setOpeningSupport] = useState(false);
   const unread = useUnreadCount();
+
+  const redeemSection = sections?.find((item) => item.key === 'redeem_code') ?? null;
+  const redeemLocked = redeemSection !== null && !redeemSection.unlocked;
+
+  const onRedeemCode = () => {
+    if (redeemLocked) {
+      setUnlockRedeemOpen(true);
+    } else {
+      setRedeemOpen(true);
+    }
+  };
 
   const onSupport = async () => {
     if (openingSupport) return;
@@ -106,7 +123,12 @@ export default function ProfileScreen() {
             <MenuRow artwork="profile" label="My Profile" onPress={() => pushOnce('/account')} />
             <MenuRow artwork="wallet" label="Wallet" onPress={() => pushOnce('/wallet')} />
             <MenuRow artwork="bell" label="Notifications" badge={unread > 0} detail={unread > 0 ? `${unread} new` : undefined} onPress={() => pushOnce('/notifications')} />
-            <MenuRow artwork="redeem" label="Redeem Code" onPress={() => setRedeemOpen(true)} />
+            <MenuRow
+              artwork="redeem"
+              label="Redeem Code"
+              detail={redeemLocked && redeemSection?.price !== null ? `Unlock · ${formatCoins(redeemSection?.price)} Coins` : undefined}
+              onPress={onRedeemCode}
+            />
             <MenuRow artwork="settings" label="Settings" onPress={() => pushOnce('/settings')} />
             <MenuRow artwork="terms" label="Terms and privacy" onPress={() => pushOnce('/legal')} />
             <MenuRow artwork="support" label="Customer Support" hint="Opens the support page" onPress={onSupport} />
@@ -125,6 +147,8 @@ export default function ProfileScreen() {
       </Sheet>
 
       <RedeemCodeDialog visible={redeemOpen} onClose={() => setRedeemOpen(false)} onRedeemed={() => refreshWallet({ force: true })} />
+
+      <UnlockSectionDialog section={redeemSection} visible={unlockRedeemOpen} onClose={() => setUnlockRedeemOpen(false)} />
 
       <Sheet visible={confirmLogout} onClose={() => setConfirmLogout(false)} title="Log out?" subtitle="You will need your username, mobile number or email, and your password to sign in again." dismissible={!loggingOut}>
         <Button

@@ -9,6 +9,7 @@ use App\Models\Permission;
 use App\Models\PermissionPreset;
 use App\Models\RedeemAttempt;
 use App\Models\RedeemCampaign;
+use App\Models\RedeemRedemption;
 use App\Models\StaffUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -156,6 +157,40 @@ class RedeemAdminTest extends TestCase
             ->set('search', strtolower($beta->code))->assertSee('Beta promo')->assertDontSee('Alpha promo')
             ->set('search', '')->set('status', 'inactive')->assertSee('Beta promo')->assertDontSee('Alpha promo')
             ->set('status', 'active')->assertSee('Alpha promo')->assertDontSee('Beta promo');
+    }
+
+    public function test_the_page_shows_aggregate_stats_across_all_campaigns(): void
+    {
+        $this->generate(['name' => 'Alpha', 'capacity' => '2', 'reward' => '100']);
+        $alpha = RedeemCampaign::where('name', 'Alpha')->sole();
+        $this->generate(['name' => 'Beta', 'capacity' => '10', 'reward' => '50']);
+
+        $expired = new RedeemCampaign;
+        $expired->forceFill(['name' => 'Old', 'code' => 'OLDOL', 'total_capacity' => 5, 'reward_coins' => 1, 'expires_at' => now()->subHour(), 'is_active' => true])->save();
+
+        $player1 = User::factory()->create();
+        $player2 = User::factory()->create();
+        RedeemRedemption::create(['redeem_campaign_id' => $alpha->id, 'user_id' => $player1->id, 'coins' => 100]);
+        RedeemRedemption::create(['redeem_campaign_id' => $alpha->id, 'user_id' => $player2->id, 'coins' => 100]);
+        $alpha->increment('redeemed_count', 2);
+
+        $stats = Livewire::actingAs($this->admin(), 'staff')
+            ->test(RedeemCodes::class)
+            ->assertSeeText('Total codes created')
+            ->assertSeeText('Successful redemptions')
+            ->assertSeeText('Remaining capacity')
+            ->assertSeeText('Expired codes')
+            ->assertSeeText('Redeemed users')
+            ->assertSeeText('Coins distributed')
+            ->viewData('stats');
+
+        $this->assertSame(3, $stats['total_codes'], 'Alpha, Beta and the expired campaign');
+        $this->assertSame(2, $stats['total_redemptions']);
+        $this->assertSame(10, $stats['remaining_capacity'], 'Alpha is exhausted (0 left); the expired campaign does not count; Beta has all 10 left');
+        $this->assertSame(500, $stats['remaining_liability'], "Beta's 10 remaining seats at 50 coins each");
+        $this->assertSame(1, $stats['expired_codes']);
+        $this->assertSame(2, $stats['redeemed_users']);
+        $this->assertSame(200, $stats['coins_distributed']);
     }
 
     public function test_the_history_lists_attempts_with_usernames_but_no_private_details(): void

@@ -294,6 +294,11 @@ return [
             'description' => 'Daily, weekly and monthly rankings with prize rewards.',
             'icon' => 'leaderboard',
         ],
+        'redeem_code' => [
+            'title' => 'Redeem Code',
+            'description' => 'Enter reward codes to credit coins to your deposit balance.',
+            'icon' => 'redeem',
+        ],
     ],
 
     /*

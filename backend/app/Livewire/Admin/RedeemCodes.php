@@ -148,13 +148,20 @@ class RedeemCodes extends Component
             default => $query->whereNull('archived_at'),
         };
 
+        $liveCampaigns = RedeemCampaign::whereNull('archived_at')->where('is_active', true)->where('expires_at', '>', now())->get();
+
         return view('livewire.admin.redeem-codes', [
             'campaigns' => $query->orderByDesc('id')->paginate(10),
             'generated' => $this->generatedId ? RedeemCampaign::find($this->generatedId) : null,
             'previewExpiry' => $previewHours ? now()->addHours($previewHours) : null,
-            'totals' => [
-                'redeemed' => (int) DB::table('redeem_redemptions')->count(),
-                'liability' => (int) RedeemCampaign::whereNull('archived_at')->get()->sum(fn (RedeemCampaign $c) => max(0, $c->total_capacity - $c->redeemed_count) * $c->reward_coins),
+            'stats' => [
+                'total_codes' => RedeemCampaign::count(),
+                'total_redemptions' => (int) DB::table('redeem_redemptions')->count(),
+                'remaining_capacity' => (int) $liveCampaigns->sum(fn (RedeemCampaign $c) => $c->remaining()),
+                'remaining_liability' => (int) $liveCampaigns->sum(fn (RedeemCampaign $c) => $c->remaining() * $c->reward_coins),
+                'expired_codes' => RedeemCampaign::whereNull('archived_at')->where('expires_at', '<=', now())->count(),
+                'redeemed_users' => (int) DB::table('redeem_redemptions')->distinct('user_id')->count('user_id'),
+                'coins_distributed' => (int) DB::table('redeem_redemptions')->sum('coins'),
             ],
         ]);
     }

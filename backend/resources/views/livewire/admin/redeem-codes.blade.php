@@ -27,6 +27,15 @@
         </div>
     @endif
 
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <x-ui.stat label="Total codes created" :value="number_format($stats['total_codes'])" icon="ticket" tone="neutral" />
+        <x-ui.stat label="Successful redemptions" :value="number_format($stats['total_redemptions'])" icon="check-circle" tone="success" />
+        <x-ui.stat label="Remaining capacity" :value="number_format($stats['remaining_capacity'])" icon="users" tone="brand" :hint="number_format($stats['remaining_liability']).' coins if all redeemed'" />
+        <x-ui.stat label="Expired codes" :value="number_format($stats['expired_codes'])" icon="clock" tone="warning" />
+        <x-ui.stat label="Redeemed users" :value="number_format($stats['redeemed_users'])" icon="user" tone="info" />
+        <x-ui.stat label="Coins distributed" :value="number_format($stats['coins_distributed'])" coin tone="success" />
+    </div>
+
     <x-ui.card title="New campaign" description="Coins are credited to each player's deposit balance through the wallet ledger. The code is generated for you.">
         <form wire:submit="generate" novalidate class="grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
             <x-ui.input label="Campaign name" wire:model="name" required maxlength="80" placeholder="e.g. Weekend launch" hint="Internal label, never shown to players." wrapper-class="sm:col-span-2 xl:col-span-4" />
@@ -94,9 +103,6 @@
                 <option value="archived">Archived</option>
             </x-ui.select>
         </div>
-        <p class="ml-auto text-xs text-fg-3">
-            Remaining liability across current campaigns: <span class="font-semibold tabular-nums text-fg">{{ number_format($totals['liability']) }}</span> coins · redeemed so far: <span class="font-semibold tabular-nums text-fg">{{ number_format($totals['redeemed']) }}</span>
-        </p>
     </div>
 
     <x-ui.table>

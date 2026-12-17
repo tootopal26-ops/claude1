@@ -7,6 +7,7 @@ use App\Domain\Wallet\WalletService;
 use App\Models\RedeemAttempt;
 use App\Models\RedeemCampaign;
 use App\Models\RedeemRedemption;
+use App\Models\SectionUnlockPrice;
 use App\Models\StaffUser;
 use App\Models\User;
 use App\Models\WalletLedgerEntry;
@@ -242,6 +243,33 @@ class RedeemCodeApiTest extends TestCase
         $this->assertNull(RedeemCodeGenerator::normalize('K7P4XY'));
         $this->assertNull(RedeemCodeGenerator::normalize('----'));
         $this->assertNull(RedeemCodeGenerator::normalize(''));
+    }
+
+    public function test_the_feature_is_free_until_the_admin_prices_it(): void
+    {
+        $this->campaign();
+        $this->player();
+
+        $this->postJson('/api/v1/redeem', ['code' => 'K7P4X'])->assertOk();
+    }
+
+    public function test_an_admin_configured_coin_cost_locks_the_endpoint_until_unlocked(): void
+    {
+        $this->campaign();
+        $user = $this->player();
+        SectionUnlockPrice::factory()->create(['section_key' => 'redeem_code', 'price_coins' => 250, 'is_enabled' => true]);
+
+        $this->postJson('/api/v1/redeem', ['code' => 'K7P4X'])
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'section_locked')
+            ->assertJsonPath('section.key', 'redeem_code');
+
+        $this->assertSame(0, RedeemRedemption::count());
+
+        app(WalletService::class)->creditDeposit($user, '250.00', "seed:{$user->id}");
+        $this->postJson('/api/v1/sections/redeem_code/unlock', ['expected_price' => 250])->assertOk();
+
+        $this->postJson('/api/v1/redeem', ['code' => 'K7P4X'])->assertOk();
     }
 
     public function test_a_failure_in_the_wallet_rolls_back_the_redemption_entirely(): void
