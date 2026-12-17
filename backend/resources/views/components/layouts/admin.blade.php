@@ -61,11 +61,11 @@
         <aside
             id="mm-sidebar"
             aria-label="Primary"
-            class="mm-glass-bar mm-glass-bar--sidebar fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line transition-transform duration-200 max-lg:-translate-x-full motion-reduce:transition-none lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:shrink-0 lg:transition-[width] lg:group-data-[sidebar=collapsed]/html:w-[4.75rem]"
+            class="mm-glass-bar mm-glass-bar--sidebar fixed inset-y-0 left-0 z-50 flex w-[248px] max-w-[85vw] flex-col border-r border-line transition-transform duration-200 max-lg:-translate-x-full motion-reduce:transition-none lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:shrink-0 lg:transition-[width] lg:group-data-[sidebar=collapsed]/html:w-[4.75rem]"
             :class="drawer && 'max-lg:translate-x-0!'"
             :inert="mobile && ! drawer"
         >
-            <div class="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0">
+            <div class="flex h-[68px] shrink-0 items-center gap-3 border-b border-line px-4 lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0">
                 <a href="{{ portal_route('home') }}" class="flex min-w-0 items-center gap-3" aria-label="Mini Max {{ $portal }} — dashboard">
                     <x-logo-asset :height="30" />
                     <span class="min-w-0 leading-tight lg:group-data-[sidebar=collapsed]/html:sr-only">
@@ -98,13 +98,13 @@
                                         @blur="hideTip()"
                                         @if ($active) aria-current="page" @endif
                                         @class([
-                                            'relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0',
-                                            'bg-brand-soft text-fg' => $active,
+                                            'relative flex h-9 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0',
+                                            'bg-brand-soft text-brand-text' => $active,
                                             'text-fg-2 hover:bg-surface-2 hover:text-fg' => ! $active,
                                         ])
                                     >
-                                        @if ($active)<span class="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-brand" aria-hidden="true"></span>@endif
-                                        <x-icon :name="$item['icon']" :size="18" class="shrink-0 {{ $active ? 'text-brand-text' : '' }}" />
+                                        @if ($active)<span class="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-brand" aria-hidden="true"></span>@endif
+                                        <x-icon :name="$item['icon']" :size="18" class="shrink-0 {{ $active ? 'text-brand' : '' }}" />
                                         <span class="truncate lg:group-data-[sidebar=collapsed]/html:sr-only">{{ $item['label'] }}</span>
                                     </a>
                                 </li>
@@ -138,8 +138,15 @@
 
         <div class="flex min-w-0 flex-1 flex-col">
             {{-- Header --}}
-            <header class="mm-glass-bar sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 sm:px-6 lg:px-8">
-                <button type="button" class="inline-flex size-9 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg lg:hidden" @click="drawer = true" aria-controls="mm-sidebar" :aria-expanded="drawer" aria-label="Open navigation">
+            <header class="mm-glass-bar sticky top-0 z-30 flex h-[68px] shrink-0 items-center gap-3 border-b border-line px-4 sm:px-6 lg:px-8">
+                <button
+                    type="button"
+                    class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg"
+                    @click="mobile ? (drawer = true) : toggleCollapsed()"
+                    aria-controls="mm-sidebar"
+                    :aria-expanded="mobile ? drawer : ! collapsed"
+                    :aria-label="mobile ? 'Open navigation' : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')"
+                >
                     <x-icon name="menu" :size="20" />
                 </button>
 
@@ -236,7 +243,7 @@
             </header>
 
             <main id="main" class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8" tabindex="-1">
-                <div class="mx-auto w-full max-w-[90rem]">
+                <div class="mx-auto w-full max-w-[1600px]">
                     {{ $slot }}
                 </div>
             </main>
