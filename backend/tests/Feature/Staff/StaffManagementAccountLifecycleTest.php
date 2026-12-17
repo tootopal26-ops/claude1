@@ -4,6 +4,9 @@ namespace Tests\Feature\Staff;
 
 use App\Livewire\Admin\StaffManagement\RoleForm;
 use App\Livewire\Admin\StaffManagement\RoleStaffList;
+use App\Models\Game;
+use App\Models\StaffGameAssignment;
+use App\Models\StaffSalaryRule;
 use App\Models\StaffUser;
 use App\Support\Portal;
 use App\Support\RolePermissions;
@@ -102,6 +105,60 @@ class StaffManagementAccountLifecycleTest extends TestCase
             ->call('deleteStaff', $staff->id);
 
         $this->assertNull(StaffUser::find($staff->id));
+    }
+
+    private function workerWithValidSetup(): StaffUser
+    {
+        $staff = StaffUser::factory()->create(['role' => RolePermissions::WORKER, 'is_active' => true, 'security_version' => 1]);
+        $assigner = StaffUser::factory()->create(['is_super_admin' => true]);
+        $game = Game::factory()->create();
+
+        StaffGameAssignment::create(['staff_user_id' => $staff->id, 'game_id' => $game->id, 'assigned_by_staff_id' => $assigner->id]);
+        StaffSalaryRule::create(['staff_user_id' => $staff->id, 'action_type' => 'tournament.credentials_released', 'amount_per_action' => '10.00']);
+
+        return $staff;
+    }
+
+    public function test_changing_a_role_scoped_accounts_password_invalidates_its_existing_sessions(): void
+    {
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $staff = $this->workerWithValidSetup();
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(RoleForm::class, ['role' => RolePermissions::WORKER, 'staffUser' => $staff])
+            ->set('password', 'a-brand-new-password')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('formError', null);
+
+        $this->assertSame(2, $staff->fresh()->security_version);
+
+        // A session stamped with the account's OLD security version (i.e. a session that was
+        // active before this password change) is rejected, not just a brand-new sign-in.
+        $this->withSession(['staff_security_version' => 1])
+            ->actingAs($staff->fresh(), 'staff')
+            ->get(route('worker.home'))
+            ->assertRedirect(route('worker.login'));
+    }
+
+    public function test_deactivating_a_role_scoped_account_also_invalidates_its_existing_sessions(): void
+    {
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        $staff = $this->workerWithValidSetup();
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(RoleForm::class, ['role' => RolePermissions::WORKER, 'staffUser' => $staff])
+            ->set('isActive', false)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('formError', null);
+
+        $this->assertSame(2, $staff->fresh()->security_version);
+
+        $this->withSession(['staff_security_version' => 1])
+            ->actingAs($staff->fresh(), 'staff')
+            ->get(route('worker.home'))
+            ->assertRedirect(route('worker.login'));
     }
 
     public function test_a_role_scoped_account_cannot_open_the_staff_management_list_at_all(): void

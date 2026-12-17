@@ -4,6 +4,7 @@ namespace Tests\Feature\Withdrawal;
 
 use App\Domain\Wallet\WalletService;
 use App\Domain\Withdrawal\WithdrawalService;
+use App\Models\AuditLog;
 use App\Models\StaffUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,6 +109,33 @@ class WithdrawalServiceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $service->markPaid($withdrawal, 'UTR123456', $staff);
+    }
+
+    public function test_a_successful_withdrawal_cannot_be_paid_a_second_time(): void
+    {
+        $user = User::factory()->create();
+        $this->fundWinnings($user, '100.00');
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        $service = app(WithdrawalService::class);
+
+        $withdrawal = $service->request($user, '40.00', 'player@upi');
+        $service->approve($withdrawal->fresh(), $staff);
+        $service->markProcessing($withdrawal->fresh(), $staff);
+        $paid = $service->markPaid($withdrawal->fresh(), 'UTR123456', $staff);
+
+        $this->assertSame('paid', $paid->status);
+
+        try {
+            $service->markPaid($withdrawal->fresh(), 'UTR999999', $staff);
+            $this->fail('Expected a second markPaid() call to be rejected.');
+        } catch (ValidationException) {
+            // Expected.
+        }
+
+        $fresh = $paid->fresh();
+        $this->assertSame('paid', $fresh->status);
+        $this->assertSame('UTR123456', $fresh->settlement_reference);
+        $this->assertSame(1, AuditLog::where('action', 'withdrawal.paid')->where('subject_id', $withdrawal->id)->count());
     }
 
     public function test_rejecting_a_pending_withdrawal_releases_the_reservation(): void
