@@ -175,7 +175,7 @@
      * Used by <x-ui.input|select|textarea>.
      */
     .mm-control {
-        @apply block h-9 w-full rounded-lg border border-line-strong bg-surface-2/82 px-3 text-sm text-fg transition-colors;
+        @apply block h-11 w-full rounded-[10px] border border-line-strong bg-surface-2/82 px-3 text-sm text-fg transition-colors;
         @apply placeholder:text-fg-3 hover:border-fg-3/50;
         @apply focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
         @apply disabled:cursor-not-allowed disabled:opacity-60;
@@ -221,7 +221,8 @@
     }
 
     .mm-table tbody tr:hover {
-        background-color: color-mix(in oklab, var(--mm-surface-2) 55%, transparent);
+        /* The brand's exact row-hover tint: rgba(57,125,206,0.045). */
+        background-color: color-mix(in oklab, var(--mm-brand) 4.5%, transparent);
     }
 
     .mm-table td.mm-cell-primary {

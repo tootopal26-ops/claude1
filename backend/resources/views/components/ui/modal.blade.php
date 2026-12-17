@@ -19,7 +19,7 @@
         x-show="open"
         x-transition
         x-trap.inert.noscroll="open"
-        {{ $attributes->class(['mm-float relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-line-strong p-6 sm:rounded-2xl', $maxWidth]) }}
+        {{ $attributes->class(['mm-float relative max-h-[90vh] w-full overflow-y-auto rounded-t-[18px] border border-line-strong p-6 sm:rounded-[18px]', $maxWidth]) }}
     >
         <div class="mb-4 flex items-start justify-between gap-4">
             <div>
