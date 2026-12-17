@@ -7,6 +7,7 @@ use App\Models\LeaderboardBanner;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -19,12 +20,21 @@ class LeaderboardBannerList extends Component
     #[Locked]
     public string $placement = 'leaderboard';
 
+    /** Which leaderboard carousel this page shows; unused (and locked null) for the home placement. */
+    #[Url(as: 'period')]
+    public string $period = 'daily';
+
     /** The Home banner routes pass `placement: home` as a route default. */
     public function mount(string $placement = 'leaderboard'): void
     {
         abort_unless(in_array($placement, LeaderboardBanner::PLACEMENTS, true), 404);
 
         $this->placement = $placement;
+
+        if ($placement !== 'leaderboard' || ! in_array($this->period, LeaderboardBanner::PERIODS, true)) {
+            $this->period = $placement === 'leaderboard' ? 'daily' : '';
+        }
+
         $this->actor();
     }
 
@@ -55,7 +65,13 @@ class LeaderboardBannerList extends Component
 
     private function find(int $bannerId): LeaderboardBanner
     {
-        return LeaderboardBanner::query()->placement($this->placement)->findOrFail($bannerId);
+        return LeaderboardBanner::query()->placement($this->placement)->period($this->periodValue())->findOrFail($bannerId);
+    }
+
+    /** The home placement has no period; null, not an empty string, is what the column (and the model scope) expect. */
+    private function periodValue(): ?string
+    {
+        return $this->placement === 'leaderboard' ? $this->period : null;
     }
 
     private function actor()
@@ -77,7 +93,7 @@ class LeaderboardBannerList extends Component
         $this->actor();
 
         return view('livewire.admin.leaderboard-banner-list', [
-            'banners' => LeaderboardBanner::query()->placement($this->placement)->with('thumbnailAsset')->orderBy('display_order')->orderBy('id')->paginate(10),
+            'banners' => LeaderboardBanner::query()->placement($this->placement)->period($this->periodValue())->with('thumbnailAsset')->orderBy('display_order')->orderBy('id')->paginate(10),
         ]);
     }
 }

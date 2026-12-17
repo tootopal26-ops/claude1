@@ -19,12 +19,15 @@ class LeaderboardController extends Controller
     private const TOP_N = 100;
 
     /**
-     * The carousel at the top of the leaderboard screen: enabled banners that
-     * have a picture, in the admin's order.
+     * The carousel at the top of the leaderboard screen for one period (daily/weekly/monthly):
+     * enabled banners that have a picture, in the admin's order.
      */
-    public function banners(): JsonResponse
+    public function banners(Request $request): JsonResponse
     {
-        $banners = LeaderboardBanner::query()->placement('leaderboard')->visibleInApp()->with(['imageAsset', 'thumbnailAsset'])->get();
+        $period = $request->query('period');
+        abort_unless(in_array($period, self::VALID_TYPES, true), 422);
+
+        $banners = LeaderboardBanner::query()->placement('leaderboard')->period($period)->visibleInApp()->with(['imageAsset', 'thumbnailAsset'])->get();
 
         return response()->json([
             'data' => LeaderboardBannerResource::collection($banners),

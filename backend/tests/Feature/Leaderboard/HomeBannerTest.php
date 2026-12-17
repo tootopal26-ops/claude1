@@ -69,7 +69,7 @@ class HomeBannerTest extends TestCase
             ->assertJsonPath('data.0.title', 'Grand Finals')
             ->assertJsonPath('data.0.link_url', '/tournaments?status=upcoming');
 
-        $this->getJson('/api/v1/leaderboards/banners')
+        $this->getJson('/api/v1/leaderboards/banners?period=daily')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Leaderboard only');

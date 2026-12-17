@@ -109,7 +109,7 @@ class LeaderboardBannerTest extends TestCase
 
         Sanctum::actingAs(User::factory()->create());
 
-        $response = $this->getJson('/api/v1/leaderboards/banners')->assertOk();
+        $response = $this->getJson('/api/v1/leaderboards/banners?period=daily')->assertOk();
 
         $this->assertSame(['Two', 'One'], collect($response->json('data'))->pluck('title')->all());
         $this->assertStringEndsWith('.webp', $response->json('data.0.image_url'));
@@ -118,11 +118,41 @@ class LeaderboardBannerTest extends TestCase
 
     public function test_the_banner_route_is_not_swallowed_by_the_period_route_and_requires_login(): void
     {
-        $this->getJson('/api/v1/leaderboards/banners')->assertUnauthorized();
+        $this->getJson('/api/v1/leaderboards/banners?period=daily')->assertUnauthorized();
 
         Sanctum::actingAs(User::factory()->create());
-        $this->getJson('/api/v1/leaderboards/banners')->assertOk()->assertJson(['data' => []]);
+        $this->getJson('/api/v1/leaderboards/banners?period=daily')->assertOk()->assertJson(['data' => []]);
         $this->getJson('/api/v1/leaderboards/daily')->assertOk();
         $this->getJson('/api/v1/leaderboards/yearly')->assertNotFound();
+    }
+
+    public function test_the_banner_route_requires_a_valid_period(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/v1/leaderboards/banners')->assertStatus(422);
+        $this->getJson('/api/v1/leaderboards/banners?period=yearly')->assertStatus(422);
+    }
+
+    public function test_each_leaderboard_period_shows_only_its_own_banners(): void
+    {
+        $daily = $this->createBanner('Daily banner');
+        Livewire::actingAs($this->admin(), 'staff')
+            ->test(LeaderboardBannerForm::class)
+            ->set('period', 'weekly')
+            ->set('title', 'Weekly banner')
+            ->set('image', UploadedFile::fake()->image('weekly.png', 1920, 1080))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $weeklyBanner = LeaderboardBanner::where('title', 'Weekly banner')->firstOrFail();
+        $this->assertSame('weekly', $weeklyBanner->period);
+        $this->assertSame('daily', $daily->period);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/v1/leaderboards/banners?period=daily')->assertOk()->assertJsonPath('data.0.title', 'Daily banner')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/leaderboards/banners?period=weekly')->assertOk()->assertJsonPath('data.0.title', 'Weekly banner')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/leaderboards/banners?period=monthly')->assertOk()->assertJsonCount(0, 'data');
     }
 }

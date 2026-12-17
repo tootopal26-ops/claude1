@@ -77,7 +77,7 @@ class LeaderboardPrizeRulesTest extends TestCase
 
     private function setPrizes(string $type, int $first, int $second, int $third, int $rest, bool $enabled = true): void
     {
-        app(LeaderboardPrizeService::class)->save($type, $enabled, $first, $second, $third, $rest, $this->admin());
+        app(LeaderboardPrizeService::class)->save($type, $enabled, $first, $second, $third, $rest, [], $this->admin());
     }
 
     private function winnings(User $user): string

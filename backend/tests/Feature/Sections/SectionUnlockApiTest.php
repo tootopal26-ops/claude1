@@ -83,7 +83,7 @@ class SectionUnlockApiTest extends TestCase
             ->assertJsonPath('section.price', 250);
 
         // Decorative banners are not part of the locked section.
-        $this->getJson('/api/v1/leaderboards/banners')->assertOk();
+        $this->getJson('/api/v1/leaderboards/banners?period=daily')->assertOk();
     }
 
     public function test_unlocking_charges_the_exact_price_once_records_the_entitlement_and_opens_the_section(): void

@@ -5,6 +5,6 @@ export function fetchLeaderboard(type: Leaderboard['type']) {
   return apiRequest<{ data: Leaderboard }>(`/leaderboards/${type}`);
 }
 
-export function fetchLeaderboardBanners() {
-  return apiRequest<{ data: LeaderboardBanner[] }>('/leaderboards/banners');
+export function fetchLeaderboardBanners(period: Leaderboard['type']) {
+  return apiRequest<{ data: LeaderboardBanner[] }>(`/leaderboards/banners?period=${period}`);
 }

@@ -2,10 +2,11 @@
     <x-ui.flash />
 
     @php($base = $placement === 'home' ? 'home-banners' : 'leaderboards.banners')
+    @php($createParams = $placement === 'home' ? [] : ['period' => $period])
     @if ($placement === 'home')
         <x-ui.page-header title="Home banners" description="The 16:9 hero carousel at the top of the app's home screen.">
             <x-slot:actions>
-                <x-ui.button :href="portal_route($base.'.create')" icon="plus">New banner</x-ui.button>
+                <x-ui.button :href="portal_route($base.'.create', $createParams)" icon="plus">New banner</x-ui.button>
             </x-slot:actions>
         </x-ui.page-header>
 
@@ -13,13 +14,19 @@
     @else
         <x-ui.page-header title="Leaderboard management" description="Rankings, prize rules, payout settlement and the banners shown at the top of the app's leaderboard.">
             <x-slot:actions>
-                <x-ui.button :href="portal_route($base.'.create')" icon="plus">New banner</x-ui.button>
+                <x-ui.button :href="portal_route($base.'.create', $createParams)" icon="plus">New banner</x-ui.button>
             </x-slot:actions>
         </x-ui.page-header>
 
         <x-leaderboard.subnav current="banners" />
 
-        <p class="mb-4 max-w-2xl text-sm text-fg-2">Banners swipe across the top of the leaderboard screen in the order below. Hidden banners stay here but are not shown to players. A single banner is shown without carousel controls.</p>
+        <x-ui.tabs label="Leaderboard period" class="mb-4">
+            @foreach (['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly'] as $value => $label)
+                <x-ui.tab :href="portal_route('leaderboards.banners.index', ['period' => $value])" :active="$period === $value">{{ $label }}</x-ui.tab>
+            @endforeach
+        </x-ui.tabs>
+
+        <p class="mb-4 max-w-2xl text-sm text-fg-2">Each leaderboard period has its own banners. Banners swipe across the top of the {{ $period }} leaderboard screen in the order below. Hidden banners stay here but are not shown to players. A single banner is shown without carousel controls.</p>
     @endif
 
     <x-ui.table>
@@ -65,8 +72,8 @@
                 </td>
             </tr>
         @empty
-            <x-ui.table-empty :colspan="4" icon="image" title="No banners yet" :description="$placement === 'home' ? 'Add a 16:9 banner to show it at the top of the app\'s home screen.' : 'Add a 16:9 banner to show it at the top of the app\'s leaderboard.'">
-                <x-ui.button :href="portal_route($base.'.create')" icon="plus" size="sm">New banner</x-ui.button>
+            <x-ui.table-empty :colspan="4" icon="image" title="No banners yet" :description="$placement === 'home' ? 'Add a 16:9 banner to show it at the top of the app\'s home screen.' : 'Add a 16:9 banner to show it at the top of the '.$period.' leaderboard.'">
+                <x-ui.button :href="portal_route($base.'.create', $createParams)" icon="plus" size="sm">New banner</x-ui.button>
             </x-ui.table-empty>
         @endforelse
 

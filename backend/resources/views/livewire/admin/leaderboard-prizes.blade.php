@@ -49,7 +49,7 @@
                         @if ($restIsUniform)
                             Ranks 4–100 currently pay <span class="font-semibold tabular-nums text-fg">{{ number_format((int) $rest) }}</span> coins each.
                         @else
-                            Ranks 4–100 currently have different amounts. Applying a single amount replaces them all.
+                            Most of ranks 4–100 currently pay <span class="font-semibold tabular-nums text-fg">{{ number_format((int) $rest) }}</span> coins each, except the {{ count($overrides) }} rank{{ count($overrides) === 1 ? '' : 's' }} overridden below.
                         @endif
                     </p>
 
@@ -61,10 +61,35 @@
                         variant="secondary"
                         wire:click="applyBulk"
                         loading="applyBulk"
-                        confirm="Set every rank from 4 to 100 to the amount you entered? You can still review the preview and cancel before saving."
+                        confirm="Set every rank from 4 to 100 to the amount you entered? This also clears any ranks you've overridden below. You can still review the preview and cancel before saving."
                         confirm-title="Apply to ranks 4–100"
                         confirm-label="Apply to all 97 ranks"
                     >Apply to ranks 4–100</x-ui.button>
+                </div>
+            </x-ui.card>
+
+            <x-ui.card title="Override a specific rank" description="Give one rank (4–100) its own amount instead of the one above.">
+                <div class="space-y-4">
+                    @if ($overrides !== [])
+                        <ul class="divide-y divide-line rounded-lg border border-line">
+                            @foreach ($overrides as $rank => $coins)
+                                <li wire:key="override-{{ $rank }}" class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                                    <span class="font-medium text-fg">Rank #{{ $rank }}</span>
+                                    <span class="inline-flex items-center gap-1.5 font-semibold tabular-nums text-fg"><x-coin-asset :size="14" />{{ number_format($coins) }}</span>
+                                    <x-ui.button type="button" variant="ghost" size="sm" icon-only icon="close" wire:click="removeOverride({{ $rank }})" aria-label="Remove the override for rank {{ $rank }}" />
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="text-sm text-fg-3">No ranks are overridden — every rank from 4 to 100 pays the amount above.</p>
+                    @endif
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <x-ui.input label="Rank" type="number" wire:model="overrideRank" min="4" max="100" placeholder="e.g. 10" />
+                        <x-ui.coin-input label="Amount" wire:model="overrideAmount" />
+                    </div>
+
+                    <x-ui.button type="button" variant="secondary" wire:click="addOverride" loading="addOverride">Add override</x-ui.button>
                 </div>
             </x-ui.card>
 

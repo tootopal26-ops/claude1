@@ -1,15 +1,22 @@
 @php($base = $placement === 'home' ? 'home-banners' : 'leaderboards.banners')
+@php($indexParams = $placement === 'home' ? [] : ['period' => $period])
 <div x-data="unsavedGuard" x-on:input="markDirty()" x-on:change="markDirty()" x-on:submit="clean()">
     <x-ui.page-header
         :title="$banner ? 'Edit banner' : 'New banner'"
         :description="$placement === 'home'
             ? 'Shown in the hero carousel at the top of the app\'s home screen. Use a clear 16:9 picture; keep important details away from the edges.'
-            : 'Shown in the carousel at the top of the app\'s leaderboard. Use a clear 16:9 picture; keep important details away from the edges.'"
+            : 'Shown in the carousel at the top of the '.$period.' leaderboard. Use a clear 16:9 picture; keep important details away from the edges.'"
         :breadcrumbs="[
-            ['label' => $placement === 'home' ? 'Home banners' : 'Leaderboard banners', 'url' => portal_route($base.'.index')],
+            ['label' => $placement === 'home' ? 'Home banners' : 'Leaderboard banners', 'url' => portal_route($base.'.index', $indexParams)],
             ['label' => $banner ? ($banner->title ?: 'Banner') : 'New banner'],
         ]"
     />
+
+    @if ($placement === 'leaderboard')
+        <x-ui.alert variant="info" class="mb-6" title="This banner is for the {{ $period }} leaderboard only">
+            Daily, weekly and monthly leaderboards each have their own banners.
+        </x-ui.alert>
+    @endif
 
     <form wire:submit="save" novalidate>
         <x-ui.form-section title="Banner details" description="The title is read aloud by screen readers; it isn't drawn on the picture.">
@@ -42,7 +49,7 @@
             <p x-show="dirty" x-cloak class="text-xs text-warning" role="status">You have unsaved changes.</p>
             <span x-show="! dirty" class="hidden"></span>
             <div class="ml-auto flex items-center gap-2">
-                <x-ui.button :href="portal_route($base.'.index')" variant="ghost" data-discard>Cancel</x-ui.button>
+                <x-ui.button :href="portal_route($base.'.index', $indexParams)" variant="ghost" data-discard>Cancel</x-ui.button>
                 <x-ui.button type="submit" loading="save,image">Save banner</x-ui.button>
             </div>
         </div>

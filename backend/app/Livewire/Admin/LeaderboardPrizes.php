@@ -29,13 +29,20 @@ class LeaderboardPrizes extends Component
 
     public string $third = '0';
 
-    /** What ranks 4-100 pay once the bulk amount has been applied. */
+    /** What ranks 4-100 pay once the bulk amount has been applied, unless overridden below. */
     public string $rest = '0';
 
     /** The amount typed into the bulk box, not applied until the admin confirms. */
     public string $bulkAmount = '';
 
     public bool $restIsUniform = true;
+
+    /** rank (4-100) => coins, for ranks that pay a different amount than $rest. */
+    public array $overrides = [];
+
+    public string $overrideRank = '';
+
+    public string $overrideAmount = '';
 
     /** Not named `dirty`: $wire.dirty is a built-in Livewire helper and would shadow it in the browser. */
     public bool $hasChanges = false;
@@ -67,9 +74,37 @@ class LeaderboardPrizes extends Component
         ], [], ['bulkAmount' => 'amount for ranks 4–100']);
 
         $this->rest = (string) (int) $this->bulkAmount;
+        // Applying a single amount to all of 4-100 replaces whatever overrides existed —
+        // the confirmation the admin just accepted says exactly that.
+        $this->overrides = [];
         $this->restIsUniform = true;
         $this->bulkAmount = '';
         $this->refreshDirty($prizes);
+    }
+
+    public function addOverride(): void
+    {
+        $this->authorizeAction();
+
+        $this->validate([
+            'overrideRank' => ['required', 'integer', 'between:4,'.LeaderboardPrizeRule::MAX_RANK],
+            'overrideAmount' => ['required', 'integer', 'min:0', 'max:'.LeaderboardPrizeService::MAX_COINS],
+        ], [], ['overrideRank' => 'rank', 'overrideAmount' => 'amount']);
+
+        $this->overrides[(int) $this->overrideRank] = (int) $this->overrideAmount;
+        ksort($this->overrides);
+
+        $this->overrideRank = '';
+        $this->overrideAmount = '';
+        $this->refreshDirty(app(LeaderboardPrizeService::class));
+    }
+
+    public function removeOverride(int $rank): void
+    {
+        $this->authorizeAction();
+
+        unset($this->overrides[$rank]);
+        $this->refreshDirty(app(LeaderboardPrizeService::class));
     }
 
     public function save(LeaderboardPrizeService $prizes): void
@@ -80,7 +115,14 @@ class LeaderboardPrizes extends Component
             'first' => 'rank 1 prize', 'second' => 'rank 2 prize', 'third' => 'rank 3 prize', 'rest' => 'prize for ranks 4–100',
         ]);
 
-        $prizes->save($this->type, $this->enabled, (int) $this->first, (int) $this->second, (int) $this->third, (int) $this->rest, $staff);
+        // Defensive: addOverride() already keeps every key in [4, MAX_RANK], but this is the
+        // boundary that actually persists prizes, so it never trusts component state alone.
+        $overrides = collect($this->overrides)
+            ->only(range(4, LeaderboardPrizeRule::MAX_RANK))
+            ->map(fn ($coins) => max(0, min((int) $coins, LeaderboardPrizeService::MAX_COINS)))
+            ->all();
+
+        $prizes->save($this->type, $this->enabled, (int) $this->first, (int) $this->second, (int) $this->third, (int) $this->rest, $overrides, $staff);
 
         $label = ucfirst($this->type);
         session()->flash('status', "{$label} prizes saved. They apply to the next {$this->type} period that finalizes; periods already finalized keep the prizes they closed with.");
@@ -115,7 +157,10 @@ class LeaderboardPrizes extends Component
         $this->third = (string) $saved['third'];
         $this->rest = (string) $saved['rest'];
         $this->restIsUniform = $saved['restIsUniform'];
+        $this->overrides = $saved['overrides'];
         $this->bulkAmount = '';
+        $this->overrideRank = '';
+        $this->overrideAmount = '';
         $this->hasChanges = false;
     }
 
@@ -128,7 +173,7 @@ class LeaderboardPrizes extends Component
             || (string) $this->second !== (string) $saved['second']
             || (string) $this->third !== (string) $saved['third']
             || (string) $this->rest !== (string) $saved['rest']
-            || ! $saved['restIsUniform'] && $this->restIsUniform;
+            || $this->overrides !== $saved['overrides'];
     }
 
     private function authorizeAction()
@@ -144,7 +189,7 @@ class LeaderboardPrizes extends Component
         $this->authorizeAction();
 
         $numeric = fn (string $value) => ctype_digit($value) ? min((int) $value, LeaderboardPrizeService::MAX_COINS) : 0;
-        $table = $prizes->expand($numeric($this->first), $numeric($this->second), $numeric($this->third), $numeric($this->rest));
+        $table = $prizes->expand($numeric($this->first), $numeric($this->second), $numeric($this->third), $numeric($this->rest), $this->overrides);
 
         return view('livewire.admin.leaderboard-prizes', [
             'table' => $table,

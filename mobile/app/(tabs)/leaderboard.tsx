@@ -65,16 +65,24 @@ export default function LeaderboardScreen() {
   const cache = useRef<Partial<Record<Period, Leaderboard>>>({});
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const bannerCache = useRef<Partial<Record<Period, HeroBanner[]>>>({});
   const [banners, setBanners] = useState<HeroBanner[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const contentOpacity = useRef(new Animated.Value(1)).current;
   const requestId = useRef(0);
+  const bannerRequestId = useRef(0);
 
-  const loadBanners = useCallback(async () => {
+  // Each period has its own banners (set independently by the Admin), so switching tabs
+  // refetches them too — same cache-then-refresh shape as the board data below.
+  const loadBanners = useCallback(async (forPeriod: Period) => {
+    const id = ++bannerRequestId.current;
     try {
-      const response = await fetchLeaderboardBanners();
+      const response = await fetchLeaderboardBanners(forPeriod);
+      bannerCache.current[forPeriod] = response.data;
+      if (id !== bannerRequestId.current) return;
       setBanners(response.data);
     } catch {
+      if (id !== bannerRequestId.current) return;
       setBanners((current) => current ?? []);
     }
   }, []);
@@ -106,10 +114,12 @@ export default function LeaderboardScreen() {
     [refreshSections, contentOpacity],
   );
 
+  // Banners are shown even while the section is locked, so this loads independently of `locked`.
   useEffect(() => {
     if (!user) return;
-    void loadBanners();
-  }, [user, loadBanners]);
+    setBanners(bannerCache.current[period] ?? null);
+    void loadBanners(period);
+  }, [user, period, loadBanners]);
 
   // Switching periods: show what we already have for it at once, dimmed, and refresh it.
   useEffect(() => {
@@ -140,7 +150,7 @@ export default function LeaderboardScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([loadBanners(), refreshSections(), locked ? Promise.resolve() : load(period)]);
+    await Promise.all([loadBanners(period), refreshSections(), locked ? Promise.resolve() : load(period)]);
     setRefreshing(false);
   };
 

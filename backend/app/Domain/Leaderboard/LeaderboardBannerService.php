@@ -21,15 +21,15 @@ class LeaderboardBannerService
     public function __construct(private readonly ManagedImageService $images) {}
 
     /**
-     * @param  array{placement?: string, title: ?string, link_url?: ?string, is_active: bool, display_order: int, focal_x: int, focal_y: int}  $data
+     * @param  array{placement?: string, period?: ?string, title: ?string, link_url?: ?string, is_active: bool, display_order: int, focal_x: int, focal_y: int}  $data
      *
      * @throws ValidationException
      */
     public function save(?LeaderboardBanner $banner, array $data, ?UploadedFile $image, StaffUser $actor): LeaderboardBanner
     {
         $isNew = $banner === null;
-        // A banner keeps the placement it was created for.
-        $banner ??= new LeaderboardBanner(['placement' => $data['placement'] ?? 'leaderboard']);
+        // A banner keeps the placement (and, for leaderboard banners, the period) it was created for.
+        $banner ??= new LeaderboardBanner(['placement' => $data['placement'] ?? 'leaderboard', 'period' => $data['period'] ?? null]);
         $stored = null;
         $replaced = [];
 
@@ -65,6 +65,7 @@ class LeaderboardBannerService
 
         AuditLog::record($isNew ? 'leaderboard_banner.created' : 'leaderboard_banner.updated', $actor, $banner, [
             'placement' => $banner->placement,
+            'period' => $banner->period,
             'link_url' => $banner->link_url,
             'is_active' => $banner->is_active,
             'display_order' => $banner->display_order,
@@ -83,7 +84,7 @@ class LeaderboardBannerService
 
         $this->images->discard($actor, ...$assets);
 
-        AuditLog::record('leaderboard_banner.deleted', $actor, null, ['id' => $id, 'placement' => $banner->placement]);
+        AuditLog::record('leaderboard_banner.deleted', $actor, null, ['id' => $id, 'placement' => $banner->placement, 'period' => $banner->period]);
     }
 
     public function setActive(LeaderboardBanner $banner, bool $active, StaffUser $actor): void
@@ -96,7 +97,7 @@ class LeaderboardBannerService
     public function move(LeaderboardBanner $banner, int $direction, StaffUser $actor): void
     {
         DB::transaction(function () use ($banner, $direction, $actor) {
-            $ordered = LeaderboardBanner::query()->placement($banner->placement)->orderBy('display_order')->orderBy('id')->lockForUpdate()->get()->values();
+            $ordered = LeaderboardBanner::query()->placement($banner->placement)->period($banner->period)->orderBy('display_order')->orderBy('id')->lockForUpdate()->get()->values();
             $index = $ordered->search(fn (LeaderboardBanner $candidate) => $candidate->id === $banner->id);
             $target = $index === false ? false : $index + $direction;
 

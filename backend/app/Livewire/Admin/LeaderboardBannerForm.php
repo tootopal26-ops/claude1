@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -25,6 +26,14 @@ class LeaderboardBannerForm extends Component
     /** leaderboard | home — fixed by the route the page was opened from. */
     #[Locked]
     public string $placement = 'leaderboard';
+
+    /**
+     * Which leaderboard carousel this banner belongs to: fixed to the banner's own period when
+     * editing, or chosen via the `period` query param (the tab the admin created it from) when new.
+     * Empty for the home placement, which has no period.
+     */
+    #[Url(as: 'period')]
+    public string $period = '';
 
     public string $title = '';
 
@@ -51,6 +60,14 @@ class LeaderboardBannerForm extends Component
 
         $this->banner = $banner;
 
+        if ($this->placement !== 'leaderboard') {
+            $this->period = '';
+        } elseif ($banner !== null && $banner->exists) {
+            $this->period = (string) $banner->period;
+        } elseif (! in_array($this->period, LeaderboardBanner::PERIODS, true)) {
+            $this->period = 'daily';
+        }
+
         if ($banner !== null) {
             $this->title = (string) $banner->title;
             $this->linkUrl = (string) $banner->link_url;
@@ -59,8 +76,14 @@ class LeaderboardBannerForm extends Component
             $this->focalX = $banner->focal_x;
             $this->focalY = $banner->focal_y;
         } else {
-            $this->displayOrder = (int) LeaderboardBanner::query()->placement($this->placement)->max('display_order') + 1;
+            $this->displayOrder = (int) LeaderboardBanner::query()->placement($this->placement)->period($this->periodValue())->max('display_order') + 1;
         }
+    }
+
+    /** The home placement has no period; null, not an empty string, is what the column (and the model scope) expect. */
+    private function periodValue(): ?string
+    {
+        return $this->placement === 'leaderboard' ? $this->period : null;
     }
 
     public function updatedImage(ImageVariantProcessor $processor): void
@@ -80,6 +103,17 @@ class LeaderboardBannerForm extends Component
         $staff = Auth::guard('staff')->user();
         abort_unless($staff->hasPermission(LeaderboardBannerList::permissionFor($this->placement)), 403);
 
+        // Defensive: mount() already pins this, but save() is the boundary that actually
+        // persists a banner, so it never trusts component state alone for what is effectively
+        // a second identity field (alongside the locked placement).
+        if ($this->placement !== 'leaderboard') {
+            $this->period = '';
+        } elseif ($this->banner?->exists) {
+            $this->period = (string) $this->banner->period;
+        } elseif (! in_array($this->period, LeaderboardBanner::PERIODS, true)) {
+            $this->period = 'daily';
+        }
+
         $this->linkUrl = trim($this->linkUrl);
 
         $this->validate([
@@ -94,6 +128,7 @@ class LeaderboardBannerForm extends Component
 
         $banners->save($this->banner, [
             'placement' => $this->placement,
+            'period' => $this->periodValue(),
             'title' => trim($this->title) ?: null,
             'link_url' => $this->linkUrl ?: null,
             'is_active' => $this->isActive,
@@ -108,7 +143,7 @@ class LeaderboardBannerForm extends Component
             return $this->redirectRoute(Portal::routeName('home-banners.index'), navigate: false);
         }
 
-        return $this->redirectRoute(Portal::routeName('leaderboards.banners.index'), navigate: false);
+        return $this->redirectRoute(Portal::routeName('leaderboards.banners.index'), ['period' => $this->period], navigate: false);
     }
 
     /**
