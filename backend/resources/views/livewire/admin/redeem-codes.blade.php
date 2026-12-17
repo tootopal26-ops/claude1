@@ -8,7 +8,7 @@
     </x-ui.page-header>
 
     @if ($generated)
-        <div class="mb-6 rounded-xl border border-brand/40 bg-brand-soft p-5" role="status">
+        <div class="mb-6 rounded-2xl border border-brand/40 bg-brand-soft p-5" role="status">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-wide text-brand-text">Code generated</p>

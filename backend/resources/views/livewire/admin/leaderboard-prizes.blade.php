@@ -93,7 +93,7 @@
                 </div>
             </x-ui.card>
 
-            <details class="mm-panel rounded-xl p-5 text-sm text-fg-2">
+            <details class="mm-panel rounded-2xl p-5 text-sm text-fg-2">
                 <summary class="cursor-pointer text-sm font-semibold text-fg">How ranks and prizes are decided</summary>
                 <ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed">
                     <li><span class="text-fg">Ranking</span> is by total prize winnings in the period, then total kills, then player ID — so every player has a different rank and a tie never splits or duplicates a prize.</li>

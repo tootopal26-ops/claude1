@@ -24,7 +24,7 @@
 
             <div class="min-w-0 gap-4 xl:columns-2">
                 @foreach ($permissionsByGroup as $group => $permissions)
-                    <fieldset wire:key="permission-group-{{ $group }}" class="mb-4 min-w-0 break-inside-avoid mm-panel rounded-xl p-4">
+                    <fieldset wire:key="permission-group-{{ $group }}" class="mb-4 min-w-0 break-inside-avoid mm-panel rounded-2xl p-4">
                         <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-fg-3">{{ \Illuminate\Support\Str::headline($group) }}</legend>
                         <div class="mt-1 space-y-2">
                             @foreach ($permissions as $permission)

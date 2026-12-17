@@ -132,7 +132,7 @@
 
         <div class="min-w-0 space-y-6 xl:sticky xl:top-20 xl:self-start">
             <x-ui.card title="Preview" description="Roughly how it appears on a player's device.">
-                <div class="rounded-xl border border-line-strong bg-surface-2 p-3.5">
+                <div class="rounded-2xl border border-line-strong bg-surface-2 p-3.5">
                     <div class="flex items-center gap-2 text-xs text-fg-3">
                         <x-logo-asset :height="16" />
                         <span class="font-medium text-fg-2">Mini Max</span>
