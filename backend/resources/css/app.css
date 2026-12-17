@@ -206,10 +206,14 @@
     }
 
     .mm-table th {
-        /* top-[68px] clears the app header's own sticky h-[68px] bar so the two don't overlap.
-         * bg-app-2 (not surface-2, which is a plain white used by inputs/buttons) matches
-         * the brand's "Secondary background" #F2F6FB — a flat, slightly tinted panel tone. */
-        @apply sticky top-[68px] z-10 whitespace-nowrap bg-app-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
+        /* Not sticky: the wrapper below is "overflow-x-auto", and per the CSS overflow
+         * spec a "visible" overflow-y next to a non-visible overflow-x computes as "auto"
+         * too — making the wrapper an unintended sticky-positioning containing block whose
+         * height is only the table's own height, not the viewport. A sticky `th` there
+         * pins partway down the table instead of under the page header, overlapping a
+         * data row. bg-app-2 (not surface-2, which is a plain white used by inputs/buttons)
+         * matches the brand's "Secondary background" #F2F6FB — a flat, slightly tinted panel tone. */
+        @apply whitespace-nowrap bg-app-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
     }
 
     .mm-table td {
