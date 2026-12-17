@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\User;
+use App\Rules\AppLink;
 use App\Support\Portal;
 use App\Support\RolePermissions;
 use Illuminate\Support\Collection;
@@ -14,13 +15,31 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Layout('components.layouts.admin')]
 class NotificationCompose extends Component
 {
+    use WithFileUploads;
+
+    /** Purely organizational — never a real Android channel (the app posts every push to one). */
+    public const array CATEGORIES = [
+        'tournament' => 'Tournament',
+        'wallet' => 'Wallet',
+        'promotional' => 'Promotional',
+        'system' => 'System',
+    ];
+
     public string $title = '';
 
     public string $body = '';
+
+    public ?TemporaryUploadedFile $image = null;
+
+    public string $linkUrl = '';
+
+    public string $category = '';
 
     public string $audienceType = 'all';
 
@@ -110,6 +129,9 @@ class NotificationCompose extends Component
         $this->validate([
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:1000'],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'linkUrl' => ['nullable', 'string', 'max:255', new AppLink],
+            'category' => ['nullable', 'in:'.implode(',', array_keys(self::CATEGORIES))],
             'audienceType' => ['required', 'in:all,selected_users,tournament_participants'],
             'selectedUserIds' => $this->audienceType === 'selected_users'
                 ? ['required', 'array', 'min:1']
@@ -117,7 +139,7 @@ class NotificationCompose extends Component
             'tournamentId' => $this->audienceType === 'tournament_participants'
                 ? ['required', 'exists:tournaments,id']
                 : ['nullable'],
-        ]);
+        ], attributes: ['linkUrl' => 'redirect link']);
 
         $this->sending = true;
 
@@ -137,6 +159,10 @@ class NotificationCompose extends Component
             type: 'admin_broadcast',
             title: $this->title,
             body: $this->body,
+            data: array_filter([
+                'deep_link' => $this->linkUrl !== '' ? $this->linkUrl : null,
+                'category' => $this->category !== '' ? $this->category : null,
+            ], fn (?string $value) => $value !== null),
             audienceType: $this->audienceType,
             audienceMeta: array_filter([
                 'selected_user_ids' => $this->audienceType === 'selected_users' ? $this->selectedUserIds : null,
@@ -144,6 +170,7 @@ class NotificationCompose extends Component
             ], fn ($value) => $value !== null),
             createdByStaff: Auth::guard('staff')->user(),
             idempotencyKey: $this->idempotencyKey,
+            image: $this->image,
         );
 
         // A distinct, role-scoped record alongside the batch itself — the only thing

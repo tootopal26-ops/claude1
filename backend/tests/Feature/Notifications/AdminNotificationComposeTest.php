@@ -8,10 +8,12 @@ use App\Models\NotificationBatch;
 use App\Models\Permission;
 use App\Models\PermissionPreset;
 use App\Models\StaffUser;
+use App\Models\StorageAsset;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -135,6 +137,66 @@ class AdminNotificationComposeTest extends TestCase
         );
 
         $this->assertSame(1, NotificationBatch::count());
+    }
+
+    public function test_an_optional_image_redirect_link_and_category_are_saved_on_the_batch(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(NotificationCompose::class)
+            ->set('title', 'Weekend tournament')
+            ->set('body', 'Starts at 8 PM')
+            ->set('audienceType', 'all')
+            ->set('image', UploadedFile::fake()->image('promo.jpg'))
+            ->set('linkUrl', '/tournaments?status=upcoming')
+            ->set('category', 'tournament')
+            ->call('send')
+            ->assertHasNoErrors();
+
+        $batch = NotificationBatch::sole();
+        $this->assertSame('/tournaments?status=upcoming', $batch->data['deep_link']);
+        $this->assertSame('tournament', $batch->data['category']);
+        $this->assertNotNull($batch->image_asset_id);
+        $asset = StorageAsset::findOrFail($batch->image_asset_id);
+        $this->assertSame('notification_images', $asset->bucket);
+        $this->assertNotNull($asset->publicUrl());
+    }
+
+    public function test_every_optional_field_can_be_left_blank(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(NotificationCompose::class)
+            ->set('title', 'Plain message')
+            ->set('body', 'Nothing extra')
+            ->set('audienceType', 'all')
+            ->call('send')
+            ->assertHasNoErrors();
+
+        $batch = NotificationBatch::sole();
+        $this->assertSame([], $batch->data);
+        $this->assertNull($batch->image_asset_id);
+    }
+
+    public function test_a_redirect_link_outside_the_known_app_screens_and_not_https_is_rejected(): void
+    {
+        $staff = StaffUser::factory()->create(['is_super_admin' => true]);
+        User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(NotificationCompose::class)
+            ->set('title', 'Bad link')
+            ->set('body', 'Should not send')
+            ->set('audienceType', 'all')
+            ->set('linkUrl', '/not-a-real-screen')
+            ->call('send')
+            ->assertHasErrors('linkUrl');
+
+        $this->assertSame(0, NotificationBatch::count());
     }
 
     public function test_requires_authorization_checks_for_notifications_preset(): void

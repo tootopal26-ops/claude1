@@ -241,6 +241,17 @@ return [
             'retention_days' => null,
             'view_permission' => 'storage.manage',
         ],
+        // The optional image attached to an admin broadcast notification. Served from the
+        // public disk (same as game cards and banners) so Firebase Cloud Messaging and the
+        // app can load it without a signed-in request.
+        'notification_images' => [
+            'label' => 'Notification images',
+            'disk' => 'public',
+            'max_size_kb' => 5120,
+            'allowed_mime_types' => ['image/jpeg', 'image/png', 'image/webp'],
+            'retention_days' => null,
+            'view_permission' => 'notifications.send',
+        ],
     ],
 
     /*

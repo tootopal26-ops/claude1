@@ -41,8 +41,25 @@
             @endphp
             <tr wire:key="batch-{{ $batch->id }}">
                 <td class="mm-cell-primary">
-                    <span class="block max-w-[20rem] truncate" title="{{ $batch->title }}">{{ $batch->title }}</span>
-                    <span class="block max-w-[20rem] truncate text-xs font-normal text-fg-3" title="{{ $batch->body }}">{{ Str::limit($batch->body, 60) }}</span>
+                    <div class="flex items-start gap-2">
+                        @if ($batch->imageAsset?->publicUrl())
+                            <img src="{{ $batch->imageAsset->publicUrl() }}" alt="" class="size-9 shrink-0 rounded-md border border-line object-cover">
+                        @endif
+                        <div class="min-w-0">
+                            <span class="block max-w-[18rem] truncate" title="{{ $batch->title }}">{{ $batch->title }}</span>
+                            <span class="block max-w-[18rem] truncate text-xs font-normal text-fg-3" title="{{ $batch->body }}">{{ Str::limit($batch->body, 60) }}</span>
+                            @if (($batch->data['category'] ?? null) || ($batch->data['deep_link'] ?? null))
+                                <span class="mt-1 flex flex-wrap items-center gap-1">
+                                    @if ($batch->data['category'] ?? null)
+                                        <x-ui.badge variant="neutral" :dot="false">{{ \App\Livewire\Admin\NotificationCompose::CATEGORIES[$batch->data['category']] ?? $batch->data['category'] }}</x-ui.badge>
+                                    @endif
+                                    @if ($batch->data['deep_link'] ?? null)
+                                        <span class="inline-flex items-center gap-1 text-xs text-fg-3" title="Opens when tapped"><x-icon name="external" :size="12" />{{ $batch->data['deep_link'] }}</span>
+                                    @endif
+                                </span>
+                            @endif
+                        </div>
+                    </div>
                 </td>
                 <td class="whitespace-nowrap">
                     {{ match($batch->audience_type) {

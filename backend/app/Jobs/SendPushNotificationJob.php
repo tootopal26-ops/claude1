@@ -57,9 +57,11 @@ class SendPushNotificationJob implements ShouldQueue
         }
 
         try {
+            $imageUrl = $notification->batch?->imageAsset?->publicUrl();
+
             $message = CloudMessage::new()
                 ->withToken($deviceToken->token)
-                ->withNotification(FirebaseNotification::create($notification->title, $notification->body))
+                ->withNotification(FirebaseNotification::create($notification->title, $notification->body, $imageUrl))
                 ->withData(array_map('strval', $notification->data ?? []));
 
             $messaging->send($message);

@@ -15,7 +15,7 @@ class NotificationHistory extends Component
 
     public function render()
     {
-        $batches = NotificationBatch::with('createdByStaff')
+        $batches = NotificationBatch::with(['createdByStaff', 'imageAsset'])
             ->orderByDesc('created_at')
             ->paginate(20);
 

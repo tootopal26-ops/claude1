@@ -2,12 +2,14 @@
 
 namespace App\Domain\Notifications;
 
+use App\Domain\Storage\StorageService;
 use App\Jobs\SendPushNotificationJob;
 use App\Models\Notification;
 use App\Models\NotificationBatch;
 use App\Models\StaffUser;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,6 +22,8 @@ use Illuminate\Support\Facades\DB;
  */
 class NotificationService
 {
+    public function __construct(private readonly StorageService $storage) {}
+
     /**
      * @param  Collection<int, User>|array<int, User>  $recipients
      * @param  array<string, mixed>  $data
@@ -35,6 +39,7 @@ class NotificationService
         array $audienceMeta = [],
         ?StaffUser $createdByStaff = null,
         ?string $idempotencyKey = null,
+        ?UploadedFile $image = null,
     ): NotificationBatch {
         if ($idempotencyKey !== null) {
             $existing = NotificationBatch::where('idempotency_key', $idempotencyKey)->first();
@@ -49,7 +54,7 @@ class NotificationService
 
         return DB::transaction(function () use (
             $recipients, $type, $title, $body, $sanitizedData,
-            $audienceType, $audienceMeta, $createdByStaff, $idempotencyKey,
+            $audienceType, $audienceMeta, $createdByStaff, $idempotencyKey, $image,
         ) {
             $batch = NotificationBatch::create([
                 'type' => $type,
@@ -62,6 +67,11 @@ class NotificationService
                 'status' => 'pending',
                 'idempotency_key' => $idempotencyKey,
             ]);
+
+            if ($image !== null) {
+                $asset = $this->storage->store($image, 'notification_images', $batch, $createdByStaff);
+                $batch->image_asset_id = $asset->id;
+            }
 
             $batch->recipient_count = $recipients->count();
             $batch->save();

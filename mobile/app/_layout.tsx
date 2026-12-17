@@ -18,6 +18,7 @@ import { FONT_ASSETS } from '../src/theme/fonts';
 import { DURATION, useReducedMotion } from '../src/theme/motion';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { TokenProvider } from '../src/tokens/TokenContext';
+import { openAppLink } from '../src/utils/links';
 import { WalletProvider } from '../src/wallet/WalletContext';
 
 // The tabs sit under every pushed screen, so a cold start straight into a tournament (from a
@@ -25,9 +26,12 @@ import { WalletProvider } from '../src/wallet/WalletContext';
 export const unstable_settings = { anchor: '(tabs)' };
 
 function navigateForNotification(response: Notifications.NotificationResponse): void {
-  const tournamentId = response.notification.request.content.data?.tournament_id;
+  const data = response.notification.request.content.data as { tournament_id?: string; deep_link?: string } | undefined;
+  const tournamentId = data?.tournament_id;
   if (typeof tournamentId === 'string' && tournamentId.length > 0) {
     router.push(`/tournament/${tournamentId}`);
+  } else if (data?.deep_link) {
+    openAppLink(data.deep_link);
   } else {
     router.push('/notifications');
   }

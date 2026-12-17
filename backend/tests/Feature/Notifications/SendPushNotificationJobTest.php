@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\PushDeliveryLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Kreait\Firebase\Contract\Messaging;
 use Kreait\Firebase\Exception\Messaging\NotFound;
@@ -79,6 +80,39 @@ class SendPushNotificationJobTest extends TestCase
             'status' => 'sent',
         ]);
         $this->assertSame(1, $batch->fresh()->push_sent_count);
+    }
+
+    public function test_a_batch_image_is_sent_as_the_push_notifications_image(): void
+    {
+        Bus::fake();
+        $sentImageUrl = null;
+        $this->mock(Messaging::class, function ($mock) use (&$sentImageUrl) {
+            $mock->shouldReceive('send')
+                ->once()
+                ->andReturnUsing(function ($message) use (&$sentImageUrl) {
+                    $sentImageUrl = $message->jsonSerialize()['notification']['image'] ?? null;
+
+                    return [];
+                });
+        });
+
+        $user = User::factory()->create();
+        $deviceToken = DevicePushToken::factory()->for($user)->create();
+
+        $batch = app(NotificationService::class)->notify(
+            [$user],
+            'test.event',
+            'Hello',
+            'Body',
+            idempotencyKey: 'batch-1',
+            image: UploadedFile::fake()->image('promo.jpg'),
+        );
+        $notification = Notification::where('notification_batch_id', $batch->id)->firstOrFail();
+
+        (new SendPushNotificationJob($notification->id, $deviceToken->id))->handle(app(Messaging::class));
+
+        $this->assertNotNull($sentImageUrl);
+        $this->assertSame($batch->fresh()->imageAsset->publicUrl(), $sentImageUrl);
     }
 
     public function test_sending_twice_to_an_already_delivered_device_is_a_no_op(): void

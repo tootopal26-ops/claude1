@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'type', 'title', 'body', 'data', 'audience_type', 'audience_meta',
+    'type', 'title', 'body', 'data', 'image_asset_id', 'audience_type', 'audience_meta',
     'created_by_staff_id', 'status', 'idempotency_key',
 ])]
 class NotificationBatch extends Model
@@ -28,6 +28,14 @@ class NotificationBatch extends Model
     public function createdByStaff(): BelongsTo
     {
         return $this->belongsTo(StaffUser::class, 'created_by_staff_id');
+    }
+
+    /**
+     * @return BelongsTo<StorageAsset, $this>
+     */
+    public function imageAsset(): BelongsTo
+    {
+        return $this->belongsTo(StorageAsset::class, 'image_asset_id');
     }
 
     /**

@@ -42,6 +42,27 @@
                 </div>
             </x-ui.card>
 
+            <x-ui.card title="Optional details" description="Every field below can be left blank.">
+                <div class="space-y-5">
+                    <div>
+                        <x-ui.input type="file" label="Image" wire:model="image" optional accept="image/jpeg,image/png,image/webp" hint="JPEG, PNG or WebP, up to 5 MB. Shown with the push notification." />
+                        @if ($image)
+                            <img src="{{ $image->temporaryUrl() }}" alt="" class="mt-2 h-20 w-20 rounded-lg border border-line object-cover">
+                        @endif
+                    </div>
+
+                    <x-ui.input label="Redirect link" wire:model="linkUrl" optional maxlength="255" placeholder="/tournaments?status=upcoming or https://…"
+                        hint="Opened when the player taps the notification. App screens: /tournaments, /tournaments?status=upcoming|ongoing|completed, /game/{id}, /tournament/{id}, /leaderboard, /wallet, /profile, /notifications. Or a full https:// address. Leave empty for the default (opens the in-app notifications list)." />
+
+                    <x-ui.select label="Category" wire:model="category" optional hint="For your own organization only — players never see it.">
+                        <option value="">No category</option>
+                        @foreach (\App\Livewire\Admin\NotificationCompose::CATEGORIES as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </div>
+            </x-ui.card>
+
             <x-ui.card title="Audience" description="Who receives this notification.">
                 <fieldset class="space-y-3">
                     <legend class="sr-only">Audience</legend>
@@ -120,7 +141,13 @@
                     </div>
                     <p @class(['mt-2 break-words text-sm font-semibold', 'text-fg' => $title !== '', 'text-fg-3' => $title === ''])>{{ $title !== '' ? $title : 'Notification title' }}</p>
                     <p @class(['mt-0.5 break-words text-sm', 'text-fg-2' => $body !== '', 'text-fg-3' => $body === ''])>{{ $body !== '' ? $body : 'Your message will appear here.' }}</p>
+                    @if ($image)
+                        <img src="{{ $image->temporaryUrl() }}" alt="" class="mt-3 h-28 w-full rounded-lg object-cover">
+                    @endif
                 </div>
+                @if ($linkUrl !== '')
+                    <p class="mt-3 flex items-start gap-2 text-xs text-fg-3"><x-icon name="external" :size="14" class="mt-px shrink-0" /><span>Opens <code class="text-fg-2">{{ $linkUrl }}</code> when tapped.</span></p>
+                @endif
             </x-ui.card>
 
             <x-ui.card title="Recipients">

@@ -12,6 +12,7 @@ import { Icon } from '../src/theme/icons';
 import { makeStyles, useTheme } from '../src/theme/ThemeContext';
 import { MAX_CONTENT_WIDTH, RADIUS, SPACE, TYPE } from '../src/theme/tokens';
 import type { AppNotification } from '../src/types';
+import { openAppLink } from '../src/utils/links';
 import { pushOnce } from '../src/utils/navigation';
 import { formatDateTime } from '../src/utils/time';
 
@@ -59,7 +60,11 @@ export default function NotificationsScreen() {
       });
     }
     const tournamentId = tournamentIdOf(notification);
-    if (tournamentId) pushOnce(`/tournament/${tournamentId}`);
+    if (tournamentId) {
+      pushOnce(`/tournament/${tournamentId}`);
+    } else {
+      openAppLink(notification.data?.deep_link);
+    }
   };
 
   return (
@@ -84,18 +89,19 @@ export default function NotificationsScreen() {
         }
         ItemSeparatorComponent={() => <View style={{ height: SPACE.xs }} />}
         renderItem={({ item }) => {
-          const linked = tournamentIdOf(item) !== null;
+          const tournamentId = tournamentIdOf(item);
+          const linked = tournamentId !== null || !!item.data?.deep_link;
 
           return (
             <PressableScale
               onPress={() => open(item)}
               accessibilityRole="button"
-              accessibilityHint={linked ? 'Opens the tournament' : undefined}
+              accessibilityHint={tournamentId !== null ? 'Opens the tournament' : linked ? 'Opens a link' : undefined}
               layoutStyle={{ width: contentWidth }}
               style={[styles.card, !item.read && styles.unread]}
             >
               <View style={[styles.icon, !item.read && styles.iconUnread, item.read && styles.iconRead]}>
-                <Icon name={linked ? 'tournaments' : 'notifications'} size={20} />
+                <Icon name={tournamentId !== null ? 'tournaments' : 'notifications'} size={20} />
               </View>
               <View style={styles.text}>
                 <View style={styles.titleRow}>
