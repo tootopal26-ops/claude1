@@ -21,15 +21,7 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.portal.role-login', [
-            'tag' => 'Customer Support',
-            'eyebrow' => 'MINI MAX · CUSTOMER SUPPORT PORTAL',
-            'heading' => 'Help Every Player.',
-            'subtitle' => 'Look up players, adjust wallets and send notifications.',
-            'badgeLabel' => 'CUSTOMER SUPPORT ACCESS',
-            'buttonLabel' => 'Open Customer Support Portal',
-            'motif' => 'conversation',
-        ])->layout('components.layouts.auth', [
+        return view('livewire.portal.customer-support-login')->layout('components.layouts.auth', [
             'portal' => RolePermissions::CUSTOMER_SUPPORT,
             'title' => 'Customer Support sign in · Mini Max',
         ]);

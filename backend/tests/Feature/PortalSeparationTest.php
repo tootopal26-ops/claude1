@@ -106,7 +106,7 @@ class PortalSeparationTest extends TestCase
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertSee('<title>Admin sign in · Mini Max Control Center</title>', false)
-            ->assertSee('MINI MAX · CONTROL CENTER')
+            ->assertSee('Main Admin Portal')
             ->assertDontSee('Every Match. Every Detail.');
     }
 
@@ -115,13 +115,9 @@ class PortalSeparationTest extends TestCase
         $response = $this->get(route('admin.login'));
 
         $response->assertOk()
-            ->assertSee('MINI MAX · CONTROL CENTER')
-            ->assertSee('Command the Arena.')
-            ->assertSee('Your command center for tournaments, players, rewards, and the entire Mini Max ecosystem.')
-            ->assertSee('Great arenas aren&rsquo;t built by chance.', false)
-            ->assertSee('ADMINISTRATOR ACCESS')
-            ->assertSee('Enter Control Center')
-            ->assertSee('Authorized administrators only · Mini Max')
+            ->assertSee('Main Admin Portal')
+            ->assertSee('Sign in to manage your administration panel.')
+            ->assertSee('Open the Staff portal')
             ->assertDontSee('Open Operations Hub')
             ->assertDontSee('STAFF MEMBER ACCESS')
             ->assertDontSee('Every action matters');
@@ -148,17 +144,17 @@ class PortalSeparationTest extends TestCase
     public function test_each_role_scoped_portal_has_its_own_login_copy(): void
     {
         $expectations = [
-            'manager.login' => ['MANAGER ACCESS', 'Open Manager Portal'],
-            'worker.login' => ['WORKER ACCESS', 'Open Worker Portal'],
-            'result_maker.login' => ['RESULT UPDATER ACCESS', 'Open Result Updater Portal'],
-            'customer_support.login' => ['CUSTOMER SUPPORT ACCESS', 'Open Customer Support Portal'],
+            'manager.login' => ['Manager Portal', 'Sign in to manage your assigned operations.'],
+            'worker.login' => ['Worker Portal', 'Sign in to manage your assigned tournaments.'],
+            'result_maker.login' => ['Result Updater Portal', 'Sign in to update tournament results.'],
+            'customer_support.login' => ['Customer Support Portal', 'Sign in to manage customer support.'],
         ];
 
-        foreach ($expectations as $routeName => [$badge, $button]) {
+        foreach ($expectations as $routeName => [$heading, $subtitle]) {
             $this->get(route($routeName))
                 ->assertOk()
-                ->assertSee($badge)
-                ->assertSee($button);
+                ->assertSee($heading)
+                ->assertSee($subtitle);
         }
     }
 

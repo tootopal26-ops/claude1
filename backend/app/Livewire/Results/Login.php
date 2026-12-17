@@ -21,15 +21,7 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.portal.role-login', [
-            'tag' => 'Result Updater',
-            'eyebrow' => 'MINI MAX · RESULT UPDATER PORTAL',
-            'heading' => 'Make It Official.',
-            'subtitle' => 'Publish results and pay out winners for your assigned tournaments.',
-            'badgeLabel' => 'RESULT UPDATER ACCESS',
-            'buttonLabel' => 'Open Result Updater Portal',
-            'motif' => 'podium',
-        ])->layout('components.layouts.auth', [
+        return view('livewire.portal.result-updater-login')->layout('components.layouts.auth', [
             'portal' => RolePermissions::RESULT_MAKER,
             'title' => 'Result Updater sign in · Mini Max',
         ]);

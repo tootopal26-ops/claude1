@@ -20,15 +20,7 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.portal.role-login', [
-            'tag' => 'Worker',
-            'eyebrow' => 'MINI MAX · WORKER PORTAL',
-            'heading' => 'Keep The Room Ready.',
-            'subtitle' => 'Publish Room ID and Password for your assigned tournaments the moment they go live.',
-            'badgeLabel' => 'WORKER ACCESS',
-            'buttonLabel' => 'Open Worker Portal',
-            'motif' => 'checklist',
-        ])->layout('components.layouts.auth', [
+        return view('livewire.portal.worker-login')->layout('components.layouts.auth', [
             'portal' => RolePermissions::WORKER,
             'title' => 'Worker sign in · Mini Max',
         ]);
