@@ -1,95 +1,139 @@
 /*
  * Mini Max design tokens — the single source of truth for the Admin/Staff UI.
  *
- * One fixed MINI MAX palette, hardcoded to the brand's exact values. There is
- * no color-theme picker, no font picker, and no Day/Night mode: every portal
+ * One fixed MINI MAX palette: ARCTIC GLASS, the brand's light "liquid glass"
+ * system (docs/specs/arctic-glass-redesign-spec.md). It replaces the earlier
+ * dark-purple "Command the Arena" palette outright — there is still no
+ * color-theme picker, no font picker, and no Day/Night mode: every portal
  * (Admin, the legacy permission-preset Staff portal, and the four role-scoped
- * Manager/Worker/Result Updater/Customer Support portals) renders identically,
- * so the product reads as one deliberate brand instead of a customizable
- * admin template.
+ * Manager/Worker/Result Updater/Customer Support portals) renders
+ * identically, so the product reads as one deliberate brand instead of a
+ * customizable admin template.
  *
  * Plain CSS custom properties. app.css maps these onto Tailwind utilities
  * (bg-surface, text-fg-2, border-line, bg-brand ...) so pages never hardcode
  * a color.
  *
- * Surface hierarchy (darkest to lightest) — keep these roles distinct:
- *   --mm-bg         app canvas
- *   --mm-sidebar    navigation rail
- *   --mm-surface    cards, panels, tables (the brand's "primary card")
- *   --mm-surface-2  inputs, table headers, nested panels, hover rows (the brand's "elevated surface")
- *   --mm-surface-3  menus, dialogs, popovers — one step lighter again, since
- *                   the spec defines no fifth surface for floating layers
- * The brand purple is reserved for actions, selection, focus and links; it is
+ * Surface hierarchy (the brand's own three glass surfaces, expressed as
+ * color-mix of a shared white base against the page/bar color each sits on):
+ *   --mm-bg         app canvas (#EAF1F8, the brand's "Application background")
+ *   --mm-bg-2       secondary flat panels — table headers, nested dividers
+ *                   (the brand's "Secondary background")
+ *   --mm-sidebar    navigation rail (the brand's "Sidebar background")
+ *   --mm-surface    cards, panels, tables — white, composited at
+ *                   --mm-glass-opacity (76%) to land on the brand's exact
+ *                   "Main glass surface" rgba(255,255,255,0.76)
+ *   --mm-surface-2  inputs — white, composited at an explicit /82 opacity
+ *                   utility in app.css's .mm-control to land on the brand's
+ *                   exact "Input background" rgba(255,255,255,0.82); also
+ *                   secondary buttons and nested panels at full opacity
+ *                   (the brand's "Solid surface" #FFFFFF)
+ *   --mm-surface-3  menus, dialogs, popovers — white, composited at
+ *                   --mm-glass-float-opacity to land near the brand's
+ *                   "Elevated glass surface" rgba(255,255,255,0.90)
+ * The brand blue is reserved for actions, selection, focus and links; it is
  * never used as a page or card background (--mm-brand-soft is the tinted
- * "selected" surface). Gold (--mm-gold) is reserved for premium highlights —
- * a top leaderboard rank, a premium/unlocked badge — never an ordinary button
- * or card.
+ * "selected" surface — the brand's Information background, since Information
+ * and the primary accent share the same hue). Gold (--mm-gold) is reserved
+ * for premium highlights — a top leaderboard rank, a premium/unlocked badge
+ * — never an ordinary button or card; the Arctic Glass spec does not define
+ * this token, so it is carried over as a warm amber that still suits the
+ * light palette.
  *
+ * ACCESSIBILITY NOTE — a handful of tokens are deliberately a shade off the
+ * spec's literal hex so AdminUiDesignSystemTest's WCAG AA checks still pass
+ * on a near-white page (the same kind of adjustment the previous dark
+ * palette already made for --mm-danger: keep the spec's exact hue, tune the
+ * lightness only as far as AA requires):
+ *   - --mm-fg-2/--mm-fg-3 ("Secondary"/"Muted" text, spec #65758A/#8B9BAF)
+ *     are tuned darker than the literal values, which read at only
+ *     ~4.1-2.8:1 on this palette's near-white surfaces — well under 4.5:1.
+ *   - --mm-brand ("Primary accent", spec #397DCE) is darkened ~5% so white
+ *     button text clears 4.5:1 (the literal hex is 4.20:1).
+ *   - --mm-brand-text ("Active navigation text", spec #2869B7) is darkened
+ *     further so it still clears 4.5:1 through the sidebar's worst-case
+ *     glass blend (a solid brand-colored button blurred behind it).
+ *   - --mm-success/--mm-warning/--mm-danger/--mm-info are each darkened
+ *     from the spec's literal hex (used verbatim only as the *-soft tint
+ *     anchor) so status text and filled icons clear 4.5:1 on white; the
+ *     badges/alerts they tint still read as the spec's intended hue.
  * This file intentionally does not mirror mobile/src/theme/tokens.ts: that
  * file is the player-facing mobile app's own, separate, user-selectable theme
  * picker (a different product surface from this one) and is out of scope
- * here.
+ * here. mobile/src/theme/glass.ts is different — it holds no colors, only
+ * the shared glass opacity/glow *ratios*, which a backend test keeps in sync
+ * with --mm-glass-opacity/--mm-glow-strength* below.
  */
 
 :root {
-    color-scheme: dark;
+    color-scheme: light;
 
     /* Canvas and surfaces. */
-    --mm-bg: #17111f;
-    --mm-sidebar: #130f19;
-    --mm-surface: #211a2b;
-    --mm-surface-2: #292136;
-    --mm-surface-3: #332a42;
-    --mm-border: #352a43;
-    --mm-border-strong: #4a3c5e;
+    --mm-bg: #eaf1f8;
+    --mm-bg-2: #f2f6fb;
+    --mm-sidebar: #e5edf7;
+    --mm-surface: #ffffff;
+    --mm-surface-2: #ffffff;
+    --mm-surface-3: #ffffff;
+    --mm-border: rgb(124 151 183 / 0.22);
+    --mm-border-strong: rgb(124 151 183 / 0.42);
 
-    /* Text. --mm-fg-3 is lightened past the brand's two named text colors (it names
-     * no "tertiary" shade) just far enough to still clear 4.5:1 against every surface,
-     * including the glass layers' worst case (AdminUiDesignSystemTest). */
-    --mm-fg: #f8fafc;
-    --mm-fg-2: #a69bb5;
-    --mm-fg-3: #a494b5;
+    /* Text. See the accessibility note above for why --mm-fg-2/--mm-fg-3 are
+     * darker than the brand's literal "Secondary text"/"Muted text" hex. */
+    --mm-fg: #15243a;
+    --mm-fg-2: #4e5c70;
+    --mm-fg-3: #3f4d60;
 
-    /* Brand (purple). */
-    --mm-brand: #6d28d9;
-    --mm-brand-hover: #7c3aed;
-    --mm-brand-pressed: #5b21b6;
-    --mm-brand-soft: #2a2140;
-    --mm-brand-text: #a78bfa;
+    /* Brand (blue). See the accessibility note above for --mm-brand and
+     * --mm-brand-text. */
+    --mm-brand: #3677c4;
+    --mm-brand-hover: #2869b7;
+    --mm-brand-pressed: #1f4c82;
+    --mm-brand-soft: #e6f0fc;
+    --mm-brand-text: #235188;
     --mm-on-brand: #ffffff;
-    --mm-ring: #a78bfa;
+    --mm-ring: #3677c4;
 
-    /* Gold — premium highlights only (top ranks, unlocked/premium badges). */
-    --mm-gold: #d4af37;
-    --mm-gold-soft: rgb(212 175 55 / 0.14);
-    --mm-on-gold: #1a1404;
+    /* Gold — premium highlights only (top ranks, unlocked/premium badges). Not
+     * part of the Arctic Glass spec; carried over as a warm amber that still
+     * suits the light palette. */
+    --mm-gold: #c9972b;
+    --mm-gold-soft: rgb(201 151 43 / 0.16);
+    --mm-on-gold: #3a2a06;
 
     /*
      * Semantic colors carry meaning independent of context. The plain token
-     * is the text/icon color; the -soft token is the tint behind it.
+     * is the text/icon color; the -soft token is the tint behind it, and
+     * anchors to the brand's exact semantic hex (see the accessibility note).
      */
-    --mm-success: #22c55e;
-    --mm-success-soft: rgb(34 197 94 / 0.14);
-    --mm-warning: #f59e0b;
-    --mm-warning-soft: rgb(245 158 11 / 0.14);
-    /* Danger text is a lighter tint of the brand's exact #EF4444 (kept verbatim as the
-     * tint anchor below and the hue used in -soft/-solid): the brand hex itself is only
-     * 3.6:1 on the darkest surface and 3.76:1 as white-on-button text, both under AA. */
-    --mm-danger: #f87c86;
-    --mm-danger-soft: rgb(239 68 68 / 0.14);
-    --mm-danger-solid: #dc2626;
-    --mm-danger-solid-hover: #b91c1c;
+    --mm-success: #127965;
+    --mm-success-soft: rgb(24 166 138 / 0.14);
+    --mm-warning: #8c6422;
+    --mm-warning-soft: rgb(216 154 53 / 0.14);
+    --mm-danger: #ac4855;
+    --mm-danger-soft: rgb(224 93 111 / 0.14);
+    --mm-danger-solid: #bc4e5d;
+    --mm-danger-solid-hover: #b34a58;
     --mm-on-danger: #ffffff;
-    --mm-info: #8ec0fc;
-    --mm-info-soft: rgb(96 165 250 / 0.14);
+    --mm-info: #306aaf;
+    --mm-info-soft: rgb(57 125 206 / 0.14);
 
-    --mm-overlay: rgb(5 3 8 / 0.7);
-    --mm-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-    --mm-shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.65), 0 0 0 1px var(--mm-border);
+    /* Chart colors (Arctic Glass spec's exact six-color set). */
+    --mm-chart-blue: #397dce;
+    --mm-chart-cyan: #35b8cf;
+    --mm-chart-emerald: #18a68a;
+    --mm-chart-amber: #e6b75c;
+    --mm-chart-violet: #8d80d9;
+    --mm-chart-rose: #e27c91;
 
-    /* Cards: a faint top highlight. */
-    --mm-shadow-card: 0 1px 0 color-mix(in oklab, var(--mm-fg) 5%, transparent) inset;
-    --mm-glass-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 30px 70px -32px rgb(0 0 0 / 0.75);
+    --mm-overlay: rgb(21 36 58 / 0.45);
+    --mm-shadow-sm: 0 1px 2px rgb(21 36 58 / 0.08);
+    --mm-shadow-float: 0 20px 45px -16px rgb(21 36 58 / 0.2), 0 0 0 1px var(--mm-border);
+
+    /* Cards: a soft, low-opacity drop shadow plus a faint top highlight — the
+     * brand's "soft, diffused shadow", never a dark/heavy one. */
+    --mm-shadow-card: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 10px 28px -16px rgb(21 36 58 / 0.16);
+    --mm-glass-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 28px 64px -28px rgb(21 36 58 / 0.22);
 
     /* Menus and dialogs, and the sticky header. */
     --mm-float: var(--mm-surface-3);
@@ -102,16 +146,19 @@
      * dialogs and toasts — never by static cards. Restrained per the brand's
      * own guidance: a subtle glow and blur, not excessive neon or blur.
      * AdminUiDesignSystemTest asserts WCAG AA text contrast at these values,
-     * in the worst case behind the surface. app.css drops all of this to
+     * in the worst case behind the surface — --mm-glass-float-opacity is
+     * tuned higher than the brand's own suggested "elevated surface" opacity
+     * so a brand-colored button blurred behind the header/sidebar can never
+     * drag nav text or icons below 4.5:1. app.css drops all of this to
      * solid surfaces when the browser cannot blur, or the visitor asks for
      * reduced transparency or more contrast.
      */
-    --mm-glass-opacity: 88%;
-    --mm-glass-float-opacity: 94%;
-    --mm-glass-hero-opacity: 78%;
-    --mm-glass-filter: blur(16px) saturate(1.15);
-    --mm-glow-strength: 14%;
-    --mm-glow-strength-2: 8%;
+    --mm-glass-opacity: 76%;
+    --mm-glass-float-opacity: 97%;
+    --mm-glass-hero-opacity: 76%;
+    --mm-glass-filter: blur(18px) saturate(1.08);
+    --mm-glow-strength: 6%;
+    --mm-glow-strength-2: 4%;
 
     /* Typography. */
     --mm-font-active: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

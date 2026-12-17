@@ -14,6 +14,7 @@
     --font-sans: var(--mm-font-active);
 
     --color-app: var(--mm-bg);
+    --color-app-2: var(--mm-bg-2);
     --color-sidebar: var(--mm-sidebar);
     --color-surface: var(--mm-surface);
     --color-surface-2: var(--mm-surface-2);
@@ -49,6 +50,13 @@
     --color-info-soft: var(--mm-info-soft);
 
     --color-float: var(--mm-float);
+
+    --color-chart-blue: var(--mm-chart-blue);
+    --color-chart-cyan: var(--mm-chart-cyan);
+    --color-chart-emerald: var(--mm-chart-emerald);
+    --color-chart-amber: var(--mm-chart-amber);
+    --color-chart-violet: var(--mm-chart-violet);
+    --color-chart-rose: var(--mm-chart-rose);
 
     --shadow-float: var(--mm-shadow-float);
     --shadow-card: var(--mm-shadow-card);
@@ -167,7 +175,7 @@
      * Used by <x-ui.input|select|textarea>.
      */
     .mm-control {
-        @apply block h-9 w-full rounded-lg border border-line-strong bg-surface-2 px-3 text-sm text-fg transition-colors;
+        @apply block h-9 w-full rounded-lg border border-line-strong bg-surface-2/82 px-3 text-sm text-fg transition-colors;
         @apply placeholder:text-fg-3 hover:border-fg-3/50;
         @apply focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
         @apply disabled:cursor-not-allowed disabled:opacity-60;
@@ -180,7 +188,7 @@
 
     select.mm-control {
         @apply appearance-none bg-no-repeat pr-9;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239b93a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b9baf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
         background-position: right 0.65rem center;
         background-size: 1rem;
     }
@@ -198,8 +206,10 @@
     }
 
     .mm-table th {
-        /* top-14 clears the app header's own sticky h-14 bar so the two don't overlap. */
-        @apply sticky top-14 z-10 whitespace-nowrap bg-surface-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
+        /* top-14 clears the app header's own sticky h-14 bar so the two don't overlap.
+         * bg-app-2 (not surface-2, which is a plain white used by inputs/buttons) matches
+         * the brand's "Secondary background" #F2F6FB — a flat, slightly tinted panel tone. */
+        @apply sticky top-14 z-10 whitespace-nowrap bg-app-2 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-fg-3;
     }
 
     .mm-table td {
@@ -223,14 +233,17 @@
     }
 
     /*
-     * Glass surface: a translucent charcoal panel with a hairline border and a
+     * Glass surface: a translucent white panel with a hairline border and a
      * soft blur. Falls back to the plain surface wherever backdrop-filter is
-     * unavailable, so text never sits on an unpredictable backdrop.
+     * unavailable, so text never sits on an unpredictable backdrop. The top
+     * edge brightens toward white (not the brand color) for a light frosted
+     * sheen, matching the brand's liquid-glass reference rather than a
+     * colored highlight.
      */
     .mm-glass {
         background-color: color-mix(in oklab, var(--mm-surface) var(--mm-glass-hero-opacity), transparent);
         border: 1px solid var(--mm-border);
-        border-top-color: color-mix(in oklab, var(--mm-brand) 24%, var(--mm-border));
+        border-top-color: color-mix(in oklab, white 55%, var(--mm-border));
         box-shadow: var(--mm-glass-shadow);
         -webkit-backdrop-filter: var(--mm-glass-filter);
         backdrop-filter: var(--mm-glass-filter);

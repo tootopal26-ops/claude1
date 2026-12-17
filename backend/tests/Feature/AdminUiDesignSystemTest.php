@@ -151,29 +151,34 @@ class AdminUiDesignSystemTest extends TestCase
     {
         $tokens = $this->resolvedTokens();
 
-        $this->assertSame('#17111f', strtolower($tokens['--mm-bg']));
-        $this->assertSame('#130f19', strtolower($tokens['--mm-sidebar']));
-        $this->assertSame('#211a2b', strtolower($tokens['--mm-surface']));
-        $this->assertSame('#292136', strtolower($tokens['--mm-surface-2']));
-        $this->assertSame('#352a43', strtolower($tokens['--mm-border']));
-        $this->assertSame('#6d28d9', strtolower($tokens['--mm-brand']));
-        $this->assertSame('#7c3aed', strtolower($tokens['--mm-brand-hover']));
-        $this->assertSame('#a78bfa', strtolower($tokens['--mm-ring']));
-        $this->assertSame('#d4af37', strtolower($tokens['--mm-gold']));
-        $this->assertSame('#f8fafc', strtolower($tokens['--mm-fg']));
-        $this->assertSame('#a69bb5', strtolower($tokens['--mm-fg-2']));
-        // --mm-fg-3 has no brand-specified value (the brand names only a primary and a secondary
-        // text color) — it is tuned just light enough to clear 4.5:1 against every surface,
-        // including the glass layers' worst case, while staying dimmer than --mm-fg-2.
-        $this->assertSame('#a494b5', strtolower($tokens['--mm-fg-3']));
-        $this->assertSame('#22c55e', strtolower($tokens['--mm-success']));
-        $this->assertSame('#f59e0b', strtolower($tokens['--mm-warning']));
-        // --mm-danger is a lighter tint of the brand's exact #EF4444, not the value itself — see
-        // the comment in themes.css: the brand hex fails AA as text on the darkest surface and as
-        // white-on-button text. --mm-danger-soft (the tint badges/alerts actually sit on) still
-        // anchors to the exact brand hex.
-        $this->assertSame('#f87c86', strtolower($tokens['--mm-danger']));
-        $this->assertSame('#ef4444', strtolower($this->rgbaToken($tokens['--mm-danger-soft'])[0]));
+        $this->assertSame('#eaf1f8', strtolower($tokens['--mm-bg']));
+        $this->assertSame('#e5edf7', strtolower($tokens['--mm-sidebar']));
+        $this->assertSame('#ffffff', strtolower($tokens['--mm-surface']));
+        $this->assertSame('#ffffff', strtolower($tokens['--mm-surface-2']));
+        $this->assertSame('#15243a', strtolower($tokens['--mm-fg']));
+        // --mm-fg-2/--mm-fg-3 ("Secondary text" #65758A / "Muted text" #8B9BAF in the Arctic
+        // Glass spec) are tuned darker than those literal values — see the comment in
+        // themes.css: on this near-white palette the literal hexes read at only ~4.1:1 and
+        // ~2.8:1, well under the 4.5:1 this file's own contrast tests require.
+        $this->assertSame('#4e5c70', strtolower($tokens['--mm-fg-2']));
+        $this->assertSame('#3f4d60', strtolower($tokens['--mm-fg-3']));
+        // --mm-brand ("Primary accent" #397DCE in the spec) is darkened ~5% so white button
+        // text clears 4.5:1 (the literal hex is 4.20:1) — see the comment in themes.css.
+        $this->assertSame('#3677c4', strtolower($tokens['--mm-brand']));
+        $this->assertSame('#2869b7', strtolower($tokens['--mm-brand-hover']));
+        $this->assertSame('#3677c4', strtolower($tokens['--mm-ring']));
+        // --mm-success/--mm-warning/--mm-danger/--mm-info are each a darkened tint of the
+        // spec's literal hex, for the same AA reason — see the comment in themes.css.
+        // --mm-success-soft/-warning-soft/-danger-soft/-info-soft still anchor to the exact
+        // spec hex (Success #18A68A, Warning #D89A35, Danger #E05D6F, Information #397DCE).
+        $this->assertSame('#127965', strtolower($tokens['--mm-success']));
+        $this->assertSame('#18a68a', strtolower($this->rgbaToken($tokens['--mm-success-soft'])[0]));
+        $this->assertSame('#8c6422', strtolower($tokens['--mm-warning']));
+        $this->assertSame('#d89a35', strtolower($this->rgbaToken($tokens['--mm-warning-soft'])[0]));
+        $this->assertSame('#ac4855', strtolower($tokens['--mm-danger']));
+        $this->assertSame('#e05d6f', strtolower($this->rgbaToken($tokens['--mm-danger-soft'])[0]));
+        $this->assertSame('#306aaf', strtolower($tokens['--mm-info']));
+        $this->assertSame('#397dce', strtolower($this->rgbaToken($tokens['--mm-info-soft'])[0]));
     }
 
     public function test_the_palette_meets_wcag_aa_contrast_for_its_core_pairings(): void

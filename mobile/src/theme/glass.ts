@@ -14,10 +14,10 @@ import type { ColorTheme } from './tokens';
  */
 export const GLASS = {
   /** Share of the surface colour a static card keeps (rest shows the glow). */
-  panel: 0.88,
+  panel: 0.76,
   /** Brand glow strength behind a screen: main and secondary blob. */
-  glow: 0.14,
-  glowSoft: 0.08,
+  glow: 0.06,
+  glowSoft: 0.04,
   /** Black-ish scrims laid over pictures so white text stays readable. */
   scrimBar: 0.82,
   scrimChip: 0.72,
