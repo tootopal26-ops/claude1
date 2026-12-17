@@ -45,6 +45,20 @@
                             :confirm-label="$user->is_banned ? 'Unban' : 'Ban'"
                         >{{ $user->is_banned ? 'Unban account' : 'Ban account' }}</x-ui.button>
                     @endif
+
+                    @if ($staff->hasPermission('users.delete'))
+                        <x-ui.button
+                            type="button"
+                            wire:click="deleteUser"
+                            variant="danger-ghost"
+                            size="sm"
+                            loading="deleteUser"
+                            icon="trash"
+                            :confirm="'Delete '.$user->username.'? Their wallet, deposits, withdrawals and tournament history are kept, but the account is removed from the active player list and can no longer sign in.'"
+                            confirm-title="Delete player"
+                            confirm-label="Delete"
+                        >Delete account</x-ui.button>
+                    @endif
                 </x-slot:actions>
             </x-ui.page-header>
         </div>
@@ -131,11 +145,83 @@
                     @endforelse
                 </x-ui.table>
             </x-ui.card>
+
+            <x-ui.card title="Deposit history" description="The last 10 deposit orders" :padding="false">
+                <x-ui.table class="rounded-none border-0">
+                    <x-slot:head>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Status</th>
+                            <th class="text-right">Amount</th>
+                            <th>Provider</th>
+                            <th>Date</th>
+                        </tr>
+                    </x-slot:head>
+
+                    @forelse ($depositHistory as $deposit)
+                        <tr wire:key="deposit-{{ $deposit->id }}">
+                            <td class="font-mono text-xs text-fg-2">{{ $deposit->our_order_id }}</td>
+                            <td><x-ui.badge :status="$deposit->status" /></td>
+                            <td class="whitespace-nowrap text-right">
+                                <span class="inline-flex items-center gap-1.5 tabular-nums text-fg"><x-coin-asset :size="14" />{{ $deposit->amount }}</span>
+                            </td>
+                            <td class="whitespace-nowrap text-fg-2">{{ \Illuminate\Support\Str::headline($deposit->provider) }}</td>
+                            <td class="whitespace-nowrap">{{ $deposit->created_at->format('d M, H:i') }}</td>
+                        </tr>
+                    @empty
+                        <x-ui.table-empty :colspan="5" icon="wallet" title="No deposits yet" description="Deposits this player makes will be listed here." />
+                    @endforelse
+                </x-ui.table>
+            </x-ui.card>
+
+            <x-ui.card title="Withdrawal history" description="The last 10 withdrawal requests" :padding="false">
+                <x-ui.table class="rounded-none border-0">
+                    <x-slot:head>
+                        <tr>
+                            <th>Status</th>
+                            <th class="text-right">Amount</th>
+                            <th>UPI ID</th>
+                            <th>Date</th>
+                        </tr>
+                    </x-slot:head>
+
+                    @forelse ($withdrawalHistory as $withdrawal)
+                        <tr wire:key="withdrawal-{{ $withdrawal->id }}">
+                            <td><x-ui.badge :status="$withdrawal->status" /></td>
+                            <td class="whitespace-nowrap text-right">
+                                <span class="inline-flex items-center gap-1.5 tabular-nums text-fg"><x-coin-asset :size="14" />{{ $withdrawal->amount }}</span>
+                            </td>
+                            <td><span class="block max-w-[12rem] truncate" title="{{ $withdrawal->upi_id }}">{{ $withdrawal->upi_id }}</span></td>
+                            <td class="whitespace-nowrap">{{ $withdrawal->created_at->format('d M, H:i') }}</td>
+                        </tr>
+                    @empty
+                        <x-ui.table-empty :colspan="4" icon="wallet" title="No withdrawals yet" description="Withdrawal requests this player makes will be listed here." />
+                    @endforelse
+                </x-ui.table>
+            </x-ui.card>
         </div>
 
         {{-- Modifying: kept apart from the read-only history above --}}
-        @if ($staff->hasPermission('wallet.manage'))
-            <div class="min-w-0">
+        <div class="min-w-0 space-y-6">
+            <x-ui.card title="Account details" description="Optional annotation — the app never collects this at sign-up.">
+                <dl class="mb-4 space-y-2">
+                    <x-ui.kv label="User ID">{{ $user->id }}</x-ui.kv>
+                    <x-ui.kv label="Referral code">{{ $user->referral_code }}</x-ui.kv>
+                    <x-ui.kv label="Referred by">{{ $user->referredBy?->username ?? '—' }}</x-ui.kv>
+                    <x-ui.kv label="Successful referrals made">{{ $referralsMadeCount }}</x-ui.kv>
+                </dl>
+
+                @if ($staff->hasPermission('users.ban'))
+                    <form wire:submit="saveFullName" class="flex items-end gap-2" novalidate>
+                        <x-ui.input label="Full name" wire:model="fullNameInput" wrapperClass="flex-1" placeholder="Not set" />
+                        <x-ui.button type="submit" variant="secondary" loading="saveFullName">Save</x-ui.button>
+                    </form>
+                @elseif ($user->full_name)
+                    <x-ui.kv label="Full name">{{ $user->full_name }}</x-ui.kv>
+                @endif
+            </x-ui.card>
+
+            @if ($staff->hasPermission('wallet.manage'))
                 <x-ui.card title="Adjust wallet" description="Manually add or remove coins. Every adjustment needs a reason and is recorded in the audit log.">
                     <form wire:submit="adjustWallet" class="space-y-5" novalidate>
                         @if ($adjustError)
@@ -176,7 +262,26 @@
                         >Apply adjustment</x-ui.button>
                     </form>
                 </x-ui.card>
-            </div>
-        @endif
+            @endif
+
+            @if ($staff->hasPermission('passwords.reset'))
+                <x-ui.card title="Reset password" description="Sets a new password and signs this player out everywhere.">
+                    <form wire:submit="resetPassword" class="space-y-4" novalidate>
+                        <x-ui.input label="New password" type="password" wire:model="newPassword" required />
+                        <x-ui.input label="Confirm new password" type="password" wire:model="newPassword_confirmation" required />
+
+                        <x-ui.button
+                            type="submit"
+                            class="w-full"
+                            variant="secondary"
+                            loading="resetPassword"
+                            :confirm="'Reset '.$user->username.'\'s password? They will be signed out of every device.'"
+                            confirm-title="Reset password"
+                            confirm-label="Reset password"
+                        >Reset password</x-ui.button>
+                    </form>
+                </x-ui.card>
+            @endif
+        </div>
     </div>
 </div>

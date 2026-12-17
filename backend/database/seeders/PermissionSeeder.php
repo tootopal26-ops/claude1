@@ -35,6 +35,7 @@ class PermissionSeeder extends Seeder
         ['key' => 'leaderboards.manage', 'label' => 'View leaderboards and force recompute/finalize', 'group' => 'Reports & Audit'],
         ['key' => 'users.view', 'label' => 'View player account details', 'group' => 'Users'],
         ['key' => 'users.ban', 'label' => 'Ban or unban player accounts', 'group' => 'Users'],
+        ['key' => 'users.delete', 'label' => 'Soft-delete player accounts (financial/tournament history is retained)', 'group' => 'Users'],
         ['key' => 'passwords.reset', 'label' => 'Reset a player password via secure recovery', 'group' => 'Users'],
         ['key' => 'support.manage', 'label' => 'Manage customer support tickets', 'group' => 'Support'],
         ['key' => 'notifications.send', 'label' => 'Send notifications/announcements', 'group' => 'Notifications'],

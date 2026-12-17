@@ -5,14 +5,18 @@ namespace Tests\Feature;
 use App\Domain\Profile\UpdateAvatarAction;
 use App\Livewire\Admin\UserList;
 use App\Livewire\Admin\UserShow;
+use App\Models\DepositOrder;
 use App\Models\Permission;
 use App\Models\PermissionPreset;
+use App\Models\Referral;
 use App\Models\StaffUser;
 use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\User;
+use App\Models\WithdrawalRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -298,5 +302,228 @@ class AdminUserManagementTest extends TestCase
         $this->actingAs($staff, 'staff')->get(route('staff.users.show', $player))
             ->assertOk()
             ->assertSee('Friday Night Solo');
+    }
+
+    public function test_searching_the_list_by_user_id_finds_the_player(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create(['username' => 'findable_by_id']);
+        User::factory()->create(['username' => 'other_player']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('search', (string) $player->id)
+            ->assertSee('findable_by_id');
+    }
+
+    public function test_the_banned_filter_only_shows_banned_players(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        User::factory()->create(['username' => 'banned_one', 'is_banned' => true]);
+        User::factory()->create(['username' => 'active_one', 'is_banned' => false]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'banned')
+            ->assertSee('banned_one')
+            ->assertDontSee('active_one');
+    }
+
+    public function test_the_recently_registered_filter_excludes_older_accounts(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        User::factory()->create(['username' => 'brand_new', 'created_at' => now()]);
+        User::factory()->create(['username' => 'old_timer', 'created_at' => now()->subDays(30)]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'recent')
+            ->assertSee('brand_new')
+            ->assertDontSee('old_timer');
+    }
+
+    public function test_the_with_deposits_filter_only_shows_players_with_a_successful_deposit(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $depositor = User::factory()->create(['username' => 'has_deposited']);
+        DepositOrder::create(['user_id' => $depositor->id, 'amount' => '10.00', 'our_order_id' => 'DEP1', 'provider' => 'alpha_upi', 'status' => 'success']);
+        User::factory()->create(['username' => 'never_deposited']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'with_deposits')
+            ->assertSee('has_deposited')
+            ->assertDontSee('never_deposited');
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'without_deposits')
+            ->assertDontSee('has_deposited')
+            ->assertSee('never_deposited');
+    }
+
+    public function test_the_high_referral_count_filter_uses_the_configured_threshold(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $topReferrer = User::factory()->create(['username' => 'top_referrer']);
+        for ($i = 0; $i < UserList::HIGH_REFERRAL_COUNT; $i++) {
+            Referral::create([
+                'referrer_user_id' => $topReferrer->id,
+                'referred_user_id' => User::factory()->create()->id,
+                'referral_code_used' => $topReferrer->referral_code,
+                'new_player_reward' => '0.00',
+                'referrer_reward' => '0.00',
+                'status' => 'completed',
+            ]);
+        }
+        User::factory()->create(['username' => 'no_referrals']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'high_referral')
+            ->assertSee('top_referrer')
+            ->assertDontSee('no_referrals');
+    }
+
+    public function test_the_custom_date_range_filter_narrows_by_registration_date(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        User::factory()->create(['username' => 'in_range', 'created_at' => '2026-06-15']);
+        User::factory()->create(['username' => 'out_of_range', 'created_at' => '2026-01-01']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('dateFrom', '2026-06-01')
+            ->set('dateTo', '2026-06-30')
+            ->assertSee('in_range')
+            ->assertDontSee('out_of_range');
+    }
+
+    public function test_the_list_shows_the_total_count_of_matching_players(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        User::factory()->count(3)->create(['is_banned' => true]);
+        User::factory()->count(2)->create(['is_banned' => false]);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserList::class)
+            ->set('filter', 'banned')
+            ->assertSee('3 players');
+    }
+
+    public function test_an_admin_can_set_a_players_full_name_gated_by_users_ban(): void
+    {
+        $preset = $this->grantPreset(['users.view', 'users.ban']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->set('fullNameInput', 'Jordan Player')
+            ->call('saveFullName')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Jordan Player', $player->fresh()->full_name);
+    }
+
+    public function test_saving_a_full_name_is_denied_without_users_ban(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->set('fullNameInput', 'Should Not Save')
+            ->call('saveFullName')
+            ->assertForbidden();
+
+        $this->assertNull($player->fresh()->full_name);
+    }
+
+    public function test_a_staff_user_with_passwords_reset_can_reset_a_players_password_and_revoke_tokens(): void
+    {
+        $preset = $this->grantPreset(['users.view', 'passwords.reset']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+        $player->createToken('mobile')->plainTextToken;
+        $this->assertSame(1, $player->tokens()->count());
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->set('newPassword', 'brand-new-password')
+            ->set('newPassword_confirmation', 'brand-new-password')
+            ->call('resetPassword')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Hash::check('brand-new-password', $player->fresh()->password));
+        $this->assertSame(0, $player->tokens()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.password_reset', 'actor_id' => $staff->id, 'subject_id' => $player->id]);
+    }
+
+    public function test_resetting_a_password_is_denied_without_passwords_reset(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->set('newPassword', 'brand-new-password')
+            ->set('newPassword_confirmation', 'brand-new-password')
+            ->call('resetPassword')
+            ->assertForbidden();
+    }
+
+    public function test_a_staff_user_with_users_delete_can_soft_delete_a_player_and_their_records_survive(): void
+    {
+        $preset = $this->grantPreset(['users.view', 'users.delete']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create(['username' => 'to_be_deleted']);
+        DepositOrder::create(['user_id' => $player->id, 'amount' => '10.00', 'our_order_id' => 'DEP-DEL', 'provider' => 'alpha_upi', 'status' => 'success']);
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->call('deleteUser')
+            ->assertRedirect(route('staff.users.index'));
+
+        $this->assertSoftDeleted('users', ['id' => $player->id]);
+        $this->assertDatabaseHas('deposit_orders', ['user_id' => $player->id, 'our_order_id' => 'DEP-DEL']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.deleted', 'actor_id' => $staff->id, 'subject_id' => $player->id]);
+    }
+
+    public function test_deleting_a_player_is_denied_without_users_delete(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+
+        Livewire::actingAs($staff, 'staff')
+            ->test(UserShow::class, ['user' => $player])
+            ->call('deleteUser')
+            ->assertForbidden();
+
+        $this->assertNotSoftDeleted('users', ['id' => $player->id]);
+    }
+
+    public function test_the_detail_page_lists_deposit_and_withdrawal_history(): void
+    {
+        $preset = $this->grantPreset(['users.view']);
+        $staff = StaffUser::factory()->create(['permission_preset_id' => $preset->id, 'is_super_admin' => false]);
+        $player = User::factory()->create();
+        DepositOrder::create(['user_id' => $player->id, 'amount' => '25.00', 'our_order_id' => 'DEP-HIST', 'provider' => 'alpha_upi', 'status' => 'success']);
+        WithdrawalRequest::create(['user_id' => $player->id, 'amount' => '15.00', 'upi_id' => 'player@upi', 'status' => 'pending']);
+
+        $this->actingAs($staff, 'staff')->get(route('staff.users.show', $player))
+            ->assertOk()
+            ->assertSee('DEP-HIST')
+            ->assertSee('player@upi');
     }
 }
