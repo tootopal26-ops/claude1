@@ -4,13 +4,20 @@
     <x-ui.page-header title="Customer Support" description="Where the app's Profile > Customer Support row takes a player." />
 
     <form wire:submit="save" novalidate>
-        <x-ui.form-section title="Current link" description="What players open right now.">
+        <x-ui.form-section title="Current link" description="What players see right now.">
             <dl class="sm:col-span-2">
                 <x-ui.kv label="Support link">
                     @if ($savedUrl)
                         <span class="break-all font-mono text-xs text-fg" data-testid="saved-support-url">{{ $savedUrl }}</span>
                     @else
-                        <span class="text-fg-3" data-testid="saved-support-url">Not set — the app tells players support is not available yet.</span>
+                        <span class="text-fg-3" data-testid="saved-support-url">Not set.</span>
+                    @endif
+                </x-ui.kv>
+                <x-ui.kv label="Shown in the app">
+                    @if ($supportUrlEnabled && $savedUrl)
+                        <x-ui.badge variant="success" :dot="false">Yes</x-ui.badge>
+                    @else
+                        <span class="text-fg-3">No — the app tells players support is not available yet.</span>
                     @endif
                 </x-ui.kv>
             </dl>
@@ -26,6 +33,10 @@
         </x-ui.form-section>
 
         <x-ui.form-section title="Edit" description="A help page, support website or approved support channel.">
+            <div class="sm:col-span-2">
+                <x-ui.switch wire:model="supportUrlEnabled" label="Show this link in the app" hint="Turn off to hide the row without losing the saved link below." />
+            </div>
+
             <x-ui.input
                 label="Support link"
                 type="url"
@@ -35,7 +46,7 @@
                 spellcheck="false"
                 placeholder="https://help.example.com"
                 wrapperClass="sm:col-span-2"
-                hint="Must start with https:// (or mailto: for an email address). Other kinds of links are refused so the app never opens an unsafe target. Leave empty to turn the row off."
+                hint="Must start with https:// (or mailto: for an email address). Other kinds of links are refused so the app never opens an unsafe target."
             />
         </x-ui.form-section>
 

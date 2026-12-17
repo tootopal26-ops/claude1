@@ -307,6 +307,7 @@ return [
     |
     */
     'support_url' => env('MINIMAX_SUPPORT_URL') ?: null,
+    'support_url_enabled' => true,
 
     /*
     |--------------------------------------------------------------------------

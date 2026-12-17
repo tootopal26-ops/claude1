@@ -18,32 +18,42 @@ class CustomerSupportSettings extends Component
 {
     public string $supportUrl = '';
 
+    public bool $supportUrlEnabled = true;
+
     public ?string $savedUrl = null;
 
     public function mount(PlatformSettingsService $settings): void
     {
         $this->savedUrl = $settings->get('support_url');
         $this->supportUrl = (string) $this->savedUrl;
+        $this->supportUrlEnabled = (bool) $settings->get('support_url_enabled');
     }
 
     public function save(PlatformSettingsService $settings): void
     {
-        abort_unless(Auth::guard('staff')->user()->hasPermission('settings.manage'), 403);
+        $actor = Auth::guard('staff')->user();
+        abort_unless($actor->hasPermission('settings.manage'), 403);
 
         $this->resetErrorBag();
 
         try {
-            $settings->set('support_url', $this->supportUrl, Auth::guard('staff')->user());
+            $settings->setMany([
+                'support_url' => $this->supportUrl,
+                'support_url_enabled' => $this->supportUrlEnabled,
+            ], $actor);
         } catch (ValidationException $exception) {
-            $this->addError('supportUrl', collect($exception->errors())->flatten()->first());
+            foreach ($exception->errors() as $key => $messages) {
+                $this->addError($key === 'support_url' ? 'supportUrl' : $key, $messages[0]);
+            }
 
             return;
         }
 
         $this->savedUrl = $settings->get('support_url');
         $this->supportUrl = (string) $this->savedUrl;
+        $this->supportUrlEnabled = (bool) $settings->get('support_url_enabled');
 
-        session()->flash('status', $this->savedUrl ? 'Support link saved. The app uses it from now on.' : 'Support link removed. The app now says support is not available yet.');
+        session()->flash('status', $this->supportUrlEnabled && $this->savedUrl ? 'Support link saved. The app uses it from now on.' : 'Saved. The app now says support is not available yet.');
     }
 
     public function render()

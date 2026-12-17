@@ -19,7 +19,7 @@ class AppConfigController extends Controller
     {
         return response()->json([
             'data' => [
-                'support_url' => $settings->get('support_url'),
+                'support_url' => $settings->get('support_url_enabled') ? $settings->get('support_url') : null,
                 // "eligible" is a best-effort read for the Deposit screen's display only —
                 // the backend's own locked-transaction check inside DepositBonusService's
                 // maybeAward() is the only thing that actually decides whether a bonus is

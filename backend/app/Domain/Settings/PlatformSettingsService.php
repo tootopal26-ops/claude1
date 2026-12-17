@@ -36,6 +36,7 @@ class PlatformSettingsService
         'wallet_risk_alert_threshold' => ['label' => 'Wallet risk-alert threshold (coins)', 'type' => 'decimal'],
 
         'support_url' => ['label' => 'Customer support link', 'type' => 'url', 'group' => 'support', 'nullable' => true],
+        'support_url_enabled' => ['label' => 'Show the support link in the app', 'type' => 'bool', 'group' => 'support'],
 
         'ads_master_enabled' => ['label' => 'All ads', 'type' => 'bool', 'group' => 'ads'],
         'ads_rewarded_enabled' => ['label' => 'Rewarded ads', 'type' => 'bool', 'group' => 'ads'],

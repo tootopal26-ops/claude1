@@ -107,6 +107,42 @@ class CustomerSupportSettingsTest extends TestCase
             ->assertSet('savedUrl', null);
     }
 
+    public function test_disabling_the_link_hides_it_from_the_app_but_keeps_the_saved_url(): void
+    {
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(CustomerSupportSettings::class)
+            ->set('supportUrl', 'https://help.minimax.example/support')
+            ->set('supportUrlEnabled', false)
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('savedUrl', 'https://help.minimax.example/support')
+            ->assertSet('supportUrlEnabled', false);
+
+        $this->assertSame('https://help.minimax.example/support', app(PlatformSettingsService::class)->get('support_url'));
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/app-config')->assertOk()->assertJsonPath('data.support_url', null);
+    }
+
+    public function test_re_enabling_the_link_does_not_require_retyping_it(): void
+    {
+        $admin = StaffUser::factory()->create(['is_super_admin' => true]);
+        app(PlatformSettingsService::class)->set('support_url', 'https://help.example.com', $admin);
+        app(PlatformSettingsService::class)->set('support_url_enabled', false, $admin);
+
+        Livewire::actingAs($admin, 'staff')
+            ->test(CustomerSupportSettings::class)
+            ->assertSet('supportUrl', 'https://help.example.com')
+            ->set('supportUrlEnabled', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/app-config')->assertOk()->assertJsonPath('data.support_url', 'https://help.example.com');
+    }
+
     public function test_staff_without_settings_manage_cannot_open_or_save(): void
     {
         $staff = $this->staffWith(['support.manage', 'users.view']);
