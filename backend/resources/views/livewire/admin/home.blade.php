@@ -4,7 +4,13 @@
         :description="$isAdminConsole
             ? 'Live financial analytics — every figure from real, verified database records. Nothing here is estimated or invented.'
             : 'Welcome back, '.$user->display_name.'. Here is what you can work on.'"
-    />
+    >
+        @if ($isAdminConsole)
+            <x-slot:actions>
+                <x-ui.button wire:click="$refresh" variant="secondary" size="sm" icon="refresh" loading="$refresh">Refresh</x-ui.button>
+            </x-slot:actions>
+        @endif
+    </x-ui.page-header>
 
     @if ($isAdminConsole)
         @php
@@ -108,14 +114,16 @@
                 :value="$num($usersStats['total'])"
                 icon="users"
                 tone="info"
+                size="lg"
                 :href="portal_route('users.index')"
                 :hint="'+'.$num($usersStats['new_in_period']).' new in this period'"
             />
             <x-ui.stat
                 label="Total active users"
                 :value="$num($usersStats['active'])"
-                icon="users"
-                tone="brand"
+                icon="activity"
+                tone="success"
+                size="lg"
                 :href="portal_route('users.index')"
                 hint="Tournament play or a verified transaction, this period."
             />
@@ -123,7 +131,9 @@
                 label="Total deposit amount"
                 :value="$coin($deposits['total_amount'])"
                 coin
+                icon="wallet"
                 tone="success"
+                size="lg"
                 :href="$depositHref"
                 :hint="$num($deposits['successful_count']).' successful · '.$vsLabel($pct($deposits['total_amount'], $previous['deposits_total'] ?? null))"
             />
@@ -131,7 +141,9 @@
                 label="Total withdrawal amount"
                 :value="$coin($withdrawals['total_amount'])"
                 coin
-                tone="danger"
+                icon="wallet-cards"
+                tone="warning"
+                size="lg"
                 :href="$withdrawalHref"
                 :hint="$num($withdrawals['successful_count']).' paid · '.$vsLabel($pct($withdrawals['total_amount'], $previous['withdrawals_total'] ?? null))"
             />
@@ -139,6 +151,8 @@
                 label="Total profit"
                 :value="$coin($pnl['net_profit']).($pnl['is_provisional'] ? ' (provisional)' : '')"
                 coin
+                icon="chart-combo"
+                size="lg"
                 :tone="bccomp($pnl['net_profit'], '0.00', 2) > 0 ? 'success' : (bccomp($pnl['net_profit'], '0.00', 2) < 0 ? 'danger' : 'neutral')"
                 :href="$profitHref"
                 :hint="$vsLabel($pct($pnl['net_profit'], $previous['net_profit'] ?? null))"
@@ -146,8 +160,9 @@
             <x-ui.stat
                 label="Total referrals"
                 :value="$num($referrals['registrations'])"
-                icon="users"
-                tone="info"
+                icon="user-plus"
+                tone="violet"
+                size="lg"
                 :href="portal_route('referrals.history')"
                 :hint="$coin($referrals['unlocked_coins']).' unlocked · '.$coin($referrals['locked_coins']).' locked · '.$vsLabel($pct((string) $referrals['registrations'], isset($previous['referrals_count']) ? (string) $previous['referrals_count'] : null))"
             />
@@ -155,7 +170,9 @@
                 label="Today's deposits"
                 :value="$coin($deposits['today_amount'])"
                 coin
+                icon="deposit"
                 tone="success"
+                size="lg"
                 :href="$todayDepositHref"
                 :hint="$num($deposits['today_count']).' successful order(s) today — independent of the filter above.'"
             />
@@ -163,7 +180,9 @@
                 label="Today's withdrawals"
                 :value="$coin($withdrawals['today_amount'])"
                 coin
-                tone="danger"
+                icon="withdrawal"
+                tone="warning"
+                size="lg"
                 :href="$todayWithdrawalHref"
                 :hint="$num($withdrawals['today_count']).' paid today — independent of the filter above.'"
             />

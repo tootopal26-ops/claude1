@@ -23,7 +23,7 @@ class DashboardDateRange
         'last_month' => 'Last Month',
         'this_year' => 'This Year',
         'lifetime' => 'Lifetime',
-        'custom' => 'Custom Range',
+        'custom' => 'Custom Date Range',
     ];
 
     /**
