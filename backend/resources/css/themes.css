@@ -91,7 +91,7 @@
  *   - Dark mode only overrides the tokens that must change (surfaces, text,
  *     border, --mm-brand-soft/-text, and the four semantic *-text* colors);
  *     every other token — --mm-brand/-hover/-pressed/--mm-on-brand/--mm-ring,
- *     --mm-gold*, --mm-danger-solid*/--mm-on-danger, every "*-soft" tint, the
+ *     --mm-gold (plain and -soft), --mm-danger-solid and --mm-on-danger, every "*-soft" tint, the
  *     chart colors, and --mm-header/--mm-float (which re-resolve their own
  *     var() through whichever --mm-bg/--mm-surface-3 is active) — cascades
  *     through from the base :root unchanged. --mm-brand/-hover/-pressed keep
