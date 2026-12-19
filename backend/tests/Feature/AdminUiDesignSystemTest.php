@@ -9,10 +9,10 @@ use Tests\TestCase;
 
 /**
  * Structural guards for the Admin/Staff design system (docs/design-system.md):
- * every page uses design tokens rather than raw colors, the one fixed MINI
- * MAX palette (no theme/font picker, no Day/Night mode — see
- * resources/css/themes.css) defines the full token set, and its text/
- * surface/brand pairings meet WCAG AA.
+ * every page uses design tokens rather than raw colors, the MINI MAX palette
+ * (no font picker, but a Light/Dark Day-Night mode — see resources/css/
+ * themes.css) defines the full token set for both themes, and its text/
+ * surface/brand pairings meet WCAG AA in both.
  */
 class AdminUiDesignSystemTest extends TestCase
 {
@@ -183,7 +183,54 @@ class AdminUiDesignSystemTest extends TestCase
 
     public function test_the_palette_meets_wcag_aa_contrast_for_its_core_pairings(): void
     {
-        $t = $this->resolvedTokens();
+        $failures = $this->corePairingContrastFailures($this->resolvedTokens());
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    public function test_the_dark_palette_overrides_the_expected_tokens_and_leaves_the_rest_inherited(): void
+    {
+        $dark = $this->rootTokens(":root[data-theme='dark']");
+
+        // Only these are ever expected to differ between themes — everything else (brand button
+        // fills, every "*-soft" tint, gold, danger-solid, chart colors, typography, the glass
+        // opacity/blur knobs, --mm-header/--mm-float) must cascade through from :root untouched;
+        // see the DARK VARIANT note in themes.css for why each is safe to leave alone.
+        $expectedOverrides = [
+            '--mm-bg', '--mm-bg-2', '--mm-sidebar', '--mm-surface', '--mm-surface-2', '--mm-surface-3',
+            '--mm-border', '--mm-border-strong', '--mm-fg', '--mm-fg-2', '--mm-fg-3',
+            '--mm-brand-soft', '--mm-brand-text', '--mm-success', '--mm-warning', '--mm-danger', '--mm-info',
+            '--mm-shadow-card', '--mm-glass-shadow', '--mm-glass-top-tint',
+        ];
+
+        foreach ($expectedOverrides as $token) {
+            $this->assertArrayHasKey($token, $dark, "themes.css's dark selector is missing {$token}");
+        }
+
+        $light = $this->rootTokens();
+
+        foreach ($expectedOverrides as $token) {
+            $this->assertNotSame($light[$token], $dark[$token], "{$token} is identical in both themes — is this override still needed?");
+        }
+
+        foreach (['--mm-brand', '--mm-brand-hover', '--mm-brand-pressed', '--mm-on-brand', '--mm-ring', '--mm-gold', '--mm-danger-solid', '--mm-success-soft', '--mm-chart-blue', '--mm-font-active'] as $token) {
+            $this->assertArrayNotHasKey($token, $dark, "{$token} is redundantly redeclared in the dark selector — it should just cascade from :root");
+        }
+    }
+
+    public function test_the_dark_palette_meets_wcag_aa_contrast_for_its_core_pairings(): void
+    {
+        $failures = $this->corePairingContrastFailures($this->resolvedTokens(":root[data-theme='dark']"));
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    /**
+     * @param  array<string, string>  $t
+     * @return list<string>
+     */
+    private function corePairingContrastFailures(array $t): array
+    {
         $failures = [];
 
         $pairs = [
@@ -205,12 +252,29 @@ class AdminUiDesignSystemTest extends TestCase
             }
         }
 
-        $this->assertSame([], $failures, implode("\n", $failures));
+        return $failures;
     }
 
     public function test_glass_surfaces_keep_aa_contrast_in_the_worst_case_behind_them(): void
     {
-        $t = $this->resolvedTokens();
+        $failures = $this->glassContrastFailures($this->resolvedTokens());
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    public function test_dark_glass_surfaces_keep_aa_contrast_in_the_worst_case_behind_them(): void
+    {
+        $failures = $this->glassContrastFailures($this->resolvedTokens(":root[data-theme='dark']"));
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    /**
+     * @param  array<string, string>  $t
+     * @return list<string>
+     */
+    private function glassContrastFailures(array $t): array
+    {
         $failures = [];
 
         $percent = fn (string $token): float => (float) rtrim($t[$token], '%') / 100;
@@ -246,7 +310,7 @@ class AdminUiDesignSystemTest extends TestCase
             }
         }
 
-        $this->assertSame([], $failures, implode("\n", $failures));
+        return $failures;
     }
 
     public function test_glass_has_solid_fallbacks_and_views_do_not_roll_their_own_blur(): void
@@ -324,7 +388,24 @@ class AdminUiDesignSystemTest extends TestCase
 
     public function test_semantic_text_meets_wcag_aa_on_surfaces_and_its_own_tint(): void
     {
-        $t = $this->resolvedTokens();
+        $failures = $this->semanticContrastFailures($this->resolvedTokens());
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    public function test_dark_semantic_text_meets_wcag_aa_on_surfaces_and_its_own_tint(): void
+    {
+        $failures = $this->semanticContrastFailures($this->resolvedTokens(":root[data-theme='dark']"));
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    /**
+     * @param  array<string, string>  $t
+     * @return list<string>
+     */
+    private function semanticContrastFailures(array $t): array
+    {
         $failures = [];
 
         foreach (['success', 'warning', 'danger', 'info'] as $tone) {
@@ -344,32 +425,38 @@ class AdminUiDesignSystemTest extends TestCase
             }
         }
 
-        $this->assertSame([], $failures, implode("\n", $failures));
+        return $failures;
     }
 
     /**
-     * The :root declarations in themes.css, unresolved (var() references kept as-is).
+     * The declarations of one theme selector in themes.css, unresolved (var() references kept
+     * as-is). Only the tokens that selector actually redeclares — exactly like the real CSS
+     * cascade, a themed selector normally overrides a handful of tokens and leaves the rest to
+     * :root (see resolvedTokens(), which merges the two the way a browser would).
      *
      * @return array<string, string>
      */
-    private function rootTokens(): array
+    private function rootTokens(string $selector = ':root'): array
     {
         $css = preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('css/themes.css')));
-        preg_match('/:root\s*\{([^{}]*)\}/', $css, $root);
-        preg_match_all('/(--mm-[\w-]+)\s*:\s*([^;]+);/', $root[1], $declarations, PREG_SET_ORDER);
+        preg_match('/'.preg_quote($selector, '/').'\s*\{([^{}]*)\}/', $css, $root);
+        preg_match_all('/(--mm-[\w-]+)\s*:\s*([^;]+);/', $root[1] ?? '', $declarations, PREG_SET_ORDER);
 
         return array_column(array_map(fn (array $m): array => [$m[1], trim($m[2])], $declarations), 1, 0);
     }
 
     /**
-     * The :root tokens with internal var() references resolved, so every value is a usable
-     * color/rgba/percentage literal.
+     * The given theme's tokens with internal var() references resolved, so every value is a
+     * usable color/rgba/percentage literal. For the dark selector, this first merges :root's own
+     * declarations underneath — the same cascade a browser applies to <html data-theme="dark">,
+     * which matches both selectors at once — so a token the dark block does not redeclare still
+     * resolves to its (inherited) light value.
      *
      * @return array<string, string>
      */
-    private function resolvedTokens(): array
+    private function resolvedTokens(string $selector = ':root'): array
     {
-        $tokens = $this->rootTokens();
+        $tokens = $selector === ':root' ? $this->rootTokens() : array_merge($this->rootTokens(), $this->rootTokens($selector));
 
         foreach ($tokens as $name => $value) {
             if (preg_match('/^var\((--mm-[\w-]+)\)$/', $value, $reference)) {

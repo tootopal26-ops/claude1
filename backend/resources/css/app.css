@@ -248,7 +248,7 @@
     .mm-glass {
         background-color: color-mix(in oklab, var(--mm-surface) var(--mm-glass-hero-opacity), transparent);
         border: 1px solid var(--mm-border);
-        border-top-color: color-mix(in oklab, white 55%, var(--mm-border));
+        border-top-color: color-mix(in oklab, var(--mm-glass-top-tint) 55%, var(--mm-border));
         box-shadow: var(--mm-glass-shadow);
         -webkit-backdrop-filter: var(--mm-glass-filter);
         backdrop-filter: var(--mm-glass-filter);

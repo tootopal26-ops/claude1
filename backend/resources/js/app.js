@@ -3,10 +3,13 @@
  * components below register on `alpine:init` (this module is deferred, so the
  * listener is always attached before Livewire boots Alpine).
  *
- * Every portal renders one fixed MINI MAX palette — no theme/font picker, no
- * Day/Night mode — so the only UI preference persisted here is the
- * collapsible sidebar's state, under the same key the inline boot script
- * (components/theme-boot.blade.php) reads before first paint.
+ * Two UI preferences persist across visits: the collapsible sidebar's state
+ * (localStorage, read before first paint by components/theme-boot.blade.php)
+ * and the Light/Dark theme (server-side, on the signed-in staff account —
+ * see StaffUser::resolvedTheme() — so components/layouts/admin.blade.php
+ * already renders the right `data-theme` on <html> with no flash; the
+ * listener below only needs to flip it live after a Settings toggle, the
+ * same way `mm-toast` below flips a toast on without a page reload).
  */
 
 const root = document.documentElement;
@@ -22,6 +25,13 @@ const storage = {
         } catch (e) {}
     },
 };
+
+// Settings' Appearance toggle persists the new theme first (a Livewire round
+// trip), then dispatches this so the page flips immediately instead of
+// waiting for the next full page load.
+window.addEventListener('mm-theme-changed', (event) => {
+    root.setAttribute('data-theme', event.detail.theme);
+});
 
 document.addEventListener('alpine:init', () => {
     // Application shell: collapsible sidebar (desktop), drawer (mobile),

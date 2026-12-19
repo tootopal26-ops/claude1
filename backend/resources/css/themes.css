@@ -1,14 +1,22 @@
 /*
  * Mini Max design tokens — the single source of truth for the Admin/Staff UI.
  *
- * One fixed MINI MAX palette: ARCTIC GLASS, the brand's light "liquid glass"
- * system (docs/specs/arctic-glass-redesign-spec.md). It replaces the earlier
- * dark-purple "Command the Arena" palette outright — there is still no
- * color-theme picker, no font picker, and no Day/Night mode: every portal
- * (Admin, the legacy permission-preset Staff portal, and the four role-scoped
- * Manager/Worker/Result Updater/Customer Support portals) renders
- * identically, so the product reads as one deliberate brand instead of a
- * customizable admin template.
+ * One fixed MINI MAX palette: ARCTIC GLASS, the brand's "liquid glass" system
+ * (docs/specs/arctic-glass-redesign-spec.md). It replaces the earlier
+ * dark-purple "Command the Arena" palette outright — there is still no font
+ * picker and no customizable admin-template theming. The only choice is the
+ * brand's own Light/Dark Day-Night mode, toggled per staff account from
+ * Settings (see <x-ui.theme-toggle> and PlatformSettingsEditor's "Appearance"
+ * section) and applied via `data-theme` on <html> in
+ * components/layouts/admin.blade.php; it defaults to Light for every account
+ * (staff_users.theme starts out null, which every reader below treats as
+ * "light"). Every portal (Admin, the legacy permission-preset Staff portal,
+ * and the four role-scoped Manager/Worker/Result Updater/Customer Support
+ * portals) shares this same pair of palettes, so the product still reads as
+ * one deliberate brand rather than a per-page theme. The pre-login card
+ * layout (components/layouts/auth.blade.php) is intentionally excluded —
+ * there is no staff account signed in yet to read a preference from, so
+ * every portal's sign-in page always renders Light.
  *
  * Plain CSS custom properties. app.css maps these onto Tailwind utilities
  * (bg-surface, text-fg-2, border-line, bg-brand ...) so pages never hardcode
@@ -69,6 +77,54 @@
  * here. mobile/src/theme/glass.ts is different — it holds no colors, only
  * the shared glass opacity/glow *ratios*, which a backend test keeps in sync
  * with --mm-glass-opacity/--mm-glow-strength* below.
+ *
+ * DARK VARIANT — see the :root[data-theme='dark'] block below. Values come
+ * from the Arctic Glass spec's own "DARK GLASS VARIANT" section (Background
+ * #101927, Sidebar #131F30, main glass surface rgba(31,47,66,0.78), elevated
+ * surface #24364A, border rgba(173,198,225,0.16), secondary text #A9B9CC);
+ * the spec gives no dark equivalent for every token (no muted/tertiary text,
+ * no semantic success/warning/danger/info, no "soft" tint alpha), so those
+ * are derived to preserve the same hue/role as their light counterpart while
+ * clearing WCAG AA 4.5:1 — verified by this file's dark-mode counterparts of
+ * AdminUiDesignSystemTest's contrast tests, the same way the light palette's
+ * own accessibility note above documents its tuning:
+ *   - Dark mode only overrides the tokens that must change (surfaces, text,
+ *     border, --mm-brand-soft/-text, and the four semantic *-text* colors);
+ *     every other token — --mm-brand/-hover/-pressed/--mm-on-brand/--mm-ring,
+ *     --mm-gold*, --mm-danger-solid*/--mm-on-danger, every "*-soft" tint, the
+ *     chart colors, and --mm-header/--mm-float (which re-resolve their own
+ *     var() through whichever --mm-bg/--mm-surface-3 is active) — cascades
+ *     through from the base :root unchanged. --mm-brand/-hover/-pressed keep
+ *     their light-mode hex because the contrast that matters for a button
+ *     fill (white text on the fill) does not depend on the page background,
+ *     so the same darkened-for-AA blue that works in Light also clears
+ *     4.5:1 in Dark; the four "*-soft" tint tokens are unchanged for the
+ *     same reason the light palette anchors them to the literal spec hex at
+ *     a fixed alpha — that anchor/alpha pair happens to clear AA against
+ *     both themes' surfaces already, so Dark reuses it rather than drifting
+ *     the brand's intended hue.
+ *   - --mm-fg-2 reuses the spec's literal "Secondary text" #A9B9CC verbatim
+ *     (unlike Light, which had to darken it): light text only gets *more*
+ *     readable as a dark background gets darker, so the literal value clears
+ *     4.5:1 with room to spare. --mm-fg-3 ("Muted" text) still needs to be
+ *     reliably dimmer than --mm-fg-2 while clearing AA against the lightest
+ *     surface it ever sits on (a brand-colored button blurred behind the
+ *     glass menu/header), so it is a shade dimmer than the literal spec
+ *     value rather than reusing it outright.
+ *   - --mm-success/--mm-warning/--mm-danger/--mm-info are each a *lightened*
+ *     tint of their own "-soft" anchor hue (the opposite direction from
+ *     Light's darkening) so the token reads clearly against a dark surface,
+ *     with enough margin to still clear 4.5:1 once that same surface is
+ *     tinted by the token's own "-soft" background (lightening a dark
+ *     surface shrinks the contrast margin, the mirror image of Light's own
+ *     tinting, which only darkens its near-white surface and so never
+ *     shrinks the margin there).
+ *   - --mm-shadow-card/--mm-glass-shadow keep the brand's "soft, diffused
+ *     shadow, never dark or heavy" instruction, but swap their inset top
+ *     highlight from a bright white line (correct for glass catching light
+ *     over a light page) to a faint one, and their drop shadow to a plain
+ *     black rather than dark-navy-on-light-navy, so a card's edge still
+ *     reads against an already-dark page instead of disappearing into it.
  */
 
 :root {
@@ -168,4 +224,62 @@
 
     /* Typography. */
     --mm-font-active: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    /* .mm-glass's top-edge highlight: brightens toward this color, white for
+     * light catching the glass. Dark overrides it below — mixing toward
+     * literal white would paint a jarring bright line across a dark card. */
+    --mm-glass-top-tint: white;
+}
+
+/*
+ * Dark variant. Only overrides what must change; everything else (brand
+ * button fills, every "*-soft" tint, gold, danger-solid, chart colors,
+ * typography) cascades through from :root unchanged — see the DARK VARIANT
+ * note above for why each of those is safe to leave alone.
+ */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    /* Canvas and surfaces (Arctic Glass spec's "DARK GLASS VARIANT"). */
+    --mm-bg: #101927;
+    --mm-bg-2: #16212f;
+    --mm-sidebar: #131f30;
+    --mm-surface: #1f2f42;
+    --mm-surface-2: #24364a;
+    --mm-surface-3: #24364a;
+    --mm-border: rgb(173 198 225 / 0.16);
+    --mm-border-strong: rgb(173 198 225 / 0.32);
+
+    /* Text. --mm-fg/--mm-fg-2 are the spec's literal "Main text"/"Secondary
+     * text" hex; --mm-fg-3 is a shade dimmer still, tuned for AA — see the
+     * DARK VARIANT note above. */
+    --mm-fg: #f1f6fc;
+    --mm-fg-2: #a9b9cc;
+    --mm-fg-3: #97a7ba;
+
+    /* Brand. --mm-brand/-hover/-pressed/--mm-on-brand/--mm-ring are NOT
+     * overridden here — see the DARK VARIANT note above. --mm-brand-soft and
+     * --mm-brand-text must change: Light's near-white tint and darkened
+     * link-text color both read wrong (and --mm-brand-text would fail AA)
+     * on a dark surface. --mm-brand-text is the spec's literal "Primary
+     * accent" #70A9E8. */
+    --mm-brand-soft: #1b3350;
+    --mm-brand-text: #70a9e8;
+
+    /* Semantic colors. Lightened tints of each color's own "-soft" anchor
+     * hue (the "-soft" tokens themselves are unchanged — see the DARK
+     * VARIANT note above). */
+    --mm-success: #3ec9a6;
+    --mm-warning: #e3ab52;
+    --mm-danger: #f08a99;
+    --mm-info: #82b5ec;
+
+    /* Cards: same "soft, diffused shadow" instruction, with the inset top
+     * highlight dimmed from a bright white line and the drop shadow swapped
+     * to plain black — see the DARK VARIANT note above. */
+    --mm-shadow-card: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 28px -16px rgb(0 0 0 / 0.45);
+    --mm-glass-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 28px 64px -28px rgb(0 0 0 / 0.5);
+
+    /* See the --mm-glass-top-tint comment above: a dim tint instead of white. */
+    --mm-glass-top-tint: rgb(173 198 225 / 0.3);
 }

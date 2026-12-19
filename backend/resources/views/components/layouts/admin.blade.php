@@ -39,7 +39,7 @@
     $openRiskAlertCount = $canViewRiskAlerts ? \App\Models\RiskAlert::query()->whereNull('reviewed_at')->count() : 0;
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="group/html" data-sidebar="expanded" data-portal="{{ $portalKey }}">
+<html lang="en" class="group/html" data-sidebar="expanded" data-portal="{{ $portalKey }}" data-theme="{{ $staff->resolvedTheme() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

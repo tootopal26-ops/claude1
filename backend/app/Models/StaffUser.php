@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-#[Fillable(['display_name', 'username', 'password', 'permission_preset_id', 'is_active'])]
+#[Fillable(['display_name', 'username', 'password', 'permission_preset_id', 'is_active', 'theme'])]
 #[Hidden(['password', 'remember_token'])]
 class StaffUser extends Authenticatable
 {
@@ -53,6 +53,15 @@ class StaffUser extends Authenticatable
     public function isRoleScoped(): bool
     {
         return $this->role !== null;
+    }
+
+    /**
+     * 'light' or 'dark'. Light is the default (a fresh account's `theme` is
+     * null) — see the Appearance section in Settings.
+     */
+    public function resolvedTheme(): string
+    {
+        return $this->theme === 'dark' ? 'dark' : 'light';
     }
 
     /**
