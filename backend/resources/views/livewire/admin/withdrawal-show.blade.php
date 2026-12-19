@@ -35,8 +35,34 @@
                             {{ $withdrawal->user->username }}
                         @endif
                     </x-ui.kv>
-                    <x-ui.kv label="Amount"><span class="inline-flex items-center gap-1.5 text-lg font-semibold tabular-nums"><x-coin-asset :size="18" />{{ $withdrawal->amount }}</span></x-ui.kv>
-                    <x-ui.kv label="UPI ID"><span class="break-all">{{ $withdrawal->upi_id }}</span></x-ui.kv>
+                    <x-ui.kv label="Amount">
+                        <span class="inline-flex items-center gap-1.5" x-data="{ copied: false }">
+                            <span class="inline-flex items-center gap-1.5 text-lg font-semibold tabular-nums"><x-coin-asset :size="18" />{{ $withdrawal->amount }}</span>
+                            <button
+                                type="button"
+                                class="inline-flex size-6 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"
+                                x-on:click="navigator.clipboard.writeText('{{ $withdrawal->amount }}'); copied = true; setTimeout(() => copied = false, 1500)"
+                                :aria-label="copied ? 'Amount copied' : 'Copy amount'"
+                            >
+                                <x-icon name="check" :size="14" x-show="copied" x-cloak class="text-success" />
+                                <x-icon name="copy" :size="14" x-show="! copied" />
+                            </button>
+                        </span>
+                    </x-ui.kv>
+                    <x-ui.kv label="UPI ID">
+                        <span class="inline-flex max-w-full items-center gap-1.5" x-data="{ copied: false }">
+                            <span class="break-all">{{ $withdrawal->upi_id }}</span>
+                            <button
+                                type="button"
+                                class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"
+                                x-on:click="navigator.clipboard.writeText('{{ $withdrawal->upi_id }}'); copied = true; setTimeout(() => copied = false, 1500)"
+                                :aria-label="copied ? 'UPI ID copied' : 'Copy UPI ID'"
+                            >
+                                <x-icon name="check" :size="14" x-show="copied" x-cloak class="text-success" />
+                                <x-icon name="copy" :size="14" x-show="! copied" />
+                            </button>
+                        </span>
+                    </x-ui.kv>
                     <x-ui.kv label="Requested">{{ $withdrawal->created_at->format('d M Y, H:i') }}</x-ui.kv>
                     @if ($withdrawal->reviewed_at)
                         <x-ui.kv label="Reviewed">

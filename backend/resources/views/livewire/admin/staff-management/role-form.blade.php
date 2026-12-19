@@ -9,7 +9,7 @@
     @if ($formError)<x-ui.alert variant="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
 
     <form wire:submit="save" novalidate>
-        <x-ui.form-section title="Account" description="Every staff member logs in through the Staff portal with their own username and password.">
+        <x-ui.form-section title="Account" description="{{ $roleLabel }} accounts sign in at their own separate portal — never the Main Admin login — with their own username and password.">
             <x-ui.input label="Full Name" wire:model="displayName" required wrapperClass="sm:col-span-2" />
             <x-ui.input label="Username" wire:model="username" required autocomplete="off" spellcheck="false" />
             <x-ui.input label="Password" type="password" wire:model="password" :required="! $staffUser" :optional="(bool) $staffUser" autocomplete="new-password" :hint="$staffUser ? 'Leave blank to keep the current password.' : 'At least 8 characters.'" />
