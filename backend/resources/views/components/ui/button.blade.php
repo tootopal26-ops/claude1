@@ -27,7 +27,7 @@
         ? ['sm' => 'size-8', 'md' => 'size-10', 'lg' => 'size-11']
         : ['sm' => 'h-8 px-3 text-xs', 'md' => 'h-10 px-4 text-sm', 'lg' => 'h-11 px-5 text-sm'];
 
-    $classes = 'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 '
+    $classes = 'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[8px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 '
         .($variants[$variant] ?? $variants['primary']).' '
         .($sizes[$size] ?? $sizes['md']);
 

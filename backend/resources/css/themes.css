@@ -1,164 +1,171 @@
 /*
  * Mini Max design tokens — the single source of truth for the Admin/Staff UI.
  *
- * One fixed MINI MAX palette: ARCTIC GLASS, the brand's "liquid glass" system
- * (docs/specs/arctic-glass-redesign-spec.md). It replaces the earlier
- * dark-purple "Command the Arena" palette outright — there is still no font
- * picker and no customizable admin-template theming. The only choice is the
- * brand's own Light/Dark Day-Night mode, toggled per staff account from
- * Settings (see <x-ui.theme-toggle> and PlatformSettingsEditor's "Appearance"
- * section) and applied via `data-theme` on <html> in
- * components/layouts/admin.blade.php; it defaults to Light for every account
- * (staff_users.theme starts out null, which every reader below treats as
- * "light"). Every portal (Admin, the legacy permission-preset Staff portal,
- * and the four role-scoped Manager/Worker/Result Updater/Customer Support
- * portals) shares this same pair of palettes, so the product still reads as
- * one deliberate brand rather than a per-page theme. The pre-login card
- * layout (components/layouts/auth.blade.php) is intentionally excluded —
- * there is no staff account signed in yet to read a preference from, so
- * every portal's sign-in page always renders Light.
+ * PREMIUM WHITE DASHBOARD — "Card Shadow UI" (docs/specs/premium-white-
+ * dashboard-spec.md). Replaces the earlier "Arctic Glass" frosted-glass
+ * system outright: the user looked at Arctic Glass's light screenshots plus
+ * its Dark theme and said the admin panel "looks like the old one," then
+ * sent two specs — a full flat-white, no-glassmorphism design direction,
+ * followed by a more scoped, authoritative correction giving exact hex
+ * values for both themes to fix contrast/readability. Every surface is now
+ * fully opaque (no translucency, no blur, no ambient glow); card/menu/modal
+ * "lift" comes only from a border plus a plain soft drop shadow. There is
+ * still no font picker and no customizable admin-template theming — the
+ * only choice is Light/Dark, toggled per staff account from Settings (see
+ * <x-ui.switch> in AppearanceSettings and its view) and applied via
+ * `data-theme` on <html> in components/layouts/admin.blade.php; it defaults
+ * to Light for every account (staff_users.theme starts out null, which
+ * every reader below treats as "light"). Every portal (Admin, the legacy
+ * permission-preset Staff portal, and the four role-scoped Manager/Worker/
+ * Result Updater/Customer Support portals) shares this same pair of
+ * palettes. The pre-login card layout (components/layouts/auth.blade.php)
+ * is intentionally excluded — there is no staff account signed in yet to
+ * read a preference from, so every portal's sign-in page always renders
+ * Light.
  *
  * Plain CSS custom properties. app.css maps these onto Tailwind utilities
  * (bg-surface, text-fg-2, border-line, bg-brand ...) so pages never hardcode
  * a color.
  *
- * Surface hierarchy (the brand's own three glass surfaces, expressed as
- * color-mix of a shared white base against the page/bar color each sits on):
- *   --mm-bg         app canvas (#EAF1F8, the brand's "Application background")
- *   --mm-bg-2       secondary flat panels — table headers, nested dividers
- *                   (the brand's "Secondary background")
- *   --mm-sidebar    navigation rail (the brand's "Sidebar background")
- *   --mm-surface    cards, panels, tables — white, composited at
- *                   --mm-glass-opacity (76%) to land on the brand's exact
- *                   "Main glass surface" rgba(255,255,255,0.76)
- *   --mm-surface-2  inputs — white, composited at an explicit /82 opacity
- *                   utility in app.css's .mm-control to land on the brand's
- *                   exact "Input background" rgba(255,255,255,0.82); also
- *                   secondary buttons and nested panels at full opacity
- *                   (the brand's "Solid surface" #FFFFFF)
- *   --mm-surface-3  --mm-float's base (menus, dialogs, popovers) — white,
- *                   composited at --mm-glass-float-opacity to land near the
- *                   brand's "Elevated glass surface" rgba(255,255,255,0.90).
- *                   Kept at pure white (not the brand's literal "Neutral
- *                   background" #EDF1F6) because semantic status text is
- *                   tuned to clear 4.5:1 against it with no margin to spare
- *                   (see test_semantic_text_meets_wcag_aa_on_surfaces_and_
- *                   its_own_tint) — darkening it even slightly drops every
- *                   one of success/warning/danger/info text below AA.
+ * Surface hierarchy — four flat, fully opaque tiers, darkest to lightest in
+ * Dark (Light keeps every card-level surface a single flat white, per the
+ * spec's explicit "Sidebar/Header/Card background: #FFFFFF"):
+ *   --mm-bg         app canvas
+ *   --mm-bg-2       secondary flat panels — table headers, nested dividers;
+ *                   in Dark this is the same tone as "elevated" surfaces
+ *   --mm-sidebar    navigation rail
+ *   --mm-header     top bar — always equal to --mm-sidebar (the spec gives
+ *                   the two the exact same color in both themes)
+ *   --mm-surface    cards, panels, tables
+ *   --mm-surface-2  inputs, secondary buttons, nested panels. In Light this
+ *                   is the same flat white as every other surface; in Dark
+ *                   the spec deliberately makes inputs the same darker tone
+ *                   as the sidebar/header — one shade darker than the card
+ *                   that contains them, so a field reads as slightly
+ *                   recessed rather than floating above its card
+ *   --mm-surface-3  menus, dialogs, popovers, tooltips, dropdowns — the
+ *                   lightest/most-raised surface tier in Dark
+ * No surface is ever translucent or blurred (see the GLASS RETIREMENT note
+ * below) — every one of the above is a flat, opaque hex.
+ *
  * The brand blue is reserved for actions, selection, focus and links; it is
  * never used as a page or card background (--mm-brand-soft is the tinted
- * "selected" surface — the brand's Information background, since Information
- * and the primary accent share the same hue). Gold (--mm-gold) is reserved
- * for premium highlights — a top leaderboard rank, a premium/unlocked badge
- * — never an ordinary button or card; the Arctic Glass spec does not define
- * this token, so it is carried over as a warm amber that still suits the
- * light palette.
+ * "selected" surface — the spec's own nav "Active state" background). Gold
+ * (--mm-gold) is reserved for premium highlights — a top leaderboard rank, a
+ * premium/unlocked badge — never an ordinary button or card; neither spec
+ * defines this token, so it is carried over unchanged as a warm amber that
+ * still suits a flat light palette. Chart colors are likewise carried over
+ * unchanged — the readability-fix spec doesn't touch them, and the first
+ * spec's chart palette is unaffected by the glass retirement.
+ *
+ * GLASS RETIREMENT — the --mm-glass-* and --mm-glow-strength* tokens still
+ * exist (the shared .mm-panel/.mm-float/.mm-glass-bar/.mm-glass/.mm-ambient
+ * component classes in app.css, and their already-tested no-backdrop-filter/
+ * reduced-transparency/forced-colors fallbacks, are untouched) but are now
+ * permanently set to their own "fully opaque, no blur, no glow" fallback
+ * values in every theme, not just as a conditional fallback: --mm-glass-
+ * opacity/--mm-glass-float-opacity/--mm-glass-hero-opacity are 100%,
+ * --mm-glass-filter is none, --mm-glow-strength/-2 are 0%, and --mm-glass-
+ * top-tint (the old frosted top-edge highlight) now just equals --mm-border,
+ * so a "glass" surface's top edge is indistinguishable from its other three.
+ * This keeps every component class working exactly as before — it just now
+ * always resolves to the solid branch, everywhere, by design, rather than
+ * only when the browser or visitor's OS asks for it. Android's own, separate
+ * player-facing glass effect (mobile/src/theme/glass.ts) is intentionally
+ * NOT touched or kept in sync with these anymore — this spec is Admin/Staff
+ * panel only, and the player app's own glassmorphism is a different product
+ * surface outside its scope; see the note on
+ * test_android_glass_constants_match_the_mobile_glass_opacity_constant in
+ * AdminUiDesignSystemTest.
  *
  * ACCESSIBILITY NOTE — a handful of tokens are deliberately a shade off the
  * spec's literal hex so AdminUiDesignSystemTest's WCAG AA checks still pass
- * on a near-white page (the same kind of adjustment the previous dark
- * palette already made for --mm-danger: keep the spec's exact hue, tune the
- * lightness only as far as AA requires):
- *   - --mm-fg-2/--mm-fg-3 ("Secondary"/"Muted" text, spec #65758A/#8B9BAF)
- *     are tuned darker than the literal values, which read at only
- *     ~4.1-2.8:1 on this palette's near-white surfaces — well under 4.5:1.
- *   - --mm-brand ("Primary accent", spec #397DCE) is darkened ~5% so white
- *     button text clears 4.5:1 (the literal hex is 4.20:1).
- *   - --mm-brand-text ("Active navigation text", spec #2869B7) is darkened
- *     further so it still clears 4.5:1 through the sidebar's worst-case
- *     glass blend (a solid brand-colored button blurred behind it).
- *   - --mm-success/--mm-warning/--mm-danger/--mm-info are each darkened
- *     from the spec's literal hex (used verbatim only as the *-soft tint
- *     anchor) so status text and filled icons clear 4.5:1 on white; the
- *     badges/alerts they tint still read as the spec's intended hue.
+ * (keep the spec's exact hue, tune the lightness only as far as AA
+ * requires):
+ *   - --mm-fg-3 ("Muted text"/"Placeholder", spec #68778B) is darkened: the
+ *     literal hex clears only ~4.56:1 against a plain white card — already
+ *     a wafer-thin pass — and fails outright (~4.10:1) against the table
+ *     header's own tinted background (#F0F3F7, the spec's own "Table
+ *     header" color) and against the page canvas (~4.25:1 against
+ *     #F5F7FA). Both of those are real, already-rendered pairings (table
+ *     header text _is_ --mm-fg-3 on --mm-bg-2; the page canvas sits behind
+ *     unboxed text in places), so the literal value is a genuine
+ *     readability bug, not just a thin pass — exactly the class of problem
+ *     this pass exists to fix.
+ *   - --mm-brand ("Primary button", spec #2869B7 in Light) is used exactly
+ *     as given — it already clears 4.5:1 for white button text (5.54:1) —
+ *     but Dark's own literal primary button (#397DCE) only clears 4.20:1,
+ *     the same shortfall this file's previous Arctic Glass palette already
+ *     found and fixed for this identical hex; Dark's --mm-brand reuses that
+ *     same already-proven darker blue (#3677C4, 4.57:1) rather than
+ *     re-deriving a new one.
+ *   - --mm-brand-text ("Active nav text/icon", spec #397DCE in both themes)
+ *     clears only ~3.72:1 against Light's own "Active state" background
+ *     (#EAF2FC) — fails outright. Reuses the same darkened value the
+ *     previous palette already proved (#235188, 7.14:1); Dark reuses its
+ *     own previously-proven #70A9E8, re-verified against the new dark
+ *     --mm-brand-soft (unchanged value, so the pairing is unchanged).
+ *   - --mm-success/--mm-warning/--mm-danger/--mm-info happen to be byte-
+ *     identical between both specs and the previous Arctic Glass spec, so
+ *     the previous, already-proven darkened (Light) and lightened (Dark)
+ *     values are reused unchanged; the "-soft" tint tokens still anchor to
+ *     the literal spec hex at a fixed alpha, exactly as before.
+ *   - --mm-border-strong is a derived, more visible variant of --mm-border
+ *     in each theme (darker in Light, lighter in Dark) — neither spec gives
+ *     a second border tier, but inputs/dividers need a stronger line than a
+ *     card's own hairline edge.
  * This file intentionally does not mirror mobile/src/theme/tokens.ts: that
- * file is the player-facing mobile app's own, separate, user-selectable theme
- * picker (a different product surface from this one) and is out of scope
- * here. mobile/src/theme/glass.ts is different — it holds no colors, only
- * the shared glass opacity/glow *ratios*, which a backend test keeps in sync
- * with --mm-glass-opacity/--mm-glow-strength* below.
+ * file is the player-facing mobile app's own, separate, user-selectable
+ * theme picker (a different product surface from this one) and is out of
+ * scope here.
  *
- * DARK VARIANT — see the :root[data-theme='dark'] block below. Values come
- * from the Arctic Glass spec's own "DARK GLASS VARIANT" section (Background
- * #101927, Sidebar #131F30, main glass surface rgba(31,47,66,0.78), elevated
- * surface #24364A, border rgba(173,198,225,0.16), secondary text #A9B9CC);
- * the spec gives no dark equivalent for every token (no muted/tertiary text,
- * no semantic success/warning/danger/info, no "soft" tint alpha), so those
- * are derived to preserve the same hue/role as their light counterpart while
- * clearing WCAG AA 4.5:1 — verified by this file's dark-mode counterparts of
- * AdminUiDesignSystemTest's contrast tests, the same way the light palette's
- * own accessibility note above documents its tuning:
- *   - Dark mode only overrides the tokens that must change (surfaces, text,
- *     border, --mm-brand-soft/-text, and the four semantic *-text* colors);
- *     every other token — --mm-brand/-hover/-pressed/--mm-on-brand/--mm-ring,
- *     --mm-gold (plain and -soft), --mm-danger-solid and --mm-on-danger, every "*-soft" tint, the
- *     chart colors, and --mm-header/--mm-float (which re-resolve their own
- *     var() through whichever --mm-bg/--mm-surface-3 is active) — cascades
- *     through from the base :root unchanged. --mm-brand/-hover/-pressed keep
- *     their light-mode hex because the contrast that matters for a button
- *     fill (white text on the fill) does not depend on the page background,
- *     so the same darkened-for-AA blue that works in Light also clears
- *     4.5:1 in Dark; the four "*-soft" tint tokens are unchanged for the
- *     same reason the light palette anchors them to the literal spec hex at
- *     a fixed alpha — that anchor/alpha pair happens to clear AA against
- *     both themes' surfaces already, so Dark reuses it rather than drifting
- *     the brand's intended hue.
- *   - --mm-fg-2 reuses the spec's literal "Secondary text" #A9B9CC verbatim
- *     (unlike Light, which had to darken it): light text only gets *more*
- *     readable as a dark background gets darker, so the literal value clears
- *     4.5:1 with room to spare. --mm-fg-3 ("Muted" text) still needs to be
- *     reliably dimmer than --mm-fg-2 while clearing AA against the lightest
- *     surface it ever sits on (a brand-colored button blurred behind the
- *     glass menu/header), so it is a shade dimmer than the literal spec
- *     value rather than reusing it outright.
- *   - --mm-success/--mm-warning/--mm-danger/--mm-info are each a *lightened*
- *     tint of their own "-soft" anchor hue (the opposite direction from
- *     Light's darkening) so the token reads clearly against a dark surface,
- *     with enough margin to still clear 4.5:1 once that same surface is
- *     tinted by the token's own "-soft" background (lightening a dark
- *     surface shrinks the contrast margin, the mirror image of Light's own
- *     tinting, which only darkens its near-white surface and so never
- *     shrinks the margin there).
- *   - --mm-shadow-card/--mm-glass-shadow keep the brand's "soft, diffused
- *     shadow, never dark or heavy" instruction, but swap their inset top
- *     highlight from a bright white line (correct for glass catching light
- *     over a light page) to a faint one, and their drop shadow to a plain
- *     black rather than dark-navy-on-light-navy, so a card's edge still
- *     reads against an already-dark page instead of disappearing into it.
+ * DARK VARIANT — see the :root[data-theme='dark'] block below. Every value
+ * is the readability-fix spec's own literal hex except where the
+ * accessibility note above documents a deviation:
+ *   - --mm-bg-2 and --mm-surface-3 both equal the spec's single "Elevated
+ *     cards" value (#263449) — the spec gives one "elevated" tier that
+ *     doubles as both the table header tint and the floating-menu surface.
+ *   - --mm-surface-2 (inputs) equals --mm-sidebar/--mm-header (#172234),
+ *     per the spec's explicit "Input background: #172234" — one shade
+ *     darker than --mm-surface (#1E293B, the card that contains it), by
+ *     design (see the surface-hierarchy note above).
+ *   - --mm-shadow-card/--mm-glass-shadow keep the "soft, visible shadow"
+ *     instruction but, with the inset glass highlight retired, are now a
+ *     single plain drop shadow (no inset) in both themes — black-based in
+ *     Dark (a light-based shadow cannot read against an already-dark page),
+ *     the spec's own exact rgba in Light.
  */
 
 :root {
     color-scheme: light;
 
-    /* Canvas and surfaces. */
-    --mm-bg: #eaf1f8;
-    --mm-bg-2: #f3f6fa;
-    --mm-sidebar: #e5edf7;
+    /* Canvas and surfaces — flat, fully opaque, per the spec's exact hex. */
+    --mm-bg: #f5f7fa;
+    --mm-bg-2: #f0f3f7;
+    --mm-sidebar: #ffffff;
     --mm-surface: #ffffff;
     --mm-surface-2: #ffffff;
     --mm-surface-3: #ffffff;
-    --mm-border: rgb(124 151 183 / 0.22);
-    --mm-border-strong: rgb(124 151 183 / 0.42);
+    --mm-border: #e1e7ef;
+    --mm-border-strong: #c7d0dc;
 
-    /* Text. See the accessibility note above for why --mm-fg-2/--mm-fg-3 are
-     * darker than the brand's literal "Secondary text"/"Muted text" hex. */
-    --mm-fg: #15243a;
-    --mm-fg-2: #4e5c70;
-    --mm-fg-3: #3f4d60;
+    /* Text. See the accessibility note above for why --mm-fg-3 is darker
+     * than the spec's literal "Muted text"/"Placeholder" hex. */
+    --mm-fg: #17243a;
+    --mm-fg-2: #526176;
+    --mm-fg-3: #5e6e82;
 
-    /* Brand (blue). See the accessibility note above for --mm-brand and
-     * --mm-brand-text. */
-    --mm-brand: #3677c4;
-    --mm-brand-hover: #2869b7;
-    --mm-brand-pressed: #1f4c82;
-    --mm-brand-soft: #e6f0fc;
+    /* Brand (blue). See the accessibility note above for --mm-brand-text. */
+    --mm-brand: #2869b7;
+    --mm-brand-hover: #1f4c82;
+    --mm-brand-pressed: #163a63;
+    --mm-brand-soft: #eaf2fc;
     --mm-brand-text: #235188;
     --mm-on-brand: #ffffff;
-    --mm-ring: #3677c4;
+    --mm-ring: #397dce;
 
-    /* Gold — premium highlights only (top ranks, unlocked/premium badges). Not
-     * part of the Arctic Glass spec; carried over as a warm amber that still
-     * suits the light palette. */
+    /* Gold — premium highlights only (top ranks, unlocked/premium badges).
+     * Not part of either spec; carried over as a warm amber. */
     --mm-gold: #c9972b;
     --mm-gold-soft: rgb(201 151 43 / 0.16);
     --mm-on-gold: #3a2a06;
@@ -166,7 +173,7 @@
     /*
      * Semantic colors carry meaning independent of context. The plain token
      * is the text/icon color; the -soft token is the tint behind it, and
-     * anchors to the brand's exact semantic hex (see the accessibility note).
+     * anchors to the spec's exact semantic hex (see the accessibility note).
      */
     --mm-success: #127965;
     --mm-success-soft: rgb(24 166 138 / 0.14);
@@ -180,7 +187,7 @@
     --mm-info: #306aaf;
     --mm-info-soft: rgb(57 125 206 / 0.14);
 
-    /* Chart colors (Arctic Glass spec's exact six-color set). */
+    /* Chart colors — unchanged by either spec. */
     --mm-chart-blue: #397dce;
     --mm-chart-cyan: #35b8cf;
     --mm-chart-emerald: #18a68a;
@@ -190,96 +197,91 @@
 
     --mm-overlay: rgb(21 36 58 / 0.45);
     --mm-shadow-sm: 0 1px 2px rgb(21 36 58 / 0.08);
-    --mm-shadow-float: 0 20px 45px -16px rgb(21 36 58 / 0.2), 0 0 0 1px var(--mm-border);
+    --mm-shadow-float: 0 20px 45px -16px rgba(20, 40, 70, 0.2), 0 0 0 1px var(--mm-border);
 
-    /* Cards: a soft, low-opacity drop shadow plus a faint top highlight — the
-     * brand's "soft, diffused shadow", never a dark/heavy one. */
-    --mm-shadow-card: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 10px 28px -16px rgb(21 36 58 / 0.16);
-    --mm-glass-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 28px 64px -28px rgb(21 36 58 / 0.22);
+    /* Cards: a soft, low-opacity drop shadow — the spec's own exact value.
+     * No inset highlight: that was a glass-era "catching light" touch,
+     * retired along with the rest of the translucency. */
+    --mm-shadow-card: 0 3px 12px rgba(20, 40, 70, 0.055);
+    --mm-glass-shadow: 0 20px 45px -16px rgba(20, 40, 70, 0.2), 0 0 0 1px var(--mm-border);
 
-    /* Menus and dialogs, and the sticky header. */
+    /* Menus and dialogs, and the sticky header — always equal to the
+     * sidebar: both specs give header and sidebar the identical color. */
     --mm-float: var(--mm-surface-3);
-    --mm-header: var(--mm-bg);
+    --mm-header: var(--mm-sidebar);
 
     /*
-     * Glass. Each glass surface keeps this share of its color; the rest lets
-     * the soft background glow show through. The blur is used only by layers
-     * that overlap other content — the header, sticky action bars, menus,
-     * dialogs and toasts — never by static cards. Restrained per the brand's
-     * own guidance: a subtle glow and blur, not excessive neon or blur.
-     * AdminUiDesignSystemTest asserts WCAG AA text contrast at these values,
-     * in the worst case behind the surface — --mm-glass-float-opacity is
-     * tuned higher than the brand's own suggested "elevated surface" opacity
-     * so a brand-colored button blurred behind the header/sidebar can never
-     * drag nav text or icons below 4.5:1. app.css drops all of this to
-     * solid surfaces when the browser cannot blur, or the visitor asks for
-     * reduced transparency or more contrast.
+     * Glass retirement — see the GLASS RETIREMENT note above. Every one of
+     * these now permanently resolves to "fully opaque, no blur, no glow,"
+     * the same solid branch app.css already had ready as its fallback for
+     * a browser that cannot blur, or a visitor who asked for less
+     * transparency or more contrast.
      */
-    --mm-glass-opacity: 76%;
-    --mm-glass-float-opacity: 97%;
-    --mm-glass-hero-opacity: 76%;
-    --mm-glass-filter: blur(18px) saturate(1.08);
-    --mm-glow-strength: 6%;
-    --mm-glow-strength-2: 4%;
+    --mm-glass-opacity: 100%;
+    --mm-glass-float-opacity: 100%;
+    --mm-glass-hero-opacity: 100%;
+    --mm-glass-filter: none;
+    --mm-glow-strength: 0%;
+    --mm-glow-strength-2: 0%;
 
     /* Typography. */
     --mm-font-active: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-    /* .mm-glass's top-edge highlight: brightens toward this color, white for
-     * light catching the glass. Dark overrides it below — mixing toward
-     * literal white would paint a jarring bright line across a dark card. */
-    --mm-glass-top-tint: white;
+    /* .mm-glass's top-edge highlight now just equals the border — no
+     * brighter "catching light" edge, per the GLASS RETIREMENT note above. */
+    --mm-glass-top-tint: var(--mm-border);
 }
 
 /*
- * Dark variant. Only overrides what must change; everything else (brand
- * button fills, every "*-soft" tint, gold, danger-solid, chart colors,
- * typography) cascades through from :root unchanged — see the DARK VARIANT
- * note above for why each of those is safe to leave alone.
+ * Dark variant. Only overrides what must change; everything else (gold,
+ * danger-solid, chart colors, typography, the now-inert glass opacity/blur/
+ * glow knobs) cascades through from :root unchanged.
  */
 :root[data-theme='dark'] {
     color-scheme: dark;
 
-    /* Canvas and surfaces (Arctic Glass spec's "DARK GLASS VARIANT"). */
-    --mm-bg: #101927;
-    --mm-bg-2: #16212f;
-    --mm-sidebar: #131f30;
-    --mm-surface: #1f2f42;
-    --mm-surface-2: #24364a;
-    --mm-surface-3: #24364a;
-    --mm-border: rgb(173 198 225 / 0.16);
-    --mm-border-strong: rgb(173 198 225 / 0.32);
+    /* Canvas and surfaces — see the DARK VARIANT note above for the
+     * --mm-bg-2/--mm-surface-3 and --mm-surface-2 tier mapping. */
+    --mm-bg: #111827;
+    --mm-bg-2: #263449;
+    --mm-sidebar: #172234;
+    --mm-surface: #1e293b;
+    --mm-surface-2: #172234;
+    --mm-surface-3: #263449;
+    --mm-border: #37465b;
+    --mm-border-strong: #4a5b73;
 
-    /* Text. --mm-fg/--mm-fg-2 are the spec's literal "Main text"/"Secondary
-     * text" hex; --mm-fg-3 is a shade dimmer still, tuned for AA — see the
-     * DARK VARIANT note above. */
-    --mm-fg: #f1f6fc;
-    --mm-fg-2: #a9b9cc;
-    --mm-fg-3: #97a7ba;
+    /* Text — the spec's literal hex throughout; light text only gets more
+     * readable as a dark background gets darker, so no darkening is needed
+     * the way Light's muted text requires. */
+    --mm-fg: #f1f5f9;
+    --mm-fg-2: #cbd5e1;
+    --mm-fg-3: #a1aec0;
 
-    /* Brand. --mm-brand/-hover/-pressed/--mm-on-brand/--mm-ring are NOT
-     * overridden here — see the DARK VARIANT note above. --mm-brand-soft and
-     * --mm-brand-text must change: Light's near-white tint and darkened
-     * link-text color both read wrong (and --mm-brand-text would fail AA)
-     * on a dark surface. --mm-brand-text is the spec's literal "Primary
-     * accent" #70A9E8. */
+    /* Brand. See the accessibility note above for why --mm-brand is
+     * overridden here (Dark's literal primary button fails AA for white
+     * button text) while --mm-brand-hover/-pressed are NOT: a button's
+     * hover/pressed darkening doesn't depend on the page background, so the
+     * same ladder Light uses (#1F4C82 / #163A63) still reads correctly as
+     * progressively darker than Dark's own #3677C4 base. */
+    --mm-brand: #3677c4;
     --mm-brand-soft: #1b3350;
     --mm-brand-text: #70a9e8;
 
-    /* Semantic colors. Lightened tints of each color's own "-soft" anchor
-     * hue (the "-soft" tokens themselves are unchanged — see the DARK
-     * VARIANT note above). */
+    /* Semantic colors — lightened tints of each color's own "-soft" anchor
+     * hue (the "-soft" tokens themselves are unchanged, same as Light). */
     --mm-success: #3ec9a6;
     --mm-warning: #e3ab52;
     --mm-danger: #f08a99;
     --mm-info: #82b5ec;
 
-    /* Cards: same "soft, diffused shadow" instruction, with the inset top
-     * highlight dimmed from a bright white line and the drop shadow swapped
-     * to plain black — see the DARK VARIANT note above. */
-    --mm-shadow-card: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 10px 28px -16px rgb(0 0 0 / 0.45);
-    --mm-glass-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 28px 64px -28px rgb(0 0 0 / 0.5);
+    /* Cards: same "soft, visible shadow" instruction, black-based instead
+     * of Light's navy-tinted one — see the DARK VARIANT note above. */
+    --mm-shadow-card: 0 3px 12px rgba(0, 0, 0, 0.35);
+    --mm-glass-shadow: 0 20px 45px -16px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--mm-border);
 
-    /* See the --mm-glass-top-tint comment above: a dim tint instead of white. */
-    --mm-glass-top-tint: rgb(173 198 225 / 0.3);
+    /* --mm-glass-top-tint is NOT redeclared here: it cascades from :root as the literal
+     * reference "var(--mm-border)", which a browser resolves against whichever --mm-border
+     * is in scope — so it still correctly follows Dark's own border color without needing
+     * its own override. */
 }

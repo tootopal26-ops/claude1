@@ -175,7 +175,7 @@
      * Used by <x-ui.input|select|textarea>.
      */
     .mm-control {
-        @apply block h-11 w-full rounded-[10px] border border-line-strong bg-surface-2/82 px-3 text-sm text-fg transition-colors;
+        @apply block h-11 w-full rounded-[8px] border border-line-strong bg-surface-2 px-3 text-sm text-fg transition-colors;
         @apply placeholder:text-fg-3 hover:border-fg-3/50;
         @apply focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30;
         @apply disabled:cursor-not-allowed disabled:opacity-60;

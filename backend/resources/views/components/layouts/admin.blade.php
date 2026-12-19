@@ -98,7 +98,7 @@
                                         @blur="hideTip()"
                                         @if ($active) aria-current="page" @endif
                                         @class([
-                                            'relative flex h-9 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0',
+                                            'relative flex h-11 items-center gap-3 rounded-[8px] px-3 text-sm font-medium transition-colors lg:group-data-[sidebar=collapsed]/html:justify-center lg:group-data-[sidebar=collapsed]/html:px-0',
                                             'bg-brand-soft text-brand-text' => $active,
                                             'text-fg-2 hover:bg-surface-2 hover:text-fg' => ! $active,
                                         ])
@@ -252,7 +252,7 @@
         {{-- Session expired (HTTP 419 on a Livewire request) --}}
         <div x-show="sessionExpired" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="mm-expired-title" aria-describedby="mm-expired-desc">
             <div class="absolute inset-0 bg-(--mm-overlay)"></div>
-            <div x-trap.inert.noscroll="sessionExpired" class="mm-float relative w-full max-w-sm rounded-[18px] border border-line-strong p-6">
+            <div x-trap.inert.noscroll="sessionExpired" class="mm-float relative w-full max-w-sm rounded-[14px] border border-line-strong p-6">
                 <span class="mb-4 flex size-11 items-center justify-center rounded-full bg-warning-soft text-warning"><x-icon name="clock" :size="22" /></span>
                 <h2 id="mm-expired-title" class="text-base font-semibold text-fg">Your session has expired</h2>
                 <p id="mm-expired-desc" class="mt-1 text-sm text-fg-2">For your security you were signed out. Sign in again to continue — anything you hadn't saved on this page was not submitted.</p>
@@ -285,7 +285,7 @@
     {{-- Confirmation dialog (driven by data-confirm on buttons; see <x-ui.button confirm="…">) --}}
     <div x-data="confirmDialog" x-show="open" x-cloak @keydown.escape.window="if (open) cancel()" class="fixed inset-0 z-[75] flex items-end justify-center p-0 sm:items-center sm:p-4" role="alertdialog" aria-modal="true" aria-labelledby="mm-confirm-title" aria-describedby="mm-confirm-message">
         <div x-show="open" x-transition.opacity class="absolute inset-0 bg-(--mm-overlay)" @click="cancel()"></div>
-        <div x-show="open" x-transition x-trap.inert.noscroll="open" class="mm-float relative w-full max-w-md rounded-t-[18px] border border-line-strong p-6 sm:rounded-[18px]">
+        <div x-show="open" x-transition x-trap.inert.noscroll="open" class="mm-float relative w-full max-w-md rounded-t-[14px] border border-line-strong p-6 sm:rounded-[14px]">
             <h2 id="mm-confirm-title" class="text-base font-semibold text-fg" x-text="title"></h2>
             <p id="mm-confirm-message" class="mt-2 text-sm leading-relaxed text-fg-2" x-text="message"></p>
             <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

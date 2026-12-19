@@ -20,7 +20,7 @@ class AdminUiDesignSystemTest extends TestCase
      * Tokens the palette must define (themes.css).
      */
     private const array REQUIRED_TOKENS = [
-        '--mm-bg', '--mm-sidebar', '--mm-surface', '--mm-surface-2', '--mm-surface-3',
+        '--mm-bg', '--mm-bg-2', '--mm-sidebar', '--mm-surface', '--mm-surface-2', '--mm-surface-3',
         '--mm-border', '--mm-border-strong',
         '--mm-fg', '--mm-fg-2', '--mm-fg-3',
         '--mm-brand', '--mm-brand-hover', '--mm-brand-pressed', '--mm-brand-soft', '--mm-brand-text',
@@ -151,22 +151,25 @@ class AdminUiDesignSystemTest extends TestCase
     {
         $tokens = $this->resolvedTokens();
 
-        $this->assertSame('#eaf1f8', strtolower($tokens['--mm-bg']));
-        $this->assertSame('#e5edf7', strtolower($tokens['--mm-sidebar']));
+        // Premium White Dashboard / "Card Shadow UI" — every card-level surface is a flat,
+        // fully opaque white; only the page canvas and the table-header tint differ from it.
+        $this->assertSame('#f5f7fa', strtolower($tokens['--mm-bg']));
+        $this->assertSame('#f0f3f7', strtolower($tokens['--mm-bg-2']));
+        $this->assertSame('#ffffff', strtolower($tokens['--mm-sidebar']));
         $this->assertSame('#ffffff', strtolower($tokens['--mm-surface']));
         $this->assertSame('#ffffff', strtolower($tokens['--mm-surface-2']));
-        $this->assertSame('#15243a', strtolower($tokens['--mm-fg']));
-        // --mm-fg-2/--mm-fg-3 ("Secondary text" #65758A / "Muted text" #8B9BAF in the Arctic
-        // Glass spec) are tuned darker than those literal values — see the comment in
-        // themes.css: on this near-white palette the literal hexes read at only ~4.1:1 and
-        // ~2.8:1, well under the 4.5:1 this file's own contrast tests require.
-        $this->assertSame('#4e5c70', strtolower($tokens['--mm-fg-2']));
-        $this->assertSame('#3f4d60', strtolower($tokens['--mm-fg-3']));
-        // --mm-brand ("Primary accent" #397DCE in the spec) is darkened ~5% so white button
-        // text clears 4.5:1 (the literal hex is 4.20:1) — see the comment in themes.css.
-        $this->assertSame('#3677c4', strtolower($tokens['--mm-brand']));
-        $this->assertSame('#2869b7', strtolower($tokens['--mm-brand-hover']));
-        $this->assertSame('#3677c4', strtolower($tokens['--mm-ring']));
+        $this->assertSame('#17243a', strtolower($tokens['--mm-fg']));
+        $this->assertSame('#526176', strtolower($tokens['--mm-fg-2']));
+        // --mm-fg-3 ("Muted text"/"Placeholder" #68778B in the readability-fix spec) is tuned
+        // darker than that literal value — see the comment in themes.css: the literal hex
+        // fails outright (~4.10:1) against the table header's own tinted background (--mm-bg-2,
+        // the spec's own "Table header" color) and against the page canvas (~4.25:1), both
+        // under the 4.5:1 this file's own contrast tests require.
+        $this->assertSame('#5e6e82', strtolower($tokens['--mm-fg-3']));
+        // --mm-brand ("Primary button" #2869B7 in the readability-fix spec) is used exactly as
+        // given — it already clears 4.5:1 for white button text.
+        $this->assertSame('#2869b7', strtolower($tokens['--mm-brand']));
+        $this->assertSame('#397dce', strtolower($tokens['--mm-ring']));
         // --mm-success/--mm-warning/--mm-danger/--mm-info are each a darkened tint of the
         // spec's literal hex, for the same AA reason — see the comment in themes.css.
         // --mm-success-soft/-warning-soft/-danger-soft/-info-soft still anchor to the exact
@@ -179,6 +182,15 @@ class AdminUiDesignSystemTest extends TestCase
         $this->assertSame('#e05d6f', strtolower($this->rgbaToken($tokens['--mm-danger-soft'])[0]));
         $this->assertSame('#306aaf', strtolower($tokens['--mm-info']));
         $this->assertSame('#397dce', strtolower($this->rgbaToken($tokens['--mm-info-soft'])[0]));
+
+        // No glassmorphism anywhere: every "glass" surface is now fully opaque, with no blur
+        // and no ambient glow — see the GLASS RETIREMENT note in themes.css.
+        $this->assertSame('100%', $tokens['--mm-glass-opacity']);
+        $this->assertSame('100%', $tokens['--mm-glass-float-opacity']);
+        $this->assertSame('100%', $tokens['--mm-glass-hero-opacity']);
+        $this->assertSame('none', $tokens['--mm-glass-filter']);
+        $this->assertSame('0%', $tokens['--mm-glow-strength']);
+        $this->assertSame('0%', $tokens['--mm-glow-strength-2']);
     }
 
     public function test_the_palette_meets_wcag_aa_contrast_for_its_core_pairings(): void
@@ -192,15 +204,20 @@ class AdminUiDesignSystemTest extends TestCase
     {
         $dark = $this->rootTokens(":root[data-theme='dark']");
 
-        // Only these are ever expected to differ between themes — everything else (brand button
-        // fills, every "*-soft" tint, gold, danger-solid, chart colors, typography, the glass
+        // Only these are ever expected to differ between themes — everything else (brand hover/
+        // pressed, every "*-soft" tint, gold, danger-solid, chart colors, typography, the glass
         // opacity/blur knobs, --mm-header/--mm-float) must cascade through from :root untouched;
         // see the DARK VARIANT note in themes.css for why each is safe to leave alone.
+        //
+        // --mm-brand is the one solid-fill token that DOES need its own dark override: the
+        // readability-fix spec gives the "Primary button" a different hex per theme (#2869B7
+        // light, #397DCE dark), and the dark literal fails AA for white button text the same
+        // way the light one used to — see the accessibility note in themes.css.
         $expectedOverrides = [
             '--mm-bg', '--mm-bg-2', '--mm-sidebar', '--mm-surface', '--mm-surface-2', '--mm-surface-3',
             '--mm-border', '--mm-border-strong', '--mm-fg', '--mm-fg-2', '--mm-fg-3',
-            '--mm-brand-soft', '--mm-brand-text', '--mm-success', '--mm-warning', '--mm-danger', '--mm-info',
-            '--mm-shadow-card', '--mm-glass-shadow', '--mm-glass-top-tint',
+            '--mm-brand', '--mm-brand-soft', '--mm-brand-text', '--mm-success', '--mm-warning', '--mm-danger', '--mm-info',
+            '--mm-shadow-card', '--mm-glass-shadow',
         ];
 
         foreach ($expectedOverrides as $token) {
@@ -213,7 +230,11 @@ class AdminUiDesignSystemTest extends TestCase
             $this->assertNotSame($light[$token], $dark[$token], "{$token} is identical in both themes — is this override still needed?");
         }
 
-        foreach (['--mm-brand', '--mm-brand-hover', '--mm-brand-pressed', '--mm-on-brand', '--mm-ring', '--mm-gold', '--mm-danger-solid', '--mm-success-soft', '--mm-chart-blue', '--mm-font-active'] as $token) {
+        // --mm-brand-hover/--mm-brand-pressed intentionally keep cascading from :root even
+        // though --mm-brand itself is now overridden: a button's hover/pressed darkening
+        // doesn't depend on the page background, so Light's ladder (#1F4C82 / #163A63) still
+        // reads correctly as progressively darker than Dark's own #3677C4 base.
+        foreach (['--mm-brand-hover', '--mm-brand-pressed', '--mm-on-brand', '--mm-ring', '--mm-gold', '--mm-danger-solid', '--mm-success-soft', '--mm-chart-blue', '--mm-font-active'] as $token) {
             $this->assertArrayNotHasKey($token, $dark, "{$token} is redundantly redeclared in the dark selector — it should just cascade from :root");
         }
     }
@@ -237,6 +258,8 @@ class AdminUiDesignSystemTest extends TestCase
             ['--mm-fg', '--mm-bg'], ['--mm-fg', '--mm-surface'],
             ['--mm-fg-2', '--mm-surface'], ['--mm-fg-2', '--mm-surface-2'],
             ['--mm-fg-3', '--mm-surface'], ['--mm-fg-3', '--mm-surface-2'], ['--mm-fg-3', '--mm-surface-3'], ['--mm-fg-3', '--mm-bg'],
+            // Table headers render --mm-fg-3 directly on --mm-bg-2 (app.css's .mm-table th) — a real pairing, not just a theoretical one.
+            ['--mm-fg-3', '--mm-bg-2'],
             ['--mm-fg-2', '--mm-surface-3'], ['--mm-brand-text', '--mm-surface-3'], ['--mm-fg-3', '--mm-sidebar'],
             ['--mm-brand-text', '--mm-surface'], ['--mm-brand-text', '--mm-surface-2'], ['--mm-brand-text', '--mm-brand-soft'],
             // Selected rows, nav items and option cards keep their hint text readable.
@@ -334,21 +357,17 @@ class AdminUiDesignSystemTest extends TestCase
         $this->assertSame([], $offenders, 'Use .mm-float / .mm-glass-bar instead of ad-hoc blur: '.implode(', ', $offenders));
     }
 
-    public function test_android_glass_constants_match_the_web_glass_tokens_and_no_screen_hand_rolls_alpha(): void
+    public function test_mobile_glass_still_uses_its_own_shared_recipe_not_hand_rolled_alpha(): void
     {
-        $css = preg_replace('#/\*.*?\*/#s', '', File::get(resource_path('css/themes.css')));
-        preg_match('/:root\s*\{([^{}]*)\}/', $css, $root);
-        $glass = File::get(base_path('../mobile/src/theme/glass.ts'));
-
-        foreach ([
-            '--mm-glass-opacity' => 'panel',
-            '--mm-glow-strength' => 'glow',
-            '--mm-glow-strength-2' => 'glowSoft',
-        ] as $token => $property) {
-            $this->assertSame(1, preg_match('/'.preg_quote($token, '/').'\s*:\s*(\d+(?:\.\d+)?)%/', $root[1], $web), "themes.css must define {$token}");
-            $this->assertSame(1, preg_match('/\b'.$property.':\s*(\d*\.?\d+)/', $glass, $android), "glass.ts must define {$property}");
-            $this->assertEqualsWithDelta((float) $web[1] / 100, (float) $android[1], 0.0001, "{$property} in glass.ts drifted from {$token}");
-        }
+        // The web Admin/Staff panel's own --mm-glass-* tokens used to be numerically synced
+        // against mobile/src/theme/glass.ts's panel/glow/glowSoft constants here, on the premise
+        // that both products' translucent "glass" surfaces shared the same opacity ratios. That
+        // premise no longer holds: this pass retires Admin's glassmorphism outright (every
+        // --mm-glass-* token is now permanently 100%/none/0% — see the GLASS RETIREMENT note in
+        // themes.css), while mobile/src/theme/glass.ts keeps its own, separate, still-in-use
+        // player-facing glass effect untouched and out of scope for this spec. There is nothing
+        // left to keep in sync, so only the still-valid, product-agnostic check remains: mobile
+        // must keep using its own shared recipe rather than hand-rolling hex-alpha strings.
 
         // `${color}e6`-style hex-alpha suffixes bypass the shared recipe; use glassPanel()/glassScrim().
         $offenders = [];
